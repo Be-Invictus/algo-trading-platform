@@ -1,6 +1,6 @@
 # Database Design — Metadata Store (D32)
 
-Status: **DESIGN v0.5.2 — architecture approved 2026-11-10 (D32); schema version 1 as specified in §4; not yet implemented.** Implementation and tests happen in Module 1 on the student's Windows 11 machine. Nothing in this document is a test result. Two schema changes are described in §9: **D33 (append-only triggers) was approved on 2026-11-10** and is folded into schema version 1 at implementation (M1a), with tests DB-15/DB-16. It is not yet implemented, and the §4 DDL is not yet updated. **D34 (dataset-file provenance) is deferred** and is not part of schema version 1.
+Status: **Schema version 1 implemented 2026-11-10 (M1a)** in `src/atrp/data/schema.sql`, which is the executable source of truth. It consists of the §4 DDL (with the approved `date(x) IS x` correction) plus the D33 triggers from §9.1. Tests DB-01–DB-16 pass on Windows (results in PROJECT_STATUS.md). This document holds the design and rationale; nothing in it is itself a test result. **D34 (dataset-file provenance) is deferred** and is not part of schema version 1.
 
 ## 1. Purpose and scope
 
@@ -14,7 +14,7 @@ The platform uses a **hybrid storage design**:
 Rules:
 - **Price time series are never stored in SQLite.** SQLite stores *where* each Parquet file is, its SHA-256 hash and how it was obtained.
 - **No ORM.** Plain `sqlite3` with parameterized SQL (no string-formatted SQL, which prevents SQL injection).
-- **Provenance is intended to be append-only.** Downloads, constituent snapshots and their members, validation runs and anomalies should never be updated in place or deleted; a refresh creates a new download record. **Enforcement status:** the schema v1 DDL in §4 does **not** enforce this. `ON DELETE RESTRICT` only stops deleting a *referenced* parent row; it doesn't stop UPDATEs, or DELETEs of unreferenced rows. D33 (§9.1) was **approved on 2026-11-10**: the triggers will enforce append-only at database level once implemented in M1a. Until then, nothing is enforced; `db.py` will also expose no UPDATE or DELETE functions for these tables.
+- **Provenance is append-only.** Downloads, constituent snapshots and their members, validation runs and anomalies are never updated in place or deleted; a refresh creates a new download record. **Enforcement:** the §4 table DDL alone doesn't enforce this. `ON DELETE RESTRICT` only stops deleting a *referenced* parent row; it doesn't stop UPDATEs, or DELETEs of unreferenced rows. The D33 triggers (§9.1; approved and implemented 2026-11-10) enforce it at database level for every code path. In addition, `db.py` exposes no UPDATE or DELETE functions for these tables.
 - Foreign keys use `ON DELETE RESTRICT`.
 - `PRAGMA foreign_keys = ON` is set on **every** connection (SQLite leaves foreign-key enforcement off by default).
 
@@ -340,7 +340,7 @@ Neither proposal below has been applied to §4. If approved before Module 1 star
 
 ### 9.1 D33 — enforce append-only provenance (option A, triggers) — **APPROVED 2026-11-10**
 
-**Decision:** option A approved. Triggers block UPDATE and DELETE on `download`, `constituent_snapshot`, `snapshot_member`, `validation_run` and `anomaly`. Because no database exists yet, they are folded into schema version 1 (`user_version = 1`), with tests DB-15 and DB-16. **Not yet implemented:** done in M1a when implementation is authorised. The proposal text below is kept unchanged as the design record.
+**Decision:** option A approved. Triggers block UPDATE and DELETE on `download`, `constituent_snapshot`, `snapshot_member`, `validation_run` and `anomaly`. Because no database exists yet, they are folded into schema version 1 (`user_version = 1`), with tests DB-15 and DB-16. **Implemented 2026-11-10 (M1a):** `src/atrp/data/schema.sql`; DB-15/DB-16 pass. A blocked change raises `sqlite3.IntegrityError`, as observed on Windows. The proposal text below is kept unchanged as the design record.
 
 **Issue.** §1 says provenance is append-only, but the v1 DDL doesn't enforce it. Any code path (a future helper, an ad-hoc fix, a notebook) could silently UPDATE or DELETE provenance rows.
 

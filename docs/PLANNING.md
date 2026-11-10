@@ -1,6 +1,7 @@
 # Planning Document v0.5.3 — AI-Augmented Algorithmic Trading Research Platform
 
-Status: **DRAFT — awaiting final sign-off. No implementation has started; no commands have been executed; nothing has been installed.**
+Status: **In execution.** Phase 0 and M1a are complete on Windows (see PROJECT_STATUS.md for real test results); later sections remain the approved plan.
+**v0.5.5 (2026-11-10):** D33 marked implemented (M1a); D40 recorded (constituent-list source). Documentation only.
 **v0.5.4 (2026-11-10):** records D33 approval (append-only triggers, folded into schema v1, tests DB-15/DB-16; not yet implemented) and D39 (venv interpreter used directly; execution policy unchanged). Documentation only.
 **v0.5.3 (2026-11-10):** records D30 approval, D34 deferral, the D31 research findings (§8.1), the NSE charge rule, and opens D38 (missing news is not neutral). Documentation only.
 **v0.5.2 (2026-11-10):** realistic Module 1 schedule; LSTM gate corrected; phase/acceptance wording made consistent; missing setup and interface sections restored; database normalization claims corrected; schema proposals D33/D34 and scope proposals D35–D37 recorded **as proposals only**. No approved architecture, schema or frozen methodology was changed.
@@ -54,12 +55,13 @@ Labels:
 | D31 | Pre-implementation research: news-source shortlist, official cost sources, RBI risk-free source | **Completed 2026-11-10** — findings recorded as the student's research (§8.1, §6.1, §6.3). Coverage is **not yet measured**; several items are still to be verified (§10.2) |
 | D38 | Handling of sessions with **no news** in the hybrid strategy and in H1/H2. The student's instruction (2026-11-10): missing news must **not** be treated as neutral sentiment. This replaces the draft rule "no news counts as neutral" (§6.6.1), which was not yet frozen | **Open — replacement rule needs approval before the preregistration commit (Day 9)**; options in §6.6.1 |
 | D32 | **Hybrid storage:** SQLite (Python built-in `sqlite3`, no new dependency, no ORM) for normalized metadata (instruments, data sources, constituent snapshots and memberships, download records and provenance, validation runs and anomalies; exchange holidays if calendar option (a) is chosen); Parquet for OHLCV and price time series. Schema, ER diagram, normalization and tests in `docs/database_design.md`. Implemented in Module 1 | **Approved (2026-11-10)** — also provides database-design evidence for college Presentation 3 |
-| D33 | **Schema change:** SQLite triggers enforcing append-only provenance (no UPDATE/DELETE on `download`, `constituent_snapshot`, `snapshot_member`, `validation_run`, `anomaly`) — `docs/database_design.md` §9.1 | **Approved (2026-11-10)** — folded into schema v1 (no database exists yet); tests DB-15 and DB-16 included. Implemented in M1a only when implementation is authorised; **not yet implemented** |
+| D33 | **Schema change:** SQLite triggers enforcing append-only provenance (no UPDATE/DELETE on `download`, `constituent_snapshot`, `snapshot_member`, `validation_run`, `anomaly`) — `docs/database_design.md` §9.1 | **Approved and implemented (2026-11-10, M1a)** — in schema v1; tests DB-15 and DB-16 pass on Windows |
 | D34 | **Schema change:** `dataset_file` provenance table for news datasets and RBI T-bill files, plus `'risk_free'` added to `data_source.kind` — `docs/database_design.md` §9.2 | **Deferred (2026-11-10)** — no schema change. JSON manifests in `data/manifests/` are evaluated first for news and RBI provenance |
 | D35 | Trading-calendar source: (a) committed NSE holiday list 2014–2026 from NSE circulars (no dependency; keeps `market_holiday`; about +45 min) or (b) the `exchange_calendars` library's Bombay Stock Exchange (BSE) calendar (new dependency; `market_holiday` unused) | **Awaiting decision** — `exchange_calendars` is **not** installed without explicit approval. Needed by Day 4 |
 | D36 | GenAI initial tool set of **4 tools**: backtest summary, strategy comparison (incl. H1/H2 outcomes), regime analysis, sentiment. Market data, signals and screener tools move to Should-have. The Research Assistant and Reports pages are built inside the protected GenAI sessions | **Planned scope (2026-11-10) — awaiting explicit confirmation** |
 | D37 | Dashboard reduced to **5 core pages**: Overview (incl. M5 screener table), Stock & Backtest, Strategy & Regime Comparison (incl. sentiment, H1/H2, LSTM status), Research Assistant, Reports | **Planned scope (2026-11-10) — awaiting explicit confirmation** |
 | D39 | **Python environment:** every command uses the venv interpreter directly (`.\.venv\Scripts\python.exe`, e.g. `-m pytest`, `-m pip`). The PowerShell execution policy is **not** changed; `Activate.ps1` is not relied on. Replaces §4 step 3 | **Approved (2026-11-10)** |
+| D40 | **Nifty 50 constituent-list source (M1b):** NSE Indices' official `ind_nifty50list.csv` (`https://niftyindices.com/IndexConstituent/ind_nifty50list.csv`). The `nsearchives.nseindia.com` copy is recorded as the fallback URL. Fetched by script into `data/raw/`, with URL, IST retrieval time and SHA-256 recorded. The file carries no effective date, so the snapshot's `as_of_date` = retrieval date (IST), documented as such. Feasibility probe 2026-11-10: both URLs HTTP 200, identical SHA-256, 50 rows (Company Name, Industry, Symbol, Series, ISIN Code) | **Approved (2026-11-10)** — implementation in M1b |
 
 ---
 
@@ -1047,12 +1049,13 @@ Each is a short review of a one-page summary within that day's session. Within a
 | D31 | **Completed** — findings recorded (§8.1); coverage not yet measured |
 | D38 | **Open** — no-news handling; must be decided before Day 9 |
 | D32 | **Approved** — hybrid storage (architecture level) |
-| D33 | **Approved (2026-11-10)** — append-only triggers folded into schema v1; DB-15/DB-16; not yet implemented |
+| D33 | **Approved and implemented (2026-11-10, M1a)** — append-only triggers in schema v1; DB-15/DB-16 pass |
 | D34 | **Deferred** — JSON manifests evaluated first; no schema change |
 | D35 | **Awaiting decision** — calendar source; no `exchange_calendars` install without approval; needed by Day 4 |
 | D36 | **Planned scope — awaiting explicit confirmation** — 4 initial GenAI tools |
 | D37 | **Planned scope — awaiting explicit confirmation** — 5 core dashboard pages |
 | D39 | **Approved (2026-11-10)** — venv interpreter used directly; execution policy unchanged |
+| D40 | **Approved (2026-11-10)** — constituent list from NSE Indices official CSV, scripted fetch; `as_of_date` = retrieval date |
 
 ### 10.2 Unresolved — need information or a decision
 
@@ -1122,3 +1125,7 @@ Each is a short review of a one-page summary within that day's session. Within a
 - **v0.5.4 (2026-11-10)** — Decisions recorded; documentation only (no implementation, no database created, no installs or tests):
   - **D33 approved:** SQLite triggers blocking UPDATE and DELETE on `download`, `constituent_snapshot`, `snapshot_member`, `validation_run` and `anomaly`. Folded into schema v1 (no database exists yet), with tests DB-15 and DB-16. Implemented in M1a only when authorised. Updated in §0, §7, §9.2, §9.3.1, §9.3.2, §10.
   - **D39 approved (new):** commands use `.\.venv\Scripts\python.exe` directly; the PowerShell execution policy is not changed. §4 step 3 withdrawn.
+- **v0.5.5 (2026-11-10)** — Documentation only:
+  - D33 status changed to implemented (M1a; DB-15/DB-16 pass).
+  - Header status line updated: execution has started.
+  - **D40 approved (new):** constituent-list source and acquisition method for M1b (§0).

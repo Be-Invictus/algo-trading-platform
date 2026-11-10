@@ -101,12 +101,13 @@ _Only results actually executed on Windows 11 in PowerShell are recorded here._
 | D31 | Pre-implementation research | **Completed** — findings in PLANNING §8.1; coverage not yet measured |
 | D38 | No-news handling (missing news ≠ neutral) | **Open** — decide before Day 9; options in PLANNING §6.6.1 |
 | D32 | Hybrid storage (SQLite metadata + Parquet) | Approved (architecture) |
-| D33 | Append-only triggers blocking UPDATE/DELETE on `download`, `constituent_snapshot`, `snapshot_member`, `validation_run`, `anomaly` (schema change) | **Approved 2026-11-10** — folded into schema v1; DB-15/DB-16; **not yet implemented** (M1a, when authorised) |
+| D33 | Append-only triggers blocking UPDATE/DELETE on `download`, `constituent_snapshot`, `snapshot_member`, `validation_run`, `anomaly` (schema change) | **Approved and implemented 2026-11-10 (M1a)** — schema v1; DB-15/DB-16 pass |
 | D34 | `dataset_file` provenance table (schema change) | **Deferred** — JSON manifests first; no schema change |
 | D35 | Calendar source (a) / (b) | Awaiting decision — no `exchange_calendars` install without approval; by Day 4 |
 | D36 | 4 initial GenAI tools | Planned scope — awaiting explicit confirmation |
 | D37 | 5 core dashboard pages | Planned scope — awaiting explicit confirmation |
 | D39 | Python environment: use `.venv\Scripts\python.exe` directly; do not change the PowerShell execution policy | **Approved 2026-11-10** |
+| D40 | Nifty 50 constituent source: NSE Indices official `ind_nifty50list.csv` (nsearchives copy as fallback URL); scripted fetch into `data/raw/` with URL, IST time, SHA-256; `as_of_date` = retrieval date (file has no effective date) | **Approved 2026-11-10** — M1b |
 
 ## Frozen methodology (changes require approval + dated amendment)
 - Regime thresholds: _not frozen (Day 6)_
@@ -145,7 +146,14 @@ _Known planning risk: without D31, D35 (b), D36 and D37 the schedule is ≈ 3 h 
 | — | — | — | — | — | — | None yet |
 
 ## Next recommended task
-**M1b — instruments and constituent snapshot** (with the student's approval): loader, validation (exactly 50, from `universe.expected_constituents`), provenance, using `db.insert_instrument` / `db.insert_constituent_snapshot`. The constituent-list `data_source` row is inserted once that source is chosen. The production database is created here (first real `init_db`). Phase 0 and M1a are both done (10 Nov), ahead of plan.
+**Next session — M1b: instruments and constituent snapshot** (student chose to stop for today, Tue 10 Nov):
+- Source per **D40**: script fetches NSE Indices `ind_nifty50list.csv` into `data/raw/`, recording URL, IST time and SHA-256.
+- Loader + validation: exactly 50, from `universe.expected_constituents`; Series `EQ`; ISIN format; `.NS` ticker mapping.
+- Inserts the `data_source` row (kind `constituents`), the 50 equities + `^NSEI`, and the snapshot through `db.insert_*`.
+- First real `init_db` creates `data/atrp.sqlite`.
+- Unit tests use a frozen fixture (no network).
+
+Then M1c (provider, cache, download provenance). Before the Day 3 full download: the **universe-reduction fallback rule** (Known issue 11) must be decided.
 Still open: D35 (by Day 4), D36/D37 confirmation, revised D28 gate, unattended PC runs (R6).
 Student actions: decide whether to enable long paths (admin); record the actual Phase 0 time in the schedule tracker.
 
@@ -192,11 +200,17 @@ Student actions: decide whether to enable long paths (admin); record the actual 
   - Note: the deferred D34 proposal DDL (`dataset_file`, §9.2) still uses `= x` date checks. Fix it if D34 is ever revived.
   - Time spent: not measured by Claude; student to record.
   - **Commit issue found and fixed:** commit `77a70f9` left out `src/atrp/data/` (`db.py`, `schema.sql`, `seed_v1.sql`, `__init__.py`). The Phase 0 `.gitignore` pattern `data/` was unanchored and matched the package directory too. Fixed by anchoring it to `/data/` (root `data/` and `*.sqlite` remain ignored, verified with `git check-ignore`). The files were added in a follow-up commit, and the suite was re-run from a fresh clone to prove the commit is complete.
+- 2026-11-10 — Session review (no code changes):
+  - State verified: HEAD `e8b2612`, clean tree, `.\.venv\Scripts\python.exe -m pytest -q` → **107 passed in 1.71s**, `data/` empty.
+  - Feasibility probe for the M1b source: both official URLs HTTP 200, identical SHA-256 `f5ba4027…44b3`, 50 rows; saved to the scratchpad only, not to `data/`.
+  - **D40 approved:** NSE Indices CSV, scripted fetch.
+  - Student chose to stop for today; M1b starts next session.
+  - Stale "D33 not yet implemented" status text corrected in CLAUDE.md, PLANNING.md (v0.5.5), `database_design.md` and here.
 
 ## Report evidence log
 | Date | Evidence | Location | Presentation | Status |
 |---|---|---|---|---|
 | 2026-11-10 | Database implementation: schema v1 with D33 triggers; DB-01–DB-16 test output (61 DB tests); NULL-CHECK defect found by testing and corrected with approval (good "testing finds design bugs" example) | `src/atrp/data/schema.sql`, `tests/unit/test_db.py`, `docs/database_design.md` §4 | 3 (Design) / 4 (Implementation) | Real output |
 | 2026-11-10 | Windows environment record: toolchain versions, Stage A/B/E smoke-test output, real RELIANCE.NS / ^NSEI download, SQLite 3.45.1 | `docs/environment.md`, `requirements-lock.txt` | 2 (Setup) | Real output |
-| 2026-11-10 | Database design: ER diagram, table definitions, normalization (1NF–BCNF, nullable-unique note), partial/full dependency examples, redundancy management, planned DB tests | `docs/database_design.md`, `docs/report_evidence/er_diagram.png` | 3 (Design) | Design only — implementation pending |
+| 2026-11-10 | Database design: ER diagram, table definitions, normalization (1NF–BCNF, nullable-unique note), partial/full dependency examples, redundancy management, planned DB tests | `docs/database_design.md`, `docs/report_evidence/er_diagram.png` | 3 (Design) | Design — implemented in M1a (see the implementation row above) |
 | 2026-11-10 | Deviation record: M7 LSTM / H3 likely not evaluated (time); dashboard reduced; GenAI tool set reduced (if D36/D37 approved) | `docs/PLANNING.md` §9.7 | 5 (Evaluation) | Planned deviation — to be confirmed |
