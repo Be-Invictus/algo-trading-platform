@@ -85,6 +85,7 @@ _Only results actually executed on Windows 11 in PowerShell are recorded here._
 | Windows long paths | Disabled (needs admin; not changed) | 2026-11-10 |
 | LLM provider | not chosen (D29, by Day 9; mock acceptance otherwise) | — |
 | Unattended runs possible | unconfirmed | — |
+| Git remote (backup) | `origin` = private GitHub repo `Be-Invictus/algo-trading-platform`; `main` tracks `origin/main`. Verified: remote `main` = local HEAD; anonymous API request → HTTP 404 (private) | 2026-11-10 |
 
 ## Decision register (full detail: `docs/PLANNING.md` §0, §10)
 | ID | Decision | Status |
@@ -206,6 +207,9 @@ Student actions: decide whether to enable long paths (admin); record the actual 
   - **D40 approved:** NSE Indices CSV, scripted fetch.
   - Student chose to stop for today; M1b starts next session.
   - Stale "D33 not yet implemented" status text corrected in CLAUDE.md, PLANNING.md (v0.5.5), `database_design.md` and here.
+- 2026-11-10 — Backup: the student created a private GitHub repo; `origin` added and `main` pushed (`6db0ece`).
+  - History scanned before the push: no `.env` or key-like files, no API-key patterns. Only `.env.example` (no values).
+  - Remote HEAD matches local; the repo is confirmed private (anonymous HTTP 404).
 
 ## Report evidence log
 | Date | Evidence | Location | Presentation | Status |
