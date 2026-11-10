@@ -1,6 +1,7 @@
 # Planning Document v0.5.3 — AI-Augmented Algorithmic Trading Research Platform
 
 Status: **DRAFT — awaiting final sign-off. No implementation has started; no commands have been executed; nothing has been installed.**
+**v0.5.4 (2026-11-10):** records D33 approval (append-only triggers, folded into schema v1, tests DB-15/DB-16; not yet implemented) and D39 (venv interpreter used directly; execution policy unchanged). Documentation only.
 **v0.5.3 (2026-11-10):** records D30 approval, D34 deferral, the D31 research findings (§8.1), the NSE charge rule, and opens D38 (missing news is not neutral). Documentation only.
 **v0.5.2 (2026-11-10):** realistic Module 1 schedule; LSTM gate corrected; phase/acceptance wording made consistent; missing setup and interface sections restored; database normalization claims corrected; schema proposals D33/D34 and scope proposals D35–D37 recorded **as proposals only**. No approved architecture, schema or frozen methodology was changed.
 **v0.5.1 (2026-11-10):** adds the approved hybrid storage decision D32 (SQLite metadata store + Parquet time series).
@@ -53,11 +54,12 @@ Labels:
 | D31 | Pre-implementation research: news-source shortlist, official cost sources, RBI risk-free source | **Completed 2026-11-10** — findings recorded as the student's research (§8.1, §6.1, §6.3). Coverage is **not yet measured**; several items are still to be verified (§10.2) |
 | D38 | Handling of sessions with **no news** in the hybrid strategy and in H1/H2. The student's instruction (2026-11-10): missing news must **not** be treated as neutral sentiment. This replaces the draft rule "no news counts as neutral" (§6.6.1), which was not yet frozen | **Open — replacement rule needs approval before the preregistration commit (Day 9)**; options in §6.6.1 |
 | D32 | **Hybrid storage:** SQLite (Python built-in `sqlite3`, no new dependency, no ORM) for normalized metadata (instruments, data sources, constituent snapshots and memberships, download records and provenance, validation runs and anomalies; exchange holidays if calendar option (a) is chosen); Parquet for OHLCV and price time series. Schema, ER diagram, normalization and tests in `docs/database_design.md`. Implemented in Module 1 | **Approved (2026-11-10)** — also provides database-design evidence for college Presentation 3 |
-| D33 | **Schema change:** SQLite triggers enforcing append-only provenance (no UPDATE/DELETE on `download`, `constituent_snapshot`, `snapshot_member`, `validation_run`, `anomaly`) — `docs/database_design.md` §9.1 | **Proposed — awaiting approval** (recommended) |
+| D33 | **Schema change:** SQLite triggers enforcing append-only provenance (no UPDATE/DELETE on `download`, `constituent_snapshot`, `snapshot_member`, `validation_run`, `anomaly`) — `docs/database_design.md` §9.1 | **Approved (2026-11-10)** — folded into schema v1 (no database exists yet); tests DB-15 and DB-16 included. Implemented in M1a only when implementation is authorised; **not yet implemented** |
 | D34 | **Schema change:** `dataset_file` provenance table for news datasets and RBI T-bill files, plus `'risk_free'` added to `data_source.kind` — `docs/database_design.md` §9.2 | **Deferred (2026-11-10)** — no schema change. JSON manifests in `data/manifests/` are evaluated first for news and RBI provenance |
 | D35 | Trading-calendar source: (a) committed NSE holiday list 2014–2026 from NSE circulars (no dependency; keeps `market_holiday`; about +45 min) or (b) the `exchange_calendars` library's Bombay Stock Exchange (BSE) calendar (new dependency; `market_holiday` unused) | **Awaiting decision** — `exchange_calendars` is **not** installed without explicit approval. Needed by Day 4 |
 | D36 | GenAI initial tool set of **4 tools**: backtest summary, strategy comparison (incl. H1/H2 outcomes), regime analysis, sentiment. Market data, signals and screener tools move to Should-have. The Research Assistant and Reports pages are built inside the protected GenAI sessions | **Planned scope (2026-11-10) — awaiting explicit confirmation** |
 | D37 | Dashboard reduced to **5 core pages**: Overview (incl. M5 screener table), Stock & Backtest, Strategy & Regime Comparison (incl. sentiment, H1/H2, LSTM status), Research Assistant, Reports | **Planned scope (2026-11-10) — awaiting explicit confirmation** |
+| D39 | **Python environment:** every command uses the venv interpreter directly (`.\.venv\Scripts\python.exe`, e.g. `-m pytest`, `-m pip`). The PowerShell execution policy is **not** changed; `Activate.ps1` is not relied on. Replaces §4 step 3 | **Approved (2026-11-10)** |
 
 ---
 
@@ -259,7 +261,7 @@ The dependency order is unchanged: `common → M1 → M2 → M3 → M4 → {M6, 
 |---|---|---|---|
 | 1 | Inspect the project folder and git state; overwrite nothing | Don't destroy existing work | No |
 | 2 | Verify Windows 11 build, PowerShell version, **Python 3.11 64-bit** via the `py` launcher, Git for Windows, VS Code | Mandatory toolchain (D5, D12). If anything is missing: stop and ask before any system-level install | No |
-| 3 | Allow local script execution for the current user only (`RemoteSigned`) | Needed to activate the venv in PowerShell | No |
+| 3 | ~~Allow local script execution for the current user only (`RemoteSigned`)~~ **Withdrawn (D39):** the execution policy is not changed; commands call `.\.venv\Scripts\python.exe` directly | No activation script needed | No |
 | 4 | Enable Windows long-path support | Hugging Face model cache paths can exceed the default limit | **Yes** — ask first |
 | 5 | `git init` if no repository exists; set line-ending normalization (`core.autocrlf`, `.gitattributes`) | Clean diffs on Windows | No |
 | 6 | Create `.venv` with the Python 3.11 launcher, activate it, upgrade pip | Isolated, reproducible environment | No |
@@ -659,7 +661,7 @@ Terminology: **Phase 0** = environment and skeleton (Day 1). **Module 1** = data
 - [ ] Config loader + meaningful unit tests passing in PowerShell; first commit.
 
 **Module 1 — data layer (Days 2–5)**
-- [ ] SQLite schema v1 (plus D33/D34 **only if approved**), `init_db`, tests DB-01–DB-14 (+ DB-15–18 if approved).
+- [ ] SQLite schema v1 including the D33 append-only triggers (approved), `init_db`, tests DB-01–DB-16 (D34 deferred, so no DB-17–18).
 - [ ] Instruments and constituent snapshot: loader, validation (exactly 50), provenance.
 - [ ] yfinance provider, investigation of the installed version's adjustment behaviour, Parquet cache, download provenance; full download (unattended).
 - [ ] Reconstructed-unadjusted series, corporate-action table, calendar (D35), validation report and anomalies recorded in SQLite.
@@ -785,7 +787,7 @@ One manifest per acquired dataset: `data/manifests/<dataset_id>.json`. Manifests
 
 | Module | Must-have deliverable | Simplified vs v0.4 |
 |---|---|---|
-| M1 Data | **SQLite metadata store (D32): schema v1 (+ D33/D34 only if approved), initializer, DB tests DB-01–DB-14 (+ DB-15–18 if approved);** instruments and constituent snapshot; yfinance OHLCV for 50 stocks + `^NSEI` (2014→), Parquet cache, download provenance; split-adjusted / reconstructed-unadjusted series, split and dividend event table; trading calendar from the source chosen in D35 (independent of `^NSEI`); validation report with anomalies in SQLite; **one** historical free news source with entity mapping, availability alignment and provenance | Holiday-list cross-check beyond D35, NSE bhavcopy check and live news → Should-have. Demerger/merger stock-periods **excluded** by default (documented) instead of hand-modelled |
+| M1 Data | **SQLite metadata store (D32): schema v1 incl. D33 append-only triggers (approved; D34 deferred), initializer, DB tests DB-01–DB-16;** instruments and constituent snapshot; yfinance OHLCV for 50 stocks + `^NSEI` (2014→), Parquet cache, download provenance; split-adjusted / reconstructed-unadjusted series, split and dividend event table; trading calendar from the source chosen in D35 (independent of `^NSEI`); validation report with anomalies in SQLite; **one** historical free news source with entity mapping, availability alignment and provenance | Holiday-list cross-check beyond D35, NSE bhavcopy check and live news → Should-have. Demerger/merger stock-periods **excluded** by default (documented) instead of hand-modelled |
 | M2 Strategies | MA, RSI, Bollinger with pre-declared parameters | — |
 | M3 Backtester | Ledger (cash, integer shares, dividend receivable), cost-aware sizing, next-open fills, **Schedule A** (Zerodha reference), 0×/1×/2× scaling, splits and dividends per §6.2.4 with the **30-day modelling assumption**, invariant, lookahead and total-return tests | Schedule B and collection of real payment dates → Should-have |
 | M4 Analytics | Sharpe, Sortino, max drawdown, win rate, CAGR, exposure, trade count; primary trailing regimes; Wilcoxon + stationary bootstrap; baseline regime table (Schedule A at 0/1/2×) | Threshold sensitivity, retrospective smoothing, block-length sensitivity, time-varying rf → Should-have |
@@ -825,7 +827,7 @@ Hours are the **student's focused time** (Claude Code writes the code and tests;
 | Work package | Hours | Notes |
 |---|---|---|
 | Phase 0: environment + skeleton | 2.5 | Stages A, B, E only |
-| M1a: SQLite schema v1, `init_db`, DB-01–DB-14 | 1.75 | +0.25 if D33 approved (DB-15–16) |
+| M1a: SQLite schema v1, `init_db`, DB-01–DB-14 | 1.75 | +0.25 for D33 (approved; DB-15–16) |
 | M1b: instruments + constituent snapshot (loader, validation, provenance) | 1.0 | |
 | M1c: yfinance provider, adjustment-behaviour investigation, Parquet cache, download provenance | 2.0 | full download runs unattended |
 | M1d: reconstructed-unadjusted series + corporate-action table | 1.0 | |
@@ -859,7 +861,7 @@ If those proposals aren't approved, the slip protocol (§9.6) applies from about
 | Day | Date | Session task | Hours | Depends on | Deliverable | Acceptance criterion |
 |---|---|---|---|---|---|---|
 | 1 | Wed 11 Nov | **Phase 0:** §4 setup; Stages **A, B, E** (§5); skeleton; config loader + tests; first commit | 2.5 | Student's go-ahead | `docs/environment.md`, lock file, first commit | Smoke tests for A, B, E pass in PowerShell with real output recorded (incl. a small real download of `RELIANCE.NS` and `^NSEI`); `python -m pytest` passes; `.venv`, `.env`, `data/` excluded from git |
-| 2 | Thu 12 Nov | **M1a:** `schema.sql` v1 (+ D33/D34 if approved), `db.py`, DB-01–DB-14 (+15–18); **M1b** start: instruments | 2.5 | Day 1; D33/D34 decision | Database module + tests | All DB tests pass on Windows; `init_db` idempotent; foreign keys on |
+| 2 | Thu 12 Nov | **M1a:** `schema.sql` v1 incl. D33 triggers (approved), `db.py`, DB-01–DB-16; **M1b** start: instruments | 2.5 | Day 1; D33 approved, D34 deferred | Database module + tests | All DB tests pass on Windows; `init_db` idempotent; foreign keys on |
 | 3 | Fri 13 Nov | **M1b** finish: constituent snapshot loader + validation; **M1c:** yfinance provider, adjustment-behaviour investigation, Parquet cache, download provenance. *Unattended:* full download (51 symbols) | 2.5 | Day 2 | Snapshot in SQLite; investigation write-up in `docs/data_sources.md`; download rows | Snapshot tests pass (exactly 50; 49/51 rejected); provider tests pass with mocked network; one real download recorded with provenance |
 | 4 | Sat 14 Nov | **M1d:** reconstructed-unadjusted series + corporate-action table; **M1e:** calendar (D35) + validation report + anomalies | 2.25 | Day 3 download; D35 | Validation report for 51 symbols; corporate-action and demerger/merger list | Reconstruction tests pass; every flag recorded as an anomaly, none deleted or filled; holiday vs missing-session vs missing-value distinguished |
 | 5 | Sun 15 Nov | **M1f:** GDELT filtered feasibility test (§8.1; 3 sample days) → go/no-go decision; entity mapping, `effective_session` alignment with source-specific timestamp semantics (§6.4), JSON manifest (§8.2). If go: filtered download runs unattended. **M6 start:** FinBERT scorer. *May use the approved extra hours (D30)* | 2.5 (+ up to 1.5 from the extra hours) | Day 4; D31 findings; Stage B | Feasibility report with measured coverage; manifest; scorer | Coverage **measured**, not assumed; alignment tests pass (after-15:30, holiday, date-only, UTC→IST); scorer stable on 3 fixed sentences; go/no-go recorded |
@@ -1045,17 +1047,18 @@ Each is a short review of a one-page summary within that day's session. Within a
 | D31 | **Completed** — findings recorded (§8.1); coverage not yet measured |
 | D38 | **Open** — no-news handling; must be decided before Day 9 |
 | D32 | **Approved** — hybrid storage (architecture level) |
-| D33 | **Proposed schema change — awaiting approval** (recommended) |
+| D33 | **Approved (2026-11-10)** — append-only triggers folded into schema v1; DB-15/DB-16; not yet implemented |
 | D34 | **Deferred** — JSON manifests evaluated first; no schema change |
 | D35 | **Awaiting decision** — calendar source; no `exchange_calendars` install without approval; needed by Day 4 |
 | D36 | **Planned scope — awaiting explicit confirmation** — 4 initial GenAI tools |
 | D37 | **Planned scope — awaiting explicit confirmation** — 5 core dashboard pages |
+| D39 | **Approved (2026-11-10)** — venv interpreter used directly; execution policy unchanged |
 
 ### 10.2 Unresolved — need information or a decision
 
 | Item | Needed by | Notes |
 |---|---|---|
-| D31, D33, D34, D35, D36, D37, D30, revised D28 | **Before Phase 0 (Day 1)** — D31 must be today to help | See register |
+| D31, D34, D35, D36, D37, D30, revised D28 (D33 approved 2026-11-10) | **Before Phase 0 (Day 1)** — D31 must be today to help | See register |
 | Universe-reduction fallback rule (audit C3) | Before Day 3 (full download) | Pre-declared rule for using fewer stocks if data or compute force it; must not be chosen after seeing data |
 | H3 qualified-support logic (audit C6) | Before the preregistration commit (Day 9) | "Supported (qualified)" can currently be reached partly from inconclusive comparisons; needs a fix before it's frozen, even though H3 will likely not be evaluated |
 | Buy-and-hold vs `Adj Close` acceptance test (audit C5) | Before Day 7 | `Adj Close` assumes dividend reinvestment, the ledger doesn't; the test needs an independent reconstruction instead of a loose tolerance |
@@ -1116,3 +1119,6 @@ Each is a short review of a one-page summary within that day's session. Within a
   - NSE transaction-charge rule resolved: the official NSE rate in force on the freeze date.
   - **D38 opened:** missing news is not neutral sentiment. The draft rule "no news counts as neutral" is withdrawn from §6.6.1; a replacement rule must be approved before Day 9.
   - Day 5 now contains the GDELT feasibility test with a go/no-go decision; coverage must be measured, not assumed.
+- **v0.5.4 (2026-11-10)** — Decisions recorded; documentation only (no implementation, no database created, no installs or tests):
+  - **D33 approved:** SQLite triggers blocking UPDATE and DELETE on `download`, `constituent_snapshot`, `snapshot_member`, `validation_run` and `anomaly`. Folded into schema v1 (no database exists yet), with tests DB-15 and DB-16. Implemented in M1a only when authorised. Updated in §0, §7, §9.2, §9.3.1, §9.3.2, §10.
+  - **D39 approved (new):** commands use `.\.venv\Scripts\python.exe` directly; the PowerShell execution policy is not changed. §4 step 3 withdrawn.

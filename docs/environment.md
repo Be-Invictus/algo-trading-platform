@@ -21,7 +21,7 @@ Recorded **2026-11-10** on the student's Windows 11 machine, in PowerShell (run 
 |---|---|---|
 | 1 | Inspect folder and git state | Folder contained `CLAUDE.md`, `PROJECT_STATUS.md`, `docs/` and an existing `.venv` (Python 3.11.9, only pip 24.0 + setuptools 65.5.0). No git repository. Nothing overwritten |
 | 2 | Verify toolchain | All present (table above) |
-| 3 | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` | **Not applied.** The Claude Code permission classifier blocked it. CurrentUser policy remains `Undefined`; the Claude Code session runs with Process scope `Bypass`, so activation worked there. **Student action:** run it once in your own PowerShell (no admin needed) |
+| 3 | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` | **Not applied.** The Claude Code permission classifier blocked it. CurrentUser policy remains `Undefined`; the Claude Code session runs with Process scope `Bypass`, so activation worked there. **Superseded by D39 (2026-11-10):** the policy is deliberately left unchanged; commands call `.\.venv\Scripts\python.exe` directly |
 | 4 | Windows long-path support | **Not enabled** (`LongPathsEnabled = 0`). Needs admin, so not done without asking. All Stage A/B/E installs and the FinBERT download succeeded without it |
 | 5 | `git init`, line endings | Repository initialised; line endings normalised by `.gitattributes` (`* text=auto`, CRLF for `.ps1/.bat/.cmd`, binary markers) |
 | 6 | `.venv` | **Existing Python 3.11.9 venv reused** (not recreated, to overwrite nothing); activated with `.\.venv\Scripts\Activate.ps1`; pip upgraded to 26.3 |
@@ -125,9 +125,9 @@ TensorFlow is installed only if the LSTM gate passes (PLANNING §9.5).
 
 ```powershell
 py -3.11 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -r requirements-lock.txt
-python -m pip install -e .
-python -m pytest
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements-lock.txt
+.\.venv\Scripts\python.exe -m pip install -e .
+.\.venv\Scripts\python.exe -m pytest
 ```
+(D39: the venv interpreter is called directly; no activation script, no execution-policy change.)

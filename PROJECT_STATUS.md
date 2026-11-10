@@ -9,7 +9,7 @@ _Last updated: 2026-11-10 — by: Claude Code (Windows session) — Current phas
 | Day | Date | Session task | Planned h | Milestone | Status | Hours used | Notes / slip |
 |---|---|---|---|---|---|---|---|
 | 0 | Tue 10 Nov | Plan sign-off; D31 research if approved | — | — | In progress | — | v0.5.2 drafted |
-| 1 | Wed 11 Nov | **Phase 0:** setup, Stages A, B, E, skeleton, tests, first commit | 2.5 | Phase 0 go-ahead | **Complete** (run Tue 10 Nov) | student to record | Done a day early. Two setup items open (execution policy, long paths; see Known issues 14–15). Commit `71de27c` |
+| 1 | Wed 11 Nov | **Phase 0:** setup, Stages A, B, E, skeleton, tests, first commit | 2.5 | Phase 0 go-ahead | **Complete** (run Tue 10 Nov) | student to record | Done a day early. Execution policy resolved by D39 (not changed); long paths still open (Known issue 15). Commit `71de27c` |
 | 2 | Thu 12 Nov | M1a SQLite schema + DB tests; M1b instruments | 2.5 | — | Not started | | |
 | 3 | Fri 13 Nov | M1b constituent snapshot; M1c provider, adjustment investigation, cache, provenance; full download (unattended) | 2.5 | — | Not started | | |
 | 4 | Sat 14 Nov | M1d reconstruction + corporate actions; M1e calendar + validation + anomalies | 2.25 | — | Not started | | |
@@ -32,7 +32,7 @@ Status values: Not started · In progress · Blocked · Awaiting approval · Com
 
 | Module | Tier | Status | Tests (Windows) | Notes |
 |---|---|---|---|---|
-| M1 Data Layer | Must-have | Not started | — | incl. SQLite metadata store (D32; design in `docs/database_design.md`); D33/D34 only if approved; calendar per D35; one historical news source; demerger periods excluded by default |
+| M1 Data Layer | Must-have | Not started | — | incl. SQLite metadata store (D32; design in `docs/database_design.md`); D33 triggers approved (schema v1, DB-15/16; not yet implemented); D34 deferred; calendar per D35; one historical news source; demerger periods excluded by default |
 | M2 Strategy Engine | Must-have | Not started | — | |
 | M3 Backtesting Engine | Must-have | Not started | — | Schedule A (Zerodha reference); Schedule B = Should-have |
 | M4 Risk & Regime | Must-have | Not started | — | primary regimes; robustness = Should-have |
@@ -78,7 +78,7 @@ _Only results actually executed on Windows 11 in PowerShell are recorded here._
 | Key packages | pandas 3.1.1, numpy 2.4.6, pyarrow 26.0.1, scipy 1.17.1, scikit-learn 1.9.1, yfinance 1.8.0, torch 2.15.0+cpu, transformers 5.22.2, streamlit 1.67.0 (full list: `requirements-lock.txt`) | 2026-11-10 |
 | Stages verified | **A, B, E pass**; C–D not run (LSTM gate) | 2026-11-10 |
 | SQLite version (bundled with Python) | 3.45.1 | 2026-11-10 |
-| CurrentUser execution policy | Undefined (change was blocked in Claude Code; student to run) | 2026-11-10 |
+| CurrentUser execution policy | Undefined — **left unchanged by decision (D39)**; commands use `.\.venv\Scripts\python.exe` directly | 2026-11-10 |
 | Windows long paths | Disabled (needs admin; not changed) | 2026-11-10 |
 | LLM provider | not chosen (D29, by Day 9; mock acceptance otherwise) | — |
 | Unattended runs possible | unconfirmed | — |
@@ -98,18 +98,19 @@ _Only results actually executed on Windows 11 in PowerShell are recorded here._
 | D31 | Pre-implementation research | **Completed** — findings in PLANNING §8.1; coverage not yet measured |
 | D38 | No-news handling (missing news ≠ neutral) | **Open** — decide before Day 9; options in PLANNING §6.6.1 |
 | D32 | Hybrid storage (SQLite metadata + Parquet) | Approved (architecture) |
-| D33 | Append-only triggers (schema change) | Proposed — awaiting approval |
+| D33 | Append-only triggers blocking UPDATE/DELETE on `download`, `constituent_snapshot`, `snapshot_member`, `validation_run`, `anomaly` (schema change) | **Approved 2026-11-10** — folded into schema v1; DB-15/DB-16; **not yet implemented** (M1a, when authorised) |
 | D34 | `dataset_file` provenance table (schema change) | **Deferred** — JSON manifests first; no schema change |
 | D35 | Calendar source (a) / (b) | Awaiting decision — no `exchange_calendars` install without approval; by Day 4 |
 | D36 | 4 initial GenAI tools | Planned scope — awaiting explicit confirmation |
 | D37 | 5 core dashboard pages | Planned scope — awaiting explicit confirmation |
+| D39 | Python environment: use `.venv\Scripts\python.exe` directly; do not change the PowerShell execution policy | **Approved 2026-11-10** |
 
 ## Frozen methodology (changes require approval + dated amendment)
 - Regime thresholds: _not frozen (Day 6)_
 - Cost Schedule A (Zerodha reference): _not frozen (Day 6)_ · Schedule B: _Should-have_
 - Risk-free value: _not computed (Day 6)_
 - `docs/preregistration.md`: _not committed (Day 9)_
-- Database schema v1: _specified, not implemented; D33/D34 pending_
+- Database schema v1: _specified (incl. approved D33 triggers), not implemented; no database created; D34 deferred_
 - Power simulation: _only if the LSTM gate passes_
 
 ## Slips and fallbacks used
@@ -130,7 +131,7 @@ _Known planning risk: without D31, D35 (b), D36 and D37 the schedule is ≈ 3 h 
 11. Open methodology items: universe-reduction fallback (before Day 3), buy-and-hold test design (before Day 7), H3 qualified-support logic and **D38 no-news handling** (before Day 9). The NSE charge rule is resolved (official NSE rate on the freeze date).
 13. **News feasibility unknown:** GDELT India/constituent coverage, availability of headline text for FinBERT, and the timestamp field are unmeasured until the Day 5 feasibility test. If titles aren't available, H1/H2 need another text source or become "inconclusive (sample)".
 12. College presentation dates and written-report requirement unknown; report-writing time not scheduled.
-14. **Execution policy (Phase 0):** `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` was blocked by the Claude Code permission classifier. Until the student runs it, `Activate.ps1` fails in a normal PowerShell window. No admin needed.
+14. ~~**Execution policy (Phase 0)**~~ — **Resolved by D39 (2026-11-10):** the policy stays unchanged; all commands call `.\.venv\Scripts\python.exe` directly, so `Activate.ps1` is not needed.
 15. **Long paths (Phase 0):** `LongPathsEnabled = 0`. Enabling needs admin, so it wasn't done. Not needed so far: every install and the FinBERT download succeeded.
 16. **For Module 1 (observed in the Stage A smoke test):** `yf.download` (yfinance 1.8.0) returns a tz-naive session-date index; `^NSEI` reports non-zero volume. Both are handled in the M1c investigation.
 
@@ -140,9 +141,9 @@ _Known planning risk: without D31, D35 (b), D36 and D37 the schedule is ≈ 3 h 
 | — | — | — | — | — | — | None yet |
 
 ## Next recommended task
-**Day 2 — M1a:** `schema.sql` v1, `db.py`, DB-01–DB-14; start M1b (instruments). Phase 0 finished on 10 Nov, so this can start in the Wed 11 Nov session. Doing so banks the Day 1 allocation (up to 2.5 h) as slack.
-Decisions needed before or at the start of M1a: **D33** (append-only triggers: fold into schema v1 or not). Still open: D35 (by Day 4), D36/D37 confirmation, revised D28 gate, unattended PC runs (R6).
-Student actions: run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once; decide whether to enable long paths (admin); record the actual Phase 0 time in the schedule tracker.
+**Day 2 — M1a** (when the student authorises implementation): `schema.sql` v1 including the approved D33 triggers, `db.py`, DB-01–DB-16; start M1b (instruments). Phase 0 finished on 10 Nov, so this can start in the Wed 11 Nov session. Doing so banks the Day 1 allocation (up to 2.5 h) as slack.
+Still open: D35 (by Day 4), D36/D37 confirmation, revised D28 gate, unattended PC runs (R6).
+Student actions: decide whether to enable long paths (admin); record the actual Phase 0 time in the schedule tracker.
 
 ## Change log
 - 2026-11-10 — Planning v0.1 drafted.
@@ -169,6 +170,10 @@ Student actions: run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once;
   - execution policy and long paths not changed (Known issues 14–15).
 
   Time spent: not measured by Claude; student to record.
+- 2026-11-10 — Decisions recorded (documentation only; nothing implemented, no database created, no installs or tests):
+  - **D33 approved:** append-only triggers on the five provenance tables, folded into schema v1, with DB-15/DB-16.
+  - **D39 approved (new):** use `.venv\Scripts\python.exe` directly; the execution policy is not changed. Known issue 14 resolved.
+  - Registers updated in PLANNING.md (v0.5.4), CLAUDE.md and here; status lines updated in `docs/database_design.md`.
 
 ## Report evidence log
 | Date | Evidence | Location | Presentation | Status |
