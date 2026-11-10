@@ -177,7 +177,56 @@ _Known planning risk: without D31, D35 (b), D36 and D37 the schedule is ≈ 3 h 
 | — | — | — | — | — | — | None yet |
 
 ## Next recommended task
-**D43 is implemented (2026-11-11) and awaits student review. M1e starts only on the student's explicit approval.**
+
+### ▶ RESUME HERE (paused by the student on 2026-11-11, after commit `b14fc6a`)
+**Where we are:**
+- Phase 0, M1a, M1b, M1c, D35 (calendar), M1d and D43 (verified execution prices) are done and approved, ahead of the Day 4 plan.
+- 404 tests pass on Windows. The tree is clean and pushed to the private GitHub `origin`.
+- The student will start **M1e** in a later session; it starts only on their explicit go-ahead.
+
+**First steps next session:**
+1. Re-read CLAUDE.md, this file and PLANNING §9.3 (Day 4 row).
+2. Check that `git status` is clean, then run `.\.venv\Scripts\python.exe -m pytest -q` and expect **404 passed**.
+3. State the M1e goal and acceptance criterion, and wait for the go-ahead.
+
+**M1e scope (PLANNING §7, Day 4 row):** validation against the D35 calendar, validation report, and anomalies in SQLite. Acceptance:
+- every flag recorded as an anomaly; nothing deleted or filled;
+- holiday vs missing session vs missing value distinguished;
+- a validation report for the research stocks.
+
+**Inputs ready for M1e:**
+- **Execution and signal prices:** `data/processed/execution/<id>_<ticker>/20261111T012018IST.parquet`, with `exec_*`, `signal_*`, `verified` and `stock_return`. Manifest `data/manifests/d43_execution_20261111T012018IST.json`.
+- **Exclusion windows:** `data/processed/execution/windows_20261111T012018IST.parquet` (7 windows).
+- **Calendar:** `atrp.data.calendar.TradingCalendar` (XBOM plus `config/calendar_reconciliation.yaml`); calendar `data_source` id 3.
+- **Eligibility:** `config/d41_eligibility.yaml`: research 49, D41-eligible 48 (ADANIENT ineligible).
+- **Seeded anomaly codes:** `src/atrp/data/seed_v1.sql`, 13 codes including MISSING_EXPECTED_SESSION, UNEXPECTED_SESSION, SPECIAL_SESSION and ZERO_VOLUME.
+- **Known observations to record as anomalies (never fix):**
+  - rows with NaN prices on 2014-03-22 and 2015-02-28;
+  - 14 `^NSEI` rows with NaN prices;
+  - zero-volume rows;
+  - Yahoo placeholder rows on 2014-04-24, 2014-10-15 and 2026-01-15;
+  - expected sessions with no bars: 2019-02-13, 2019-03-29, 2023-11-12, 2024-03-02 and 2024-05-18;
+  - the JSWSTEEL 2022-09-12 −0.058% close difference.
+
+  Details are in `docs/data_sources.md` §2.4, §3 and §5.
+
+**Decisions still open (not blocking M1e):**
+- **Before M3 (Day 7):**
+  - how the engine treats an expected session with no bar for any stock;
+  - whether 1-hour Muhurat sessions count as normal sessions;
+  - engine tests T9–T12 (D43).
+- **Before Milestone A (Day 6):**
+  - D35 open calendar dates;
+  - an inventory of rights issues and demergers that Yahoo did not adjust;
+  - external verification of dividend amounts;
+  - the unverified D43 boundaries (RELIANCE 2020, GRASIM 2017, ADANIENT 2015/2018, TECHM 2015, BAJFINANCE 2016), which can only be revisited with NSE primary circulars and individual approval.
+- **Later:** D36/D37 confirmation, the revised D28 gate, R6 (unattended PC runs), and D29 (LLM provider) by Day 9.
+- **Student actions:** record session hours in the schedule tracker; decide on enabling long paths (admin).
+
+---
+**History of this section (most recent first):**
+
+**D43 was implemented on 2026-11-11 and reviewed by the student; M1e is not started.**
 
 **Applied 2026-11-11 (approved individually):**
 - BAJFINANCE k = 10 on 2025-06-16; verified from 2016-09-08.
@@ -216,11 +265,7 @@ _Known planning risk: without D31, D35 (b), D36 and D37 the schedule is ≈ 3 h 
 - **Sessions with no bars.** Five expected sessions have no Yahoo bars for any stock: 2019-02-13, 2019-03-29, 2023-11-12, 2024-03-02 and 2024-05-18. M1e records them as `MISSING_EXPECTED_SESSION`. How the backtest treats a session with no bar is a design point for M3, and values are never filled.
 - **Muhurat sessions.** Whether 1-hour Muhurat sessions are used as normal sessions for signals and fills is still to be decided.
 
-The next session is M1d: reconstructed-unadjusted series and the corporate-action table (43 split/bonus events found), and the demerger/merger list. It includes:
-- the TMPV.NS demerger: history is served from 2014, and its treatment is unexamined;
-- the bhavcopy sample check.
-
-Then M1e: validation against the D35 calendar, validation report, anomalies, and D41 rule (2) applied on valid-session counts.
+(M1d and D43 are done; M1e is next. See "RESUME HERE" above.)
 
 **History measured:** seven stocks start after 2014-01-01: INDIGO 2015-11-10, BSE 2017-02-03, SBILIFE 2017-10-03, HDFCLIFE 2017-11-17, MAXHEALTH 2020-08-21, ETERNAL 2021-07-23, JIOFIN 2023-08-21. They enter from their first valid session (D41).
 
@@ -392,6 +437,7 @@ Student actions: decide whether to enable long paths (admin); record the actual 
   - **JSWSTEEL:** the stricter check was restructured into a precision monitor with exact-set equality, separate from the 0.5% rule (T6). An independent test re-checks the four-part rule on every stock-period.
   - **Docs:** `docs/data_sources.md` §5.6, PLANNING §10.2, CLAUDE.md.
   - **Unchanged:** schema, methodology, data and downloads. M1e not started.
+- 2026-11-11 — The student paused work; M1e will start in a later session. Added a "RESUME HERE" guide to the next-task section, with state, first steps, M1e inputs and open decisions. No code or data changes.
 
 ## Report evidence log
 | Date | Evidence | Location | Presentation | Status |
