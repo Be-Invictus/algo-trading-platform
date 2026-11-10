@@ -1,6 +1,6 @@
 # PROJECT_STATUS.md
 
-_Last updated: 2026-11-10 — by: Claude Code (Windows session) — Current phase: **Module 1 in progress — M1a and M1b (instruments + constituent snapshot, `data/atrp.sqlite` created) complete and **approved by the student (2026-11-10)**; universe-reduction fallback rule approved as **D41** and implemented (config + frozen order). **M1c complete (2026-11-10): provider, Parquet cache, provenance, full download 51/51 ok, adjustment investigation. **Approved by the student (2026-11-10).** **D35 approved (option d) and implemented: XBOM + NSE cross-check, 57 calendar tests pass. M1d not started — needs the student's separate approval.**_
+_Last updated: 2026-11-10 — by: Claude Code (Windows session) — Current phase: **Module 1 in progress — M1a and M1b (instruments + constituent snapshot, `data/atrp.sqlite` created) complete and **approved by the student (2026-11-10)**; universe-reduction fallback rule approved as **D41** and implemented (config + frozen order). **M1c complete (2026-11-10): provider, Parquet cache, provenance, full download 51/51 ok, adjustment investigation. **Approved by the student (2026-11-10).** **D35 approved (option d) and implemented: XBOM + NSE cross-check, 57 calendar tests pass. **M1d complete (2026-11-11):** unadjusted reconstruction, corporate-action table, bhavcopy check (28/28 files), TMPV excluded (option C, D42); 334 tests pass. Finding: unrecorded Yahoo adjustments in 11 instruments — decision needed. **Awaiting the student's approval; M1e not started.**_
 **Hard deadline: Wed 25 Nov 2026** · Availability: **2–3 focused h/day (one ~2.5 h session)** · Code freeze: end of 23 Nov session · Reserved: 24–25 Nov
 **Extra capacity approved (2026-11-10):** overrun of ≈ 3.5 h absorbed; **up to 5 additional hours**, used first for Module 1 and the freeze (Days 2–6) · **Banked slack so far:** 0.0 h (updated after every session; the LSTM gate is checked at Milestone A, end of Day 6)
 
@@ -12,7 +12,7 @@ _Last updated: 2026-11-10 — by: Claude Code (Windows session) — Current phas
 | 1 | Wed 11 Nov | **Phase 0:** setup, Stages A, B, E, skeleton, tests, first commit | 2.5 | Phase 0 go-ahead | **Complete** (run Tue 10 Nov) | student to record | Done a day early. Execution policy resolved by D39 (not changed); long paths still open (Known issue 15). Commit `71de27c` |
 | 2 | Thu 12 Nov | M1a SQLite schema + DB tests; M1b instruments | 2.5 | — | **M1a complete** (run Tue 10 Nov); M1b done in a later session the same day (see Day 3) | student to record | Session scoped by the student to the database only, so "M1b start: instruments" moves to Day 3. One approved schema correction (date checks `=` → `IS`) |
 | 3 | Fri 13 Nov | M1b constituent snapshot; M1c provider, adjustment investigation, cache, provenance; full download (unattended) | 2.5 | — | **Complete** (M1b + M1c run Tue 10 Nov evening) | student to record | M1b: snapshot 1 (50 + `^NSEI`), `data/atrp.sqlite` created. D41 recorded. M1c: full download 51/51 ok (2014-01-01 → 2026-11-09); adjustment investigation in `docs/data_sources.md`. 226 tests pass |
-| 4 | Sat 14 Nov | M1d reconstruction + corporate actions; M1e calendar + validation + anomalies | 2.25 | — | Not started | | |
+| 4 | Sat 14 Nov | M1d reconstruction + corporate actions; M1e calendar + validation + anomalies | 2.25 | — | **M1d complete** (run Tue 10 – Wed 11 Nov); M1e not started | student to record | 43 events, 0 check issues; bhavcopy 1,207/1,326 within 0.5% (39/49 research stocks exact on all sampled dates); unrecorded Yahoo adjustments in 11 instruments (decision pending); TMPV excluded |
 | 5 | Sun 15 Nov | M1f news; FinBERT scorer; scoring (unattended) | 2.5 | — | Not started | | |
 | 6 | Mon 16 Nov | Methodology freeze; M2 strategies | 2.25 | **A** + LSTM gate check | Not started | | |
 | 7 | Tue 17 Nov | M3 ledger, sizing, costs, fills, corporate actions | 2.5 | — | Not started | | |
@@ -32,7 +32,7 @@ Status values: Not started · In progress · Blocked · Awaiting approval · Com
 
 | Module | Tier | Status | Tests (Windows) | Notes |
 |---|---|---|---|---|
-| M1 Data Layer | Must-have | In progress — M1a, M1b, M1c done | 61 DB + 53 constituent + 43 universe + 23 price tests pass (2026-11-10) | incl. SQLite metadata store (D32; design in `docs/database_design.md`); D33 triggers **implemented** (schema v1, DB-15/16 pass); D34 deferred; calendar per D35; one historical news source; demerger periods excluded by default |
+| M1 Data Layer | Must-have | In progress — M1a, M1b, M1c, D35, M1d done | 334 tests pass (2026-11-11) | incl. SQLite metadata store (D32; design in `docs/database_design.md`); D33 triggers **implemented** (schema v1, DB-15/16 pass); D34 deferred; calendar per D35 (implemented); corporate actions per D42 (TMPV excluded); one historical news source; demerger periods excluded by default |
 | M2 Strategy Engine | Must-have | Not started | — | |
 | M3 Backtesting Engine | Must-have | Not started | — | Schedule A (Zerodha reference); Schedule B = Should-have |
 | M4 Risk & Regime | Must-have | Not started | — | primary regimes; robustness = Should-have |
@@ -77,6 +77,10 @@ _Only results actually executed on Windows 11 in PowerShell are recorded here._
 | 2026-11-10 | D35 smoke: `pip install exchange_calendars==4.13.2` + XBOM probe on pandas 3.1.1 | pass | — | — | 3,161 XBOM sessions 2014-01-01..2026-11-09; weekends/holidays closed; XBOM has no special sessions (Muhurat/Budget/DR Saturdays all closed) — limitation handled by reconciliation; one library-internal `Pandas4Warning` |
 | 2026-11-10 | `scripts\reconcile_calendar.py` | pass (exit 0) | — | — | 14 disagreements, all reconciled; 8 NSE-check findings; calendar 3,173 sessions (3,161 + 12 evidenced special); 6 open items; calendar registered as `data_source` id 3 |
 | 2026-11-10 | `.\.venv\Scripts\python.exe -m pytest -q` (D35) | 283 | 0 | 0 | +57 `tests/unit/test_calendar.py` (weekends, NSE holidays from circulars, Muhurat + special sessions, closures, open items unchanged, reconciliation rules: evidence required, only NSE primary changes the calendar, XBOM-status consistency, consensus cross-check). First run: all passed. Output: "283 passed in 4.89s" |
+| 2026-11-11 | `.\.venv\Scripts\python.exe -m pytest -q` (M1d) | 334 | 0 | 0 | +30 corporate actions, +9 bhavcopy, +10 universe (TMPV exclusion in every step, 49-stock universe, invalid exclusions), +2 integration on the real cache (51 rebuilt, 43 events, F only changes on ex-dates, NaN not filled, source untouched, all ex-dates D35 sessions). Fix cycles: (1) fraction check too permissive (denominator 100 → 20); (2) bhavcopy matching by ISIN missed pre-split files (face-value splits change the ISIN) → symbol fallback. Output: "334 passed in 7.16s" |
+| 2026-11-11 | `scripts\build_unadjusted.py` | pass | — | — | 51 instruments, 43 split/bonus events, 0 check issues, 869 dividends (all within 1% of the Adj Close-implied value; max 0.077%), 32 possible-split flags (crash days + TRENT 2026-01-01), max F = 99.0 (BEL); manifest `m1d_unadjusted_20261111T000259IST.json` |
+| 2026-11-11 | `scripts\bhavcopy_check.py` (2 runs; the second after fix 2, files reused) | 1,207 / 1,326 within 0.5% | 119 | — | 28/28 NSE files; 39/49 research stocks exact on all sampled dates; 6/7 sampled split/bonus events confirmed, BAJFINANCE 2025-06-16 mismatch (k=2 recorded, 10 implied); level mismatches in 11 instruments = unrecorded Yahoo adjustments (decision pending). Volume reported separately (1,207/1,326 within 1%) |
+| 2026-11-10 | Investigation downloads | TMCV ok / TATAMOTORS error | — | — | `TATAMOTORS.NS`: not served by Yahoo (download 52, error recorded); `TMCV.NS`: 246 rows from 2025-11-12 (download 53); neither in the snapshot |
 | 2026-11-10 | Integration check: `init_db` on a scratch file via the installed package | pass | — | — | 9 tables, 5 indexes, 2 views, 10 triggers; `user_version` 1; `foreign_keys` 1; `integrity_check` ok; `foreign_key_check` empty; `data/` untouched |
 | 2026-11-10 | `python scripts\smoke\smoke_stage_a.py` | Stage A pass | — | — | Imports, Parquet round trip, scipy Wilcoxon, real RELIANCE.NS + ^NSEI download (26 rows each, 0 missing) — `docs/environment.md` §3 |
 | 2026-11-10 | `python scripts\smoke\smoke_stage_b.py` (run twice) | Stage B pass | — | — | FinBERT loads on CPU; 3 fixed sentences → positive 0.9438 / negative 0.9720 / neutral 0.9215; identical on re-run |
@@ -122,14 +126,8 @@ _Only results actually executed on Windows 11 in PowerShell are recorded here._
 | D37 | 5 core dashboard pages | Planned scope — awaiting explicit confirmation |
 | D39 | Python environment: use `.venv\Scripts\python.exe` directly; do not change the PowerShell execution policy | **Approved 2026-11-10** |
 | D40 | Nifty 50 constituent source: NSE Indices official `ind_nifty50list.csv` (nsearchives copy as fallback URL); scripted fetch into `data/raw/` with URL, IST time, SHA-256; `as_of_date` = retrieval date (file has no effective date) | **Approved 2026-11-10** — implemented in M1b |
-| D41 | Universe-reduction fallback:
-  - keep all 50;
-  - exclude only for no usable data or < 252 valid sessions after the 200-session warm-up (excluded corporate-action periods don't count);
-  - later listings enter from their first valid session;
-  - runtime reduction only on a measured runtime estimate, steps 50/40/30/20 (never < 20), first N non-excluded stocks of the frozen order `config/universe_order.yaml` (sorted ISINs, SHA-256 with seed 20261111);
-  - same universe for all strategies and hypotheses;
-  - each reduction is a recorded deviation;
-  - eligible-stock counts are reported per hypothesis and test. | **Approved 2026-11-10** — config, order and tests done; check (2) applied in Module 1 validation |
+| D41 | Universe-reduction fallback: keep all 50; exclude only for no usable data or < 252 valid sessions after the 200-session warm-up (excluded corporate-action periods don't count); later listings enter from their first valid session; runtime reduction only on a measured runtime estimate, steps 50/40/30/20 (never < 20), first N non-excluded stocks of the frozen order `config/universe_order.yaml` (sorted ISINs, SHA-256 with seed 20261111), skipped stocks recorded with rank and predefined reason; same universe for all strategies and hypotheses; each reduction is a recorded deviation; eligible-stock counts reported per hypothesis and test | **Approved 2026-11-10** — config, order and tests done; check (2) applied in Module 1 validation |
+| D42 | M1d: processed Parquet + manifests + `config/corporate_actions_review.yaml` (no schema change); bhavcopy sample with 0.5% close tolerance, close and volume reported separately; **TMPV excluded (option C)** via `config/universe_exclusions.yaml` → research universe 49; investigation downloads TATAMOTORS.NS (not served) and TMCV.NS; corporate-action changes only with NSE primary source + approval; dividend split-basis assumption, internal check vs Adj Close, external check sample-only | **Approved 2026-11-10** — implemented in M1d |
 
 ## Frozen methodology (changes require approval + dated amendment)
 - Regime thresholds: _not frozen (Day 6)_
@@ -169,7 +167,20 @@ _Known planning risk: without D31, D35 (b), D36 and D37 the schedule is ≈ 3 h 
 | — | — | — | — | — | — | None yet |
 
 ## Next recommended task
-**M1c is approved (2026-11-10). D35 is approved and implemented: the calendar is XBOM plus a documented NSE reconciliation. M1d starts only on the student's separate, explicit approval.**
+**M1d is complete (2026-11-11) and awaits student review. M1e starts only on the student's explicit approval.**
+
+**Decision needed (before M3 uses unadjusted prices): unrecorded Yahoo adjustments.**
+- **Affected:** RELIANCE, ITC, BHARTIARTL, ADANIENT, GRASIM, TATASTEEL, TECHM, BAJFINANCE, BAJAJFINSV and TRENT (and TMPV, already excluded). The full table is in `docs/data_sources.md` §4.4.
+- **The problem:** rebuilt unadjusted prices are off by a constant factor in some periods.
+- **TRENT:** it has an artificial −33% return on 2026-01-01.
+- **Nothing has been repaired.** Options will be proposed for the student's decision.
+
+**Other open M1d items:**
+- external verification of dividend amounts (not performed);
+- exact boundary dates of the hidden adjustments (only bracketed by the sample);
+- the symbol and merger history of ETERNAL, SHRIRAMFIN and HDFCBANK (not examined).
+
+**Previously:** M1c was approved (2026-11-10), and D35 was approved and implemented (the calendar is XBOM plus a documented NSE reconciliation).
 
 **D35 open points, for the student and Milestone A:**
 - **Six unresolved calendar dates.** XBOM is kept for all of them:
@@ -297,10 +308,27 @@ Student actions: decide whether to enable long paths (admin); record the actual 
   - **Compatibility and validation:** no failures, so no fix cycles were needed. The data-derived calendar is **not** used as a replacement.
   - **Docs:** `docs/data_sources.md` §3, `docs/environment.md`, PLANNING v0.5.7 (§0, §5, §10.1, §10.2), CLAUDE.md.
   - **Results:** 283 tests pass. M1d not started.
+- 2026-11-10/11 — The student approved the M1d plan and decisions (D42), choosing **option C** for TMPV.
+  - **Code:**
+    - `src/atrp/data/corporate_actions.py`, `src/atrp/data/bhavcopy.py`.
+    - Universe exclusions in `src/atrp/data/universe.py`, plus `config/universe_exclusions.yaml`.
+    - Scripts: `build_unadjusted.py`, `bhavcopy_check.py`, `download_investigation.py`, `write_corporate_actions_review.py`.
+    - `config/corporate_actions_review.yaml`.
+    - Tests: `test_corporate_actions.py`, `test_bhavcopy.py`, the integration test, and universe additions.
+  - **Evidence:** NSE primary circulars for the Tata Motors demerger: NSE/FAOP/70615, NSE/FAOP/70882, NSE/CML/71208, NSE/CML/71209.
+  - **Results:**
+    - 43 events with 0 check issues; 869 dividends internally consistent.
+    - Bhavcopy: 28 files, 1,207 of 1,326 within 0.5%. Unrecorded Yahoo adjustments found in 11 instruments; recorded, not repaired.
+    - TMPV excluded, so the research universe is 49 stocks.
+    - 334 tests pass.
+  - **Fix cycles used:** 2 of 3.
+  - **Docs:** `docs/data_sources.md` §4, PLANNING v0.5.8, CLAUDE.md.
+  - **Unchanged:** schema, raw downloads, and the frozen order file. M1e not started.
 
 ## Report evidence log
 | Date | Evidence | Location | Presentation | Status |
 |---|---|---|---|---|
+| 2026-11-11 | Corporate actions verified against official NSE bhavcopy: reconstruction exact for 39/49 stocks, and discovery of unrecorded/misrecorded Yahoo adjustments (strong "never trust one data source" example); TMPV demerger evidence + exclusion decision | `docs/data_sources.md` §4, `config/corporate_actions_review.yaml`, `config/universe_exclusions.yaml` | 3 (Data) / 5 (Evaluation) | Real output |
 | 2026-11-10 | Calendar cross-check: library calendar vs data vs NSE circulars; found XBOM lacks special sessions, Yahoo placeholder rows on holidays, and a blind spot where both sources miss NSE sessions (good "triangulate sources" example) | `docs/data_sources.md` §3, `config/calendar_reconciliation.yaml` | 3 (Data) / 5 (Evaluation) | Real output |
 | 2026-11-10 | yfinance adjustment investigation: 43/43 split events and 869/869 dividend change points, from real downloads (good "verify the data provider, don't assume" example); full-download provenance (51 rows, SHA-256-verified Parquet) | `docs/data_sources.md` §2, `scripts/investigate_adjustment.py` | 3 (Data) / 4 (Implementation) | Real output |
 | 2026-11-10 | Constituent snapshot provenance: official NSE Indices file, URL + IST time + SHA-256, validation (ISIN check digit, exactly 50), real load output; survivorship limitation (D2) stated in the source note | `src/atrp/data/constituents.py`, `tests/unit/test_constituents.py`, PROJECT_STATUS test table | 3 (Data) / 4 (Implementation) | Real output |

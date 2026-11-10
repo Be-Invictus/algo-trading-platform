@@ -1,0 +1,17 @@
+# Stocks excluded from the research universe by a recorded decision (D41 skip mechanics, D42).
+# Single source for universe and eligibility calculations: atrp.data.universe.load_exclusions().
+# The frozen selection order (config/universe_order.yaml) is NOT edited; excluded stocks are skipped
+# with their reason, and every skip is recorded. Changes need the student's approval.
+exclusions:
+  - isin: INE155A01022
+    ticker: TMPV.NS
+    reason: corporate_action_excluded
+    decision: >-
+      Student decision 2026-11-10 (M1d, option C): exclude TMPV completely from this study's research
+      universe. Do not attribute pre-demerger combined Tata Motors history to TMPV; no synthetic series.
+    evidence: >-
+      NSE/FAOP/70615 (2025-10-03): Tata Motors scheme of arrangement (demerger), ex-date 2025-10-14.
+      NSE/FAOP/70882 (2025-10-17): symbol TATAMOTORS -> TMPV, name Tata Motors Ltd -> Tata Motors
+      Passenger Vehicles Ltd, w.e.f. 2025-10-24. NSE/CML/71208: TMPV is 'formerly known as Tata Motors
+      Limited'. Yahoo TMPV.NS (download 45) serves history from 2014 under the old ISIN and falls 40.2%
+      on 2025-10-14 with no adjustment recorded (docs/data_sources.md section 4).

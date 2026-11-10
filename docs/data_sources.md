@@ -148,3 +148,77 @@ Raw logs (M1c): `data/manifests/price_download_20261109_run1.log` and `data/mani
 - **Limits:**
   - Later amendments to the annual holiday circulars were not checked.
   - The NSE check was targeted (Muhurat, Budget, DR-drill and election dates), not a full year-by-year comparison of all holiday lists. That full comparison is the Should-have item "full holiday-list cross-check" (PLANNING §9.2).
+
+## 4. Corporate actions and reconstructed unadjusted prices (M1d, D42)
+
+### 4.1 Method
+- **Rebuild:**
+  - Unadjusted prices = split-adjusted prices × F_t, where F_t is the product of the served `stock_splits` ratios with an ex-date after t.
+  - Unadjusted volume = split-adjusted volume ÷ F_t.
+  - Unadjusted dividend = dividend × F_t. This assumes Yahoo's dividends are on the split-adjusted share basis (decision D42).
+  - Calculations use float64 with no rounding. Ratios are used exactly as served; fractions are only for validation.
+- **Inputs:** the downloaded raw Parquet files are only read, never modified.
+- **Outputs** (new files, never overwritten):
+  - `data/processed/prices/<id>_<ticker>/<stamp>IST.parquet`;
+  - the corporate-action table `data/processed/corporate_actions/<stamp>IST.parquet`;
+  - the manifest `data/manifests/m1d_unadjusted_20261111T000259IST.json`, which records input download ids and SHA-256s, output SHA-256s and the git commit. The worktree was marked dirty because M1d code was uncommitted at run time.
+- **Review file:** `config/corporate_actions_review.yaml`.
+
+### 4.2 Results (2026-11-11)
+- **Events:** 51 instruments, **43 split/bonus events**, **0 automatic-check issues**. Every ratio is a simple fraction (denominator ≤ 20), every ex-date is a D35 session, and the history is adjusted at every event. The largest factor is F = 99.0 (BEL).
+- **Dividends:** 869, all consistent with `adj_close` to within 1% (largest difference 0.077%). External verification of dividend amounts was **not performed**; this is an open item.
+- **Possible unrecorded splits:** 32 flags, recorded only and never applied.
+  - Almost all fall on market-wide crash days: 2020-03-23, 2024-06-04 and January–February 2023 for the Adani stocks.
+  - The exception is TRENT on 2026-01-01; see §4.4.
+
+### 4.3 NSE bhavcopy sample check (tolerance 0.5% on the close)
+- **Files:** 28 of 28 NSE archive files retrieved and parsed. Before 2024-07-08 they are in the legacy `cm…bhav.csv` format, from then on in UDiFF. Raw files are kept in `data/raw/bhavcopy/`.
+- **Coverage:** 13 focus events, the session before each, plus 2014-01-02 and 2026-11-09.
+- **Matching:**
+  - Rows are matched by ISIN, falling back to the NSE symbol. A face-value split changes a stock's ISIN, so files from before the split carry the old ISIN.
+- **Outputs:** `data/manifests/m1d_bhavcopy_20261111T000536IST.json` and `.csv`, with one row per comparison.
+- **Overall:** 1,326 comparisons; **1,207 have a close within 0.5%**, with a median difference of 2×10⁻⁸.
+- **Volume** is reported separately: median difference 0, and 1,207 of 1,326 within 1%. Volume failures coincide with close failures because the same factor applies.
+- **39 of the 49 research stocks match the official prices on every sampled date from 2014-01-02 to 2026-11-09.** This includes BEL at F = 99 (3,343.15 exactly) and EICHERMOT at F = 10.
+- **Sampled split and bonus events:** checked by comparing the official before/after close ratio with the rebuilt one, which is not affected by any constant level difference.
+  - Confirmed (6): RELIANCE 2017-09-07, BEL 2015-09-14, BEL 2017-09-28, POWERGRID 2023-09-12, EICHERMOT 2020-08-24, HDFCBANK 2025-08-26.
+  - Mismatch (1): **BAJFINANCE 2025-06-16**. Yahoo records k = 2, but the official prices imply k = 10.
+
+### 4.4 Yahoo input problems found (not repaired; decisions needed)
+Each problem below shows as a constant level difference up to some boundary date, with an exact match after it. The true change date lies somewhere between the sampled dates.
+
+| Instrument | Rebuilt close vs official | Exact from | Likely cause (not verified with NSE sources) |
+|---|---|---|---|
+| RELIANCE | −8.567% (to 2017-09-28), −7.700% (2020-08-21..2023-07-19) | 2023-07-20 | Unrecorded adjustments: a rights issue and the Jio Financial demerger |
+| ITC | −3.708% (to 2025-01-03) | 2025-01-06 | ITC Hotels demerger |
+| BHARTIARTL | −9.874%, −1.843% (to 2020-08-24) | 2023-07-19 | Rights issues |
+| ADANIENT | −84.672% (≤ 2015-06-02), −45.510% (to 2017-09-28) | 2020-08-21 | Demergers |
+| GRASIM | −22.848% (to 2015-09-14) | 2017-09-06 | Unknown |
+| TATASTEEL | −4.726% (to 2017-09-28) | 2020-08-21 | Rights issue (presumed) |
+| TECHM | −50% (2014-01-02 only) | 2015-06-02 | Unrecorded k = 2-like adjustment |
+| BAJFINANCE | −90% / −80% (to 2025-06-13) | 2025-06-16 | Recorded k = 2, implied k = 10 |
+| BAJAJFINSV | −50% (to 2020-08-24) | 2023-07-19 | Recorded k = 5 on 2022-09-13, suspected true k = 10 |
+| TRENT | +50% (to 2025-12-31) | 2026-01-01 | k = 1.5 recorded on 2026-06-04 but applied only back to 2026-01-01, creating an artificial −33% split-adjusted return on 2026-01-01 |
+| TMPV | −1.061% (2014-01-02 only) | 2015-06-02 | Already excluded (option C) |
+
+**What this means:**
+- **Where the rebuilt prices are wrong:** for these instruments and periods, the rebuilt unadjusted prices are **not** the prices actually traded. A constant factor is off, so percentage returns inside a period are unaffected; absolute prices, share counts and rupee costs are affected.
+- **Hidden adjustments:** these remove demerger and rights-issue price drops from the split-adjusted series.
+- **TRENT:** it has a false 33% return.
+
+Nothing has been corrected. Any change needs NSE primary evidence and your approval (D42 rule 5).
+
+### 4.5 Tata Motors demerger (TMPV), decision: option C
+- **NSE evidence** (primary circulars, all quoted in `config/universe_exclusions.yaml` and the review file):
+  - demerger ex-date 2025-10-14 (NSE/FAOP/70615);
+  - TATAMOTORS → TMPV, renamed Tata Motors Passenger Vehicles Ltd, effective 2025-10-24 (NSE/FAOP/70882);
+  - the resulting company is named "Tata Motors Limited (formerly TML Commercial Vehicles)" (NSE/CML/71208, 71209).
+- **Data evidence:**
+  - TMPV.NS keeps the old ISIN INE155A01022 and Tata Motors' history back to 2014.
+  - It falls −40.2% on 2025-10-14 with no adjustment.
+  - Its closes equal the official TATAMOTORS closes before the rename.
+  - `TATAMOTORS.NS` is not served by Yahoo (download 52, error). `TMCV.NS` has 246 rows from 2025-11-12 (download 53, investigation only).
+  - The new company's equity ISIN (INE1TAE01010) comes from secondary sources only.
+- **Treatment:**
+  - TMPV is excluded from the research universe through `config/universe_exclusions.yaml` (reason `corporate_action_excluded`), so the research universe has **49 stocks**.
+  - No combined Tata Motors history is attributed to TMPV, and no synthetic series is built.

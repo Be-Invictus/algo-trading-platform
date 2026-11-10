@@ -33,8 +33,9 @@ from atrp.data.constituents import isin_is_valid
 ORDER_METHOD = "sort ISINs ascending; then order by sha256('<seed>:<ISIN>') hex digest ascending"
 REDUCTION_STEPS = (50, 40, 30, 20)   # D41
 MIN_UNIVERSE = 20                    # D41: never below 20
-# D41 (2): the only predefined reasons a stock may be excluded (data quality / history only).
-EXCLUSION_REASONS = frozenset({"no_usable_data", "insufficient_valid_sessions"})
+# The only predefined reasons a stock may be excluded: D41 (2) data quality / history, and
+# D42 corporate-action exclusions decided by the student (e.g. TMPV demerger, option C).
+EXCLUSION_REASONS = frozenset({"no_usable_data", "insufficient_valid_sessions", "corporate_action_excluded"})
 
 
 class UniverseOrderError(ValueError):
@@ -184,3 +185,53 @@ def load_order_file(path: Path | str, *, expected_seed: int, expected_size: int)
                          snapshot_as_of_date=str(raw["snapshot_as_of_date"]),
                          snapshot_file_sha256=str(raw["snapshot_file_sha256"]),
                          method=raw["method"], entries=entries)
+
+
+# ---------------------------------------------------------------- committed exclusions (D42)
+
+@dataclass(frozen=True)
+class Exclusion:
+    isin: str
+    ticker: str
+    reason: str
+    decision: str
+    evidence: str
+
+
+def load_exclusions(path: Path | str, order: Sequence[str]) -> list[Exclusion]:
+    """Load ``config/universe_exclusions.yaml``: the stocks excluded from the research universe by a
+    recorded decision. Every entry needs a predefined reason, the decision and the evidence, and its
+    ISIN must be in the frozen order. This file is the single source for universe and eligibility
+    calculations (use with :func:`select_universe` via :func:`exclusion_map`).
+
+    Raises:
+        UniverseOrderError: missing file or invalid entry.
+    """
+    p = Path(path)
+    if not p.is_file():
+        raise UniverseOrderError(f"exclusions file not found: {p}")
+    raw = yaml.safe_load(p.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict) or set(raw) != {"exclusions"}:
+        raise UniverseOrderError(f"{p}: expected a single key 'exclusions'")
+    out: list[Exclusion] = []
+    known = set(order)
+    for e in raw["exclusions"] or []:
+        try:
+            ex = Exclusion(str(e["isin"]), str(e["ticker"]), str(e["reason"]), str(e["decision"]), str(e["evidence"]))
+        except (KeyError, TypeError) as exc:
+            raise UniverseOrderError(f"{p}: malformed entry {e!r}") from exc
+        if ex.isin not in known:
+            raise UniverseOrderError(f"{p}: {ex.isin} is not in the frozen order")
+        if ex.reason not in EXCLUSION_REASONS:
+            raise UniverseOrderError(f"{p}: {ex.isin}: reason must be one of {sorted(EXCLUSION_REASONS)}")
+        if not ex.decision.strip() or not ex.evidence.strip():
+            raise UniverseOrderError(f"{p}: {ex.isin}: decision and evidence are required")
+        if any(o.isin == ex.isin for o in out):
+            raise UniverseOrderError(f"{p}: duplicate ISIN {ex.isin}")
+        out.append(ex)
+    return out
+
+
+def exclusion_map(exclusions: Iterable[Exclusion]) -> dict[str, str]:
+    """{ISIN: reason} for :func:`select_universe`."""
+    return {e.isin: e.reason for e in exclusions}

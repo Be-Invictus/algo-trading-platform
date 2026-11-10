@@ -11,7 +11,8 @@ import yaml
 from atrp.common.config import ConfigError, load_settings
 from atrp.data.constituents import parse_constituent_csv
 from atrp.data.universe import (MIN_UNIVERSE, ORDER_METHOD, REDUCTION_STEPS, OrderEntry, UniverseOrder,
-                                UniverseOrderError, load_order_file, render_order_file,
+                                UniverseOrderError, exclusion_map, load_exclusions, load_order_file,
+                                render_order_file,
                                 select_universe, selection_order)
 
 from atrp.common.config import DEFAULT_SETTINGS_PATH
@@ -208,6 +209,44 @@ def test_wrong_seed_or_size_rejected(tmp_path, members, order):
         load_order_file(p, expected_seed=SEED + 1, expected_size=50)
     with pytest.raises(UniverseOrderError, match="entries"):
         load_order_file(p, expected_seed=SEED, expected_size=49)
+
+
+EXCL = Path(__file__).resolve().parents[2] / "config" / "universe_exclusions.yaml"
+TMPV_ISIN = "INE155A01022"
+
+
+def test_committed_exclusions_exclude_tmpv_only(order):
+    ex = load_exclusions(EXCL, order)
+    assert [(e.isin, e.ticker, e.reason) for e in ex] == [(TMPV_ISIN, "TMPV.NS", "corporate_action_excluded")]
+    assert "option C" in ex[0].decision and "NSE/FAOP/70615" in ex[0].evidence
+
+
+@pytest.mark.parametrize("step", REDUCTION_STEPS)
+def test_tmpv_never_in_any_research_universe(order, step):
+    sel = select_universe(order, step, excluded=exclusion_map(load_exclusions(EXCL, order)))
+    assert TMPV_ISIN not in sel.selected
+    assert (order.index(TMPV_ISIN) + 1, TMPV_ISIN, "corporate_action_excluded") in sel.excluded
+
+
+def test_full_research_universe_is_49(order):
+    sel = select_universe(order, 50, excluded=exclusion_map(load_exclusions(EXCL, order)))
+    assert len(sel.selected) == 49
+
+
+@pytest.mark.parametrize("entry,msg", [
+    ({"isin": "INE000A00000", "ticker": "X", "reason": "corporate_action_excluded", "decision": "d", "evidence": "e"},
+     "not in the frozen order"),
+    ({"isin": TMPV_ISIN, "ticker": "TMPV.NS", "reason": "low_sharpe", "decision": "d", "evidence": "e"},
+     "reason must be"),
+    ({"isin": TMPV_ISIN, "ticker": "TMPV.NS", "reason": "corporate_action_excluded", "decision": "", "evidence": "e"},
+     "required"),
+    ({"isin": TMPV_ISIN, "ticker": "TMPV.NS"}, "malformed"),
+])
+def test_invalid_exclusions_rejected(tmp_path, order, entry, msg):
+    p = tmp_path / "x.yaml"
+    p.write_text(yaml.safe_dump({"exclusions": [entry]}), encoding="utf-8")
+    with pytest.raises(UniverseOrderError, match=msg):
+        load_exclusions(p, order)
 
 
 def test_committed_order_file_is_valid_and_matches_snapshot_fixture(members):
