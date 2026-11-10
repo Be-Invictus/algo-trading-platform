@@ -1,6 +1,6 @@
 # PROJECT_STATUS.md
 
-_Last updated: 2026-11-10 — by: Claude Code (Windows session) — Current phase: **Module 1 in progress — M1a and M1b (instruments + constituent snapshot, `data/atrp.sqlite` created) complete; awaiting student review before M1c.**_
+_Last updated: 2026-11-10 — by: Claude Code (Windows session) — Current phase: **Module 1 in progress — M1a and M1b (instruments + constituent snapshot, `data/atrp.sqlite` created) complete and **approved by the student (2026-11-10)**; universe-reduction fallback rule proposed, awaiting decision before M1c's full download.**_
 **Hard deadline: Wed 25 Nov 2026** · Availability: **2–3 focused h/day (one ~2.5 h session)** · Code freeze: end of 23 Nov session · Reserved: 24–25 Nov
 **Extra capacity approved (2026-11-10):** overrun of ≈ 3.5 h absorbed; **up to 5 additional hours**, used first for Module 1 and the freeze (Days 2–6) · **Banked slack so far:** 0.0 h (updated after every session; the LSTM gate is checked at Milestone A, end of Day 6)
 
@@ -150,7 +150,7 @@ _Known planning risk: without D31, D35 (b), D36 and D37 the schedule is ≈ 3 h 
 | — | — | — | — | — | — | None yet |
 
 ## Next recommended task
-**M1b is done and awaits student review. The next session is M1c:** yfinance provider, investigation of the installed version's adjustment behaviour, Parquet cache, and download provenance (`download` rows), then the unattended full download of 50 + `^NSEI`.
+**M1b is approved (2026-11-10). The next session is M1c:** yfinance provider, investigation of the installed version's adjustment behaviour, Parquet cache, and download provenance (`download` rows), then the unattended full download of 50 + `^NSEI`.
 
 **Decide before the full download: the universe-reduction fallback rule** (Known issue 11). It is now concrete, because several current members are expected to have no history from 2015-01-01. This is unmeasured: M1c will measure it, but listing history suggests JIOFIN, ETERNAL (ex-ZOMATO), MAXHEALTH, SBILIFE, HDFCLIFE, BSE and INDIGO.
 
