@@ -71,6 +71,7 @@ Read files, create and edit implementation files and tests within the approved p
 - **Hypotheses (PLANNING §6.6):** outcomes are supported / supported (qualified) / contradicted / inconclusive (plus "not evaluated (time)"). A non-significant result is **inconclusive**, never support. **Every directional claim needs both** the Holm-corrected Wilcoxon test (estimand: pseudo-median of per-stock differences) and the stationary date-block bootstrap bound (estimand: cross-stock mean; §6.6.7: identical circular blocks across stocks, NaNs never filled). Report both estimates. H3 uses δ = 0.20 (frozen) and the aggregation rule in §6.6.5a. Regime results are point estimates — say "overall LSTM superiority with positive point estimates across sufficiently sampled regimes", never "superior in every regime". If the pre-registered power sufficiency rule fails (lower 95% Monte Carlo limit < 0.80, N = 1,000 datasets), H3 is pre-declared inconclusive — never change δ.
 - Hypothesis criteria are frozen in `docs/preregistration.md` before experiments. Never change them after seeing results; amendments are dated and the original-criteria outcome is still reported.
 - Robustness analyses never change a primary outcome.
+- **Trading calendar (D35):** `atrp.data.calendar.TradingCalendar` = XBOM (`exchange_calendars==4.13.2`) plus `config/calendar_reconciliation.yaml`. Only an entry with an NSE primary source may add or remove a session; `xbom_confirmed`/`unresolved` keep XBOM. Never override calendar dates silently or substitute the data-derived consensus for the calendar. Re-run `scripts/reconcile_calendar.py` after any data or calendar change.
 - **Universe (D41):**
   - **Default:** keep all 50 constituents.
   - **Exclusion:** a stock is excluded only if the provider has no usable data for it, or it has < 252 valid sessions after the 200-session indicator warm-up. Excluded corporate-action periods are not valid sessions.
@@ -104,6 +105,7 @@ API keys only in `.env` (git-ignored). `.env.example` lists variable names with 
 Concise milestone updates: what was implemented, key decisions, problems, real test results, and decisions needed. No command-by-command narration.
 
 ## Document history
+- 2026-11-10 — v0.5.7: D35 recorded (calendar = `exchange_calendars==4.13.2` XBOM + NSE cross-check; `config/calendar_reconciliation.yaml`; only NSE primary evidence changes the calendar).
 - 2026-11-10 — v0.5.6: D41 recorded (universe-reduction fallback rule; `universe_reduction` config + frozen `config/universe_order.yaml`).
 - 2026-11-10 — Aligned with PLANNING v0.5: deadline and 2–3 h/day rules, LSTM gate, GenAI rules, methodology corrections.
 - 2026-11-10 — v0.5.1: D32 hybrid storage rules (SQLite metadata via `sqlite3`, Parquet time series, append-only provenance, schema changes need approval).

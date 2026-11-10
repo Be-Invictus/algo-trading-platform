@@ -116,6 +116,19 @@ process stopped: True
 ### Stages C–D: not run
 TensorFlow is installed only if the LSTM gate passes (PLANNING §9.5).
 
+### D35 — `exchange_calendars` (installed 2026-11-10 with explicit approval): PASS
+- **Install:**
+  - Command: `.\.venv\Scripts\python.exe -m pip install "exchange_calendars==4.13.2"`.
+  - Output: `Successfully installed exchange_calendars-4.13.2 korean_lunar_calendar-0.4.0 pyluach-2.3.0 toolz-1.2.0`.
+  - `pip freeze` before and after differs **only** by these 4 additions, so pandas 3.1.1, numpy and everything else are unchanged.
+- **Pinned:** `requirements.txt` (`exchange_calendars==4.13.2`) and `requirements-lock.txt`.
+- **Compatibility smoke test (pandas 3.1.1):**
+  - `get_calendar("XBOM", start="2014-01-01", end="2026-12-31")` works: tz `Asia/Kolkata`, 3,161 sessions in 2014-01-01..2026-11-09.
+  - Known weekends and holidays are closed.
+  - One warning is raised inside the library: `Pandas4Warning: Series.values returning an ndarray that drops timezone information for DatetimeTZDtype is deprecated`. It's a future deprecation and doesn't change the returned sessions. `atrp.data.calendar` suppresses it locally.
+- **Library limitation found:** XBOM 4.13.2 contains **no special sessions** (Muhurat, Budget Saturdays, DR-drill Saturdays). These are handled by the documented reconciliation (`docs/data_sources.md` §3).
+- **Tests:** `tests/unit/test_calendar.py`, 57 passed.
+
 ## 4. Project package and tests
 
 - `python -m pip install -e .` → `Successfully installed atrp-0.1.0` (src layout, D19).

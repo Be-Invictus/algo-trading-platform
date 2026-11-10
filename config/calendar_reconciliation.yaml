@@ -1,0 +1,176 @@
+# D35 (option d): reconciliation of the XBOM (BSE) calendar with the downloaded data and NSE sources.
+# Every disagreement is listed with its resolution and evidence. Nothing is overridden silently:
+#   - special_session / regular_session / holiday change the calendar and REQUIRE an NSE primary source;
+#   - xbom_confirmed keeps XBOM (the data is wrong: placeholder or missing rows -> M1e anomalies);
+#   - unresolved keeps XBOM and is reported as an open item.
+# origin: data_disagreement = found by scripts/reconcile_calendar.py (XBOM vs data consensus);
+#         nse_check        = found in NSE sources during the time-boxed check (XBOM and data agree, NSE differs).
+# NSE check: 2026-11-10, 23:37:53-23:43 IST (20-minute box). Circular PDFs were read in full unless noted.
+# Do not edit without re-running scripts/reconcile_calendar.py and recording the change in PROJECT_STATUS.md.
+calendar: XBOM
+entries:
+  # ---------------- origin: data_disagreement (14) ----------------
+  - date: 2014-04-24
+    xbom: closed
+    data_consensus: "43/43 rows, all OHLC = previous close and volume 0 (placeholder rows); ^NSEI close NaN"
+    resolution: xbom_confirmed
+    origin: data_disagreement
+    evidence_grade: secondary
+    evidence: "Business Standard, 'BSE, NSE announce trading holiday on April 24' (2014-04-10): trading holiday for Lok Sabha polling in Mumbai. NSE circular not located in the time box."
+  - date: 2014-10-15
+    xbom: closed
+    data_consensus: "43/43 rows, all OHLC = previous close and volume 0 (placeholder rows); ^NSEI close NaN"
+    resolution: unresolved
+    origin: data_disagreement
+    evidence_grade: data_pattern
+    evidence: ""
+    note: "No NSE or press source found in the time box. The placeholder pattern is consistent with a closure (XBOM kept)."
+  - date: 2017-10-19
+    xbom: closed
+    data_consensus: "46/46 traded; median volume ~15% of previous session"
+    resolution: special_session
+    origin: data_disagreement
+    evidence_grade: nse_primary
+    evidence: "NSE/FAOP/33750 (2016-12-05), trading holidays 2017: 'Muhurat Trading will be conducted on Thursday, October 19, 2017'."
+    note: "F&O-segment holiday circular; the CM-segment copy was not read."
+  - date: 2018-11-07
+    xbom: closed
+    data_consensus: "47/47 traded; median volume ~11% of previous session"
+    resolution: special_session
+    origin: data_disagreement
+    evidence_grade: nse_primary
+    evidence: "NSE/CMTR/36475 (2017-12-12), trading holidays 2018: 'Muhurat Trading will be conducted on Wednesday, November 07, 2018'."
+  - date: 2019-02-13
+    xbom: session
+    data_consensus: "no rows for any stock"
+    resolution: xbom_confirmed
+    origin: data_disagreement
+    evidence_grade: nse_primary
+    evidence: "NSE/CMTR/39612 (2018-12-07), trading holidays 2019: date not listed as a holiday. Yahoo data gap (MISSING_EXPECTED_SESSION in M1e)."
+    note: "Later amendments to the 2019 holiday list were not checked."
+  - date: 2019-03-29
+    xbom: session
+    data_consensus: "no rows for any stock"
+    resolution: xbom_confirmed
+    origin: data_disagreement
+    evidence_grade: nse_primary
+    evidence: "NSE/CMTR/39612 (2018-12-07), trading holidays 2019: date not listed as a holiday. Yahoo data gap (MISSING_EXPECTED_SESSION in M1e)."
+    note: "Later amendments to the 2019 holiday list were not checked."
+  - date: 2019-10-27
+    xbom: closed
+    data_consensus: "47/47 traded; median volume ~11% of previous session"
+    resolution: special_session
+    origin: data_disagreement
+    evidence_grade: nse_primary
+    evidence: "NSE/CMTR/39612 (2018-12-07): 'Muhurat Trading will be conducted on Sunday, October 27, 2019'."
+  - date: 2020-11-14
+    xbom: closed
+    data_consensus: "48/48 traded; median volume ~12% of previous session"
+    resolution: special_session
+    origin: data_disagreement
+    evidence_grade: nse_primary
+    evidence: "NSE Clearing NCL/CMPT/46255 (2020-11-04): 'Muhurat Trading session on account of Diwali to be held on Saturday, November 14, 2020'."
+    note: "NSE Clearing (SLBS) circular; the NSE CM-segment circular was not read."
+  - date: 2021-11-04
+    xbom: closed
+    data_consensus: "49/49 traded; median volume ~12% of previous session"
+    resolution: special_session
+    origin: data_disagreement
+    evidence_grade: nse_primary
+    evidence: "NSE/CMTR/50050 (2021-10-21): special live trading session on Thursday, November 04, 2021 (Muhurat), normal market 18:15-19:15."
+  - date: 2022-10-24
+    xbom: closed
+    data_consensus: "49/49 traded; median volume ~16% of previous session"
+    resolution: special_session
+    origin: data_disagreement
+    evidence_grade: nse_primary
+    evidence: "NSE/FAOP/54024 (2022-10-11): special live trading session on Monday, October 24, 2022 (Muhurat), 18:15-19:15."
+    note: "F&O-segment circular; the CM-segment copy was not read."
+  - date: 2024-11-01
+    xbom: closed
+    data_consensus: "50/50 traded; median volume ~10% of previous session"
+    resolution: special_session
+    origin: data_disagreement
+    evidence_grade: nse_primary
+    evidence: "NSE/CMTR/64628 (2024-10-19): special live trading session on Friday, November 01, 2024 (Muhurat), normal market 18:00-19:00."
+  - date: 2025-02-01
+    xbom: closed
+    data_consensus: "50/50 traded; median volume ~84% of previous session"
+    resolution: special_session
+    origin: data_disagreement
+    evidence_grade: nse_primary
+    evidence: "NSE/CMTR/65729 (2024-12-23): live trading session on Saturday, February 01, 2025 (Union Budget), standard timings 09:15-15:30."
+  - date: 2025-10-21
+    xbom: closed
+    data_consensus: "50/50 traded; median volume ~11% of previous session"
+    resolution: special_session
+    origin: data_disagreement
+    evidence_grade: nse_primary
+    evidence: "NSE/CMTR/70319 (2025-09-22): special live trading session on Tuesday, October 21, 2025 (Muhurat), normal market 13:45-14:45."
+  - date: 2026-01-15
+    xbom: closed
+    data_consensus: "50/50 rows, all OHLC = previous close and volume 0 (placeholder rows); ^NSEI close NaN"
+    resolution: xbom_confirmed
+    origin: data_disagreement
+    evidence_grade: nse_primary
+    evidence: "NSE Clearing NCL/CMPT/72278 (2026-01-12), citing NSE/CMTR/72260 (2026-01-12): trading holiday on January 15, 2026 (Municipal Corporation Elections in Maharashtra)."
+  # ---------------- origin: nse_check (XBOM and data agree; NSE sources say otherwise) ----------------
+  - date: 2023-11-12
+    xbom: closed
+    data_consensus: "no rows for any stock"
+    resolution: special_session
+    origin: nse_check
+    evidence_grade: nse_primary
+    evidence: "NSE/CMTR/54757 (2022-12-08), trading holidays 2023: 'Muhurat Trading will be conducted on Sunday, November 12, 2023'."
+    note: "Yahoo has no bars: every stock gets MISSING_EXPECTED_SESSION in M1e (never filled)."
+  - date: 2024-03-02
+    xbom: closed
+    data_consensus: "no rows for any stock"
+    resolution: special_session
+    origin: nse_check
+    evidence_grade: nse_primary
+    evidence: "NSE/MSD/60677 (2024-02-14): special live trading session on Saturday, March 02, 2024 (intra-day switch-over to DR site), CM 09:15-10:00 and 11:30-12:30."
+    note: "Yahoo has no bars: MISSING_EXPECTED_SESSION in M1e."
+  - date: 2024-05-18
+    xbom: closed
+    data_consensus: "no rows for any stock"
+    resolution: special_session
+    origin: nse_check
+    evidence_grade: nse_primary
+    evidence: "NSE/MSD/61893 (2024-05-07): special live trading session on Saturday, May 18, 2024 (intra-day switch-over to DR site), CM 09:15-10:00 and 11:30-12:30."
+    note: "Yahoo has no bars: MISSING_EXPECTED_SESSION in M1e."
+  - date: 2014-10-23
+    xbom: closed
+    data_consensus: "no rows for any stock"
+    resolution: unresolved
+    origin: nse_check
+    evidence_grade: secondary
+    evidence: "Business Standard (2014-10-15): NSE 75-minute Muhurat trading on Diwali (October 23, 2014). NSE circular not located."
+  - date: 2015-02-28
+    xbom: closed
+    data_consensus: "43 rows, all with NaN prices"
+    resolution: unresolved
+    origin: nse_check
+    evidence_grade: secondary
+    evidence: "Broker/press summaries (Groww, ICICI Direct): live session on Saturday, February 28, 2015 (Union Budget). NSE circular not located."
+  - date: 2015-11-11
+    xbom: closed
+    data_consensus: "no rows for any stock"
+    resolution: unresolved
+    origin: nse_check
+    evidence_grade: secondary
+    evidence: "Zerodha 2015 holiday list: Diwali Laxmi Pujan with Muhurat trading. NSE circular not located."
+  - date: 2016-10-30
+    xbom: closed
+    data_consensus: "no rows for any stock"
+    resolution: unresolved
+    origin: nse_check
+    evidence_grade: secondary
+    evidence: "Zerodha: Muhurat trading on Sunday, 30 October 2016. NSE circular not located."
+  - date: 2020-02-01
+    xbom: closed
+    data_consensus: "no rows for any stock"
+    resolution: unresolved
+    origin: nse_check
+    evidence_grade: secondary
+    evidence: "Business Standard (2020-01-31): SEBI allowed NSE and BSE to conduct regular trading on Saturday, February 1 (Union Budget). NSE circular not located."

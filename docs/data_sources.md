@@ -103,4 +103,48 @@ Whether a date is a holiday, a special session or missing data is decided agains
 - **Zero volume:** most stocks have zero-volume rows (2–12 each); ^NSEI has 42, and index volume may not be meaningful. These will be recorded as `ZERO_VOLUME`.
 - **Duplicates:** there are no duplicate session dates in any download.
 
-Raw logs: `data/manifests/price_download_20261109_run1.log` and `data/manifests/adjustment_investigation_20261109.log`. These are git-ignored local evidence; the key output is reproduced above.
+Raw logs (M1c): `data/manifests/price_download_20261109_run1.log` and `data/manifests/adjustment_investigation_20261109.log`. These are git-ignored local evidence; the key output is reproduced above.
+
+## 3. Trading calendar (D35, option d)
+
+### 3.1 Design
+- **Reference:** the XBOM (BSE) calendar from `exchange_calendars` 4.13.2. Provenance is recorded as `data_source` id 3, `exchange_calendars 4.13.2 XBOM (BSE) calendar`, kind `calendar`.
+- **Cross-check:** `scripts/reconcile_calendar.py` compares XBOM with the downloaded data. A date counts as traded if at least 50% of the stocks listed at the time have a valid close.
+- **Reconciliation file:** every disagreement is recorded in `config/calendar_reconciliation.yaml` with its resolution, evidence and evidence grade.
+- **Rules (enforced by `load_reconciliation` and tests):**
+  - **Changes need NSE primary evidence:** a change to XBOM (`special_session`, `regular_session`, `holiday`) needs an NSE primary source.
+  - **`xbom_confirmed`:** keeps XBOM; the data is wrong and goes to M1e anomalies.
+  - **`unresolved`:** keeps XBOM and is reported as an open item.
+  - **No silent replacement:** the data-derived consensus is a check, never a replacement calendar.
+- **No schema change:** the `market_holiday` table stays unused.
+
+### 3.2 Result (2026-11-10)
+- **Range:** 2014-01-01..2026-11-09.
+- **Sessions:** XBOM has 3,161; the data has 3,173 stock-row dates.
+- **14 disagreements:**
+  - **12 dates XBOM marks closed where the data has rows.**
+    - 9 are NSE special sessions confirmed by NSE circulars: Muhurat 2017-10-19, 2018-11-07, 2019-10-27, 2020-11-14, 2021-11-04, 2022-10-24, 2024-11-01 and 2025-10-21, and Budget Saturday 2025-02-01.
+    - 3 are **Yahoo placeholder rows**. On these dates every stock's OHLC equals the previous close, volume is 0 and the ^NSEI row is NaN.
+      - 2026-01-15 is confirmed as an NSE holiday by an NSE primary source.
+      - 2014-04-24 is supported by press evidence only.
+      - 2014-10-15 has no source and stays unresolved; XBOM is kept.
+  - **2 dates XBOM marks as sessions with no stock rows:** 2019-02-13 and 2019-03-29. Neither appears in NSE's 2019 holiday circular, so these are Yahoo data gaps.
+- **Blind spot found by the NSE check:** NSE special sessions that **both** XBOM and Yahoo lack.
+  - **Added, with primary evidence:** 2023-11-12 (Muhurat, NSE/CMTR/54757), 2024-03-02 (NSE/MSD/60677) and 2024-05-18 (NSE/MSD/61893). Yahoo has no bars for them, so M1e records `MISSING_EXPECTED_SESSION`.
+  - **Left open, secondary evidence only:** 2014-10-23, 2015-02-28, 2015-11-11, 2016-10-30 and 2020-02-01 (Muhurat and Budget days).
+- **Final calendar:** 3,173 sessions (3,161 + 12 evidenced special sessions).
+- **Resolutions:** 12 special sessions, 4 `xbom_confirmed`, 6 unresolved. The open items are 2014-10-15, 2014-10-23, 2015-02-28, 2015-11-11, 2016-10-30 and 2020-02-01.
+- **Not decided here** (for M1e / M3, recorded as open points):
+  - How validation and the backtest treat an expected session with no bar for any stock. Values are never filled.
+  - Whether 1-hour Muhurat sessions are used as trading sessions for signals and fills.
+
+### 3.3 NSE check (time box 20 min; 2026-11-10 23:37:53–23:43 IST)
+- **Method:** searched NSE archives and read circular PDFs in full.
+- **Primary NSE circulars read:**
+  - Holiday lists: NSE/CMTR/39612, NSE/CMTR/36475, NSE/FAOP/33750, NSE/CMTR/54757.
+  - Special sessions: NSE/CMTR/50050, NSE/CMTR/64628, NSE/CMTR/65729, NSE/CMTR/70319, NSE/FAOP/54024, NSE/MSD/60677, NSE/MSD/61893.
+  - NSE Clearing: NCL/CMPT/46255, NCL/CMPT/72278.
+- **Secondary evidence:** Business Standard, Groww, ICICI Direct and Zerodha. These are used only for `xbom_confirmed` or `unresolved`, never to change the calendar.
+- **Limits:**
+  - Later amendments to the annual holiday circulars were not checked.
+  - The NSE check was targeted (Muhurat, Budget, DR-drill and election dates), not a full year-by-year comparison of all holiday lists. That full comparison is the Should-have item "full holiday-list cross-check" (PLANNING §9.2).

@@ -1,6 +1,7 @@
 # Planning Document v0.5.3 — AI-Augmented Algorithmic Trading Research Platform
 
 Status: **In execution.** Phase 0 and M1a are complete on Windows (see PROJECT_STATUS.md for real test results); later sections remain the approved plan.
+**v0.5.7 (2026-11-10):** D35 approved and implemented (calendar option d: XBOM + NSE cross-check; `exchange_calendars==4.13.2`).
 **v0.5.6 (2026-11-10):** D41 recorded (universe-reduction fallback rule, §0, §6.6.1); closes the audit-C3 open item.
 **v0.5.5 (2026-11-10):** D33 marked implemented (M1a); D40 recorded (constituent-list source). Documentation only.
 **v0.5.4 (2026-11-10):** records D33 approval (append-only triggers, folded into schema v1, tests DB-15/DB-16; not yet implemented) and D39 (venv interpreter used directly; execution policy unchanged). Documentation only.
@@ -58,7 +59,7 @@ Labels:
 | D32 | **Hybrid storage:** SQLite (Python built-in `sqlite3`, no new dependency, no ORM) for normalized metadata (instruments, data sources, constituent snapshots and memberships, download records and provenance, validation runs and anomalies; exchange holidays if calendar option (a) is chosen); Parquet for OHLCV and price time series. Schema, ER diagram, normalization and tests in `docs/database_design.md`. Implemented in Module 1 | **Approved (2026-11-10)** — also provides database-design evidence for college Presentation 3 |
 | D33 | **Schema change:** SQLite triggers enforcing append-only provenance (no UPDATE/DELETE on `download`, `constituent_snapshot`, `snapshot_member`, `validation_run`, `anomaly`) — `docs/database_design.md` §9.1 | **Approved and implemented (2026-11-10, M1a)** — in schema v1; tests DB-15 and DB-16 pass on Windows |
 | D34 | **Schema change:** `dataset_file` provenance table for news datasets and RBI T-bill files, plus `'risk_free'` added to `data_source.kind` — `docs/database_design.md` §9.2 | **Deferred (2026-11-10)** — no schema change. JSON manifests in `data/manifests/` are evaluated first for news and RBI provenance |
-| D35 | Trading-calendar source: (a) committed NSE holiday list 2014–2026 from NSE circulars (no dependency; keeps `market_holiday`; about +45 min) or (b) the `exchange_calendars` library's Bombay Stock Exchange (BSE) calendar (new dependency; `market_holiday` unused) | **Awaiting decision** — `exchange_calendars` is **not** installed without explicit approval. Needed by Day 4 |
+| D35 | **Trading-calendar source — option (d): `exchange_calendars` XBOM + NSE cross-check.** XBOM (BSE) is the reference calendar; `exchange_calendars==4.13.2` pinned. Every disagreement between XBOM and the downloaded data, and every NSE-sourced finding, is recorded in `config/calendar_reconciliation.yaml` with resolution and evidence. Only an NSE primary source may change the calendar; otherwise XBOM is kept (`xbom_confirmed` / `unresolved`, reported as open). Never silently overridden; the data-derived consensus is a check, never a replacement. Calendar provenance: `data_source` row with library + version. `market_holiday` unused (no schema change). Options (a) hand-compiled list, (b) XBOM alone, (c) data-derived were not chosen | **Approved (2026-11-10)** — implemented: install + smoke test on pandas 3.1.1 passed; 14 disagreements + 8 NSE-check findings reconciled (12 special sessions added with NSE primary evidence, 4 XBOM-confirmed, 6 open); 57 calendar tests pass (`docs/data_sources.md` §3) |
 | D36 | GenAI initial tool set of **4 tools**: backtest summary, strategy comparison (incl. H1/H2 outcomes), regime analysis, sentiment. Market data, signals and screener tools move to Should-have. The Research Assistant and Reports pages are built inside the protected GenAI sessions | **Planned scope (2026-11-10) — awaiting explicit confirmation** |
 | D37 | Dashboard reduced to **5 core pages**: Overview (incl. M5 screener table), Stock & Backtest, Strategy & Regime Comparison (incl. sentiment, H1/H2, LSTM status), Research Assistant, Reports | **Planned scope (2026-11-10) — awaiting explicit confirmation** |
 | D39 | **Python environment:** every command uses the venv interpreter directly (`.\.venv\Scripts\python.exe`, e.g. `-m pytest`, `-m pip`). The PowerShell execution policy is **not** changed; `Activate.ps1` is not relied on. Replaces §4 step 3 | **Approved (2026-11-10)** |
@@ -278,7 +279,7 @@ The dependency order is unchanged: `common → M1 → M2 → M3 → M4 → {M6, 
 
 | Stage | When | Packages | Smoke test | If it fails |
 |---|---|---|---|---|
-| **A — core** | Day 1 | pandas, numpy, pyarrow, pyyaml, python-dotenv, pytest, scikit-learn (brings scipy for the Wilcoxon test), yfinance, matplotlib, plotly; **+ exchange_calendars only if D35 (b) is approved** | Imports; Parquet write/read; small real download of `RELIANCE.NS` and `^NSEI` (date range, timestamp, columns, missing values recorded); `sqlite3.sqlite_version` printed | Pin versions; at most 3 fix attempts, then document |
+| **A — core** | Day 1 | pandas, numpy, pyarrow, pyyaml, python-dotenv, pytest, scikit-learn (brings scipy for the Wilcoxon test), yfinance, matplotlib, plotly; **+ `exchange_calendars==4.13.2` (D35 option d, approved and installed 2026-11-10)** | Imports; Parquet write/read; small real download of `RELIANCE.NS` and `^NSEI` (date range, timestamp, columns, missing values recorded); `sqlite3.sqlite_version` printed | Pin versions; at most 3 fix attempts, then document |
 | **B — FinBERT** | Day 1 | torch (CPU build), transformers | Load `ProsusAI/finbert`; score 3 fixed sentences; record probabilities | At most 3 attempts; then document and carry into Day 2 as a recorded slip |
 | C — LSTM | **Only if the LSTM gate passes (§9.5)** | tensorflow | One-layer LSTM, 1 epoch on random data, fixed seed | Stop LSTM work; H3 = "not evaluated (time)" |
 | D — coexistence | **Only if Stage C runs** | B + C together | Import torch and tensorflow in one process | Run FinBERT scoring as a separate offline step |
@@ -1054,7 +1055,7 @@ Each is a short review of a one-page summary within that day's session. Within a
 | D32 | **Approved** — hybrid storage (architecture level) |
 | D33 | **Approved and implemented (2026-11-10, M1a)** — append-only triggers in schema v1; DB-15/DB-16 pass |
 | D34 | **Deferred** — JSON manifests evaluated first; no schema change |
-| D35 | **Awaiting decision** — calendar source; no `exchange_calendars` install without approval; needed by Day 4 |
+| D35 | **Approved (2026-11-10)** — option (d): `exchange_calendars==4.13.2` XBOM + documented NSE cross-check (`config/calendar_reconciliation.yaml`); only NSE primary evidence changes the calendar |
 | D36 | **Planned scope — awaiting explicit confirmation** — 4 initial GenAI tools |
 | D37 | **Planned scope — awaiting explicit confirmation** — 5 core dashboard pages |
 | D39 | **Approved (2026-11-10)** — venv interpreter used directly; execution policy unchanged |
@@ -1065,7 +1066,7 @@ Each is a short review of a one-page summary within that day's session. Within a
 
 | Item | Needed by | Notes |
 |---|---|---|
-| D31, D34, D35, D36, D37, D30, revised D28 (D33 approved 2026-11-10) | **Before Phase 0 (Day 1)** — D31 must be today to help | See register |
+| D31, D34, D36, D37, D30, revised D28 (D33, D35 approved 2026-11-10) | **Before Phase 0 (Day 1)** — D31 must be today to help | See register |
 | ~~Universe-reduction fallback rule (audit C3)~~ | — | **Resolved by D41 (2026-11-10)**, decided before the full download |
 | H3 qualified-support logic (audit C6) | Before the preregistration commit (Day 9) | "Supported (qualified)" can currently be reached partly from inconclusive comparisons; needs a fix before it's frozen, even though H3 will likely not be evaluated |
 | Buy-and-hold vs `Adj Close` acceptance test (audit C5) | Before Day 7 | `Adj Close` assumes dividend reinvestment, the ledger doesn't; the test needs an independent reconstruction instead of a loose tolerance |
@@ -1134,3 +1135,8 @@ Each is a short review of a one-page summary within that day's session. Within a
   - Header status line updated: execution has started.
   - **D40 approved (new):** constituent-list source and acquisition method for M1b (§0).
 - **v0.5.6 (2026-11-10)** — **D41 approved (new):** the universe-reduction fallback rule (audit C3), decided before the full price download and before any results (§0, §6.6.1, §10). The `universe_reduction` section was added to `config/settings.yaml`, and the selection order was frozen in `config/universe_order.yaml`. No other methodology changed.
+- **v0.5.7 (2026-11-10)** — **D35 approved: option (d).**
+  - **Dependency:** `exchange_calendars==4.13.2` installed after explicit approval, pinned, and smoke-tested on pandas 3.1.1.
+  - **Reference:** XBOM, cross-checked against the downloaded data and NSE circulars within a 20-minute time box.
+  - **Records:** every disagreement and finding, with its resolution and evidence, is in `config/calendar_reconciliation.yaml`. Only NSE primary evidence changes the calendar.
+  - **Unchanged:** no schema change, and `market_holiday` stays unused. §0, §5 (Stage A row), §10.1 and §10.2 were updated.

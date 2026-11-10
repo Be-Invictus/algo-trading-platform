@@ -1,6 +1,6 @@
 # PROJECT_STATUS.md
 
-_Last updated: 2026-11-10 — by: Claude Code (Windows session) — Current phase: **Module 1 in progress — M1a and M1b (instruments + constituent snapshot, `data/atrp.sqlite` created) complete and **approved by the student (2026-11-10)**; universe-reduction fallback rule approved as **D41** and implemented (config + frozen order). **M1c complete (2026-11-10): provider, Parquet cache, provenance, full download 51/51 ok, adjustment investigation. **Approved by the student (2026-11-10).** D35 options proposed; M1d not started (needs explicit approval).**_
+_Last updated: 2026-11-10 — by: Claude Code (Windows session) — Current phase: **Module 1 in progress — M1a and M1b (instruments + constituent snapshot, `data/atrp.sqlite` created) complete and **approved by the student (2026-11-10)**; universe-reduction fallback rule approved as **D41** and implemented (config + frozen order). **M1c complete (2026-11-10): provider, Parquet cache, provenance, full download 51/51 ok, adjustment investigation. **Approved by the student (2026-11-10).** **D35 approved (option d) and implemented: XBOM + NSE cross-check, 57 calendar tests pass. M1d not started — needs the student's separate approval.**_
 **Hard deadline: Wed 25 Nov 2026** · Availability: **2–3 focused h/day (one ~2.5 h session)** · Code freeze: end of 23 Nov session · Reserved: 24–25 Nov
 **Extra capacity approved (2026-11-10):** overrun of ≈ 3.5 h absorbed; **up to 5 additional hours**, used first for Module 1 and the freeze (Days 2–6) · **Banked slack so far:** 0.0 h (updated after every session; the LSTM gate is checked at Milestone A, end of Day 6)
 
@@ -74,6 +74,9 @@ _Only results actually executed on Windows 11 in PowerShell are recorded here._
 | 2026-11-10 | `scripts\download_prices.py --end 2026-11-09 --only RELIANCE.NS` (acceptance) | pass | — | — | Download id 1: 3,173 rows 2014-01-01..2026-11-09, served tz Asia/Kolkata, yfinance 1.8.0 |
 | 2026-11-10 | `scripts\download_prices.py --end 2026-11-09` (full) | 50 ok + 1 skipped | 0 | — | 51/51 `ok` rows (ids 1–51), 0 empty, 0 error; 51 Parquet files, 7,094,262 bytes; `integrity_check` ok. The first background attempt never started: the log folder `data\manifests` didn't exist yet. Created, then re-run |
 | 2026-11-10 | `scripts\investigate_adjustment.py` (offline, SHA-256-verified) | pass | — | — | 43/43 split/bonus events show Close already split-adjusted; 869/869 `adj_close/close` change points on dividend ex-dates and none elsewhere. Details in `docs/data_sources.md` §2.3 |
+| 2026-11-10 | D35 smoke: `pip install exchange_calendars==4.13.2` + XBOM probe on pandas 3.1.1 | pass | — | — | 3,161 XBOM sessions 2014-01-01..2026-11-09; weekends/holidays closed; XBOM has no special sessions (Muhurat/Budget/DR Saturdays all closed) — limitation handled by reconciliation; one library-internal `Pandas4Warning` |
+| 2026-11-10 | `scripts\reconcile_calendar.py` | pass (exit 0) | — | — | 14 disagreements, all reconciled; 8 NSE-check findings; calendar 3,173 sessions (3,161 + 12 evidenced special); 6 open items; calendar registered as `data_source` id 3 |
+| 2026-11-10 | `.\.venv\Scripts\python.exe -m pytest -q` (D35) | 283 | 0 | 0 | +57 `tests/unit/test_calendar.py` (weekends, NSE holidays from circulars, Muhurat + special sessions, closures, open items unchanged, reconciliation rules: evidence required, only NSE primary changes the calendar, XBOM-status consistency, consensus cross-check). First run: all passed. Output: "283 passed in 4.89s" |
 | 2026-11-10 | Integration check: `init_db` on a scratch file via the installed package | pass | — | — | 9 tables, 5 indexes, 2 views, 10 triggers; `user_version` 1; `foreign_keys` 1; `integrity_check` ok; `foreign_key_check` empty; `data/` untouched |
 | 2026-11-10 | `python scripts\smoke\smoke_stage_a.py` | Stage A pass | — | — | Imports, Parquet round trip, scipy Wilcoxon, real RELIANCE.NS + ^NSEI download (26 rows each, 0 missing) — `docs/environment.md` §3 |
 | 2026-11-10 | `python scripts\smoke\smoke_stage_b.py` (run twice) | Stage B pass | — | — | FinBERT loads on CPU; 3 fixed sentences → positive 0.9438 / negative 0.9720 / neutral 0.9215; identical on re-run |
@@ -94,6 +97,7 @@ _Only results actually executed on Windows 11 in PowerShell are recorded here._
 | Windows long paths | Disabled (needs admin; not changed) | 2026-11-10 |
 | LLM provider | not chosen (D29, by Day 9; mock acceptance otherwise) | — |
 | Unattended runs possible | unconfirmed | — |
+| exchange_calendars (D35) | 4.13.2 (+ korean_lunar_calendar 0.4.0, pyluach 2.3.0, toolz 1.2.0); pinned in `requirements.txt` + lock; `pip freeze` diff = these 4 additions only; one `Pandas4Warning` deprecation inside the library (sessions unaffected) | 2026-11-10 |
 | Git remote (backup) | `origin` = private GitHub repo `Be-Invictus/algo-trading-platform`; `main` tracks `origin/main`. Verified: remote `main` = local HEAD; anonymous API request → HTTP 404 (private) | 2026-11-10 |
 
 ## Decision register (full detail: `docs/PLANNING.md` §0, §10)
@@ -113,7 +117,7 @@ _Only results actually executed on Windows 11 in PowerShell are recorded here._
 | D32 | Hybrid storage (SQLite metadata + Parquet) | Approved (architecture) |
 | D33 | Append-only triggers blocking UPDATE/DELETE on `download`, `constituent_snapshot`, `snapshot_member`, `validation_run`, `anomaly` (schema change) | **Approved and implemented 2026-11-10 (M1a)** — schema v1; DB-15/DB-16 pass |
 | D34 | `dataset_file` provenance table (schema change) | **Deferred** — JSON manifests first; no schema change |
-| D35 | Calendar source (a) / (b) | Awaiting decision — no `exchange_calendars` install without approval; by Day 4 |
+| D35 | Calendar: option (d) — `exchange_calendars==4.13.2` XBOM reference + NSE cross-check; disagreements/findings with resolution + evidence in `config/calendar_reconciliation.yaml`; only NSE primary evidence changes the calendar; provenance `data_source` id 3 | **Approved 2026-11-10** — implemented and tested (57 tests) |
 | D36 | 4 initial GenAI tools | Planned scope — awaiting explicit confirmation |
 | D37 | 5 core dashboard pages | Planned scope — awaiting explicit confirmation |
 | D39 | Python environment: use `.venv\Scripts\python.exe` directly; do not change the PowerShell execution policy | **Approved 2026-11-10** |
@@ -165,18 +169,25 @@ _Known planning risk: without D31, D35 (b), D36 and D37 the schedule is ≈ 3 h 
 | — | — | — | — | — | — | None yet |
 
 ## Next recommended task
-**M1c is approved (2026-11-10). D35 (calendar) options have been proposed and await a decision. M1d starts only on the student's explicit approval.**
+**M1c is approved (2026-11-10). D35 is approved and implemented: the calendar is XBOM plus a documented NSE reconciliation. M1d starts only on the student's separate, explicit approval.**
+
+**D35 open points, for the student and Milestone A:**
+- **Six unresolved calendar dates.** XBOM is kept for all of them:
+  - 2014-10-15 has no source;
+  - 2014-10-23, 2015-02-28, 2015-11-11, 2016-10-30 and 2020-02-01 have press or broker evidence only.
+- **Sessions with no bars.** Five expected sessions have no Yahoo bars for any stock: 2019-02-13, 2019-03-29, 2023-11-12, 2024-03-02 and 2024-05-18. M1e records them as `MISSING_EXPECTED_SESSION`. How the backtest treats a session with no bar is a design point for M3, and values are never filled.
+- **Muhurat sessions.** Whether 1-hour Muhurat sessions are used as normal sessions for signals and fills is still to be decided.
 
 The next session is M1d: reconstructed-unadjusted series and the corporate-action table (43 split/bonus events found), and the demerger/merger list. It includes:
 - the TMPV.NS demerger: history is served from 2014, and its treatment is unexamined;
 - the bhavcopy sample check.
 
-Then M1e: calendar (**D35 must be decided by Day 4**), validation report, anomalies, and D41 rule (2) applied on valid-session counts.
+Then M1e: validation against the D35 calendar, validation report, anomalies, and D41 rule (2) applied on valid-session counts.
 
 **History measured:** seven stocks start after 2014-01-01: INDIGO 2015-11-10, BSE 2017-02-03, SBILIFE 2017-10-03, HDFCLIFE 2017-11-17, MAXHEALTH 2020-08-21, ETERNAL 2021-07-23, JIOFIN 2023-08-21. They enter from their first valid session (D41).
 
 **Resume a download:** `.\.venv\Scripts\python.exe scripts\download_prices.py --end 2026-11-09`. The study end is fixed at 2026-11-09 by the recorded download range.
-Still open: D35 (by Day 4), D36/D37 confirmation, revised D28 gate, unattended PC runs (R6).
+Still open: D36/D37 confirmation, revised D28 gate, unattended PC runs (R6).
 Student actions: decide whether to enable long paths (admin); record the actual Phase 0 time in the schedule tracker.
 
 ## Change log
@@ -269,10 +280,28 @@ Student actions: decide whether to enable long paths (admin); record the actual 
     - Observations for M1e are recorded, not acted on: missing-value rows on 2014-03-22 and 2015-02-28 (Saturdays), 14 `^NSEI` rows with missing values, and zero-volume rows.
     - 226 tests passed.
   - Schema unchanged; no M1d work started.
+- 2026-11-10 — The student approved M1c and asked for D35 options: (a) hand-compiled NSE list, (b) XBOM, (c) data-derived, or (d) XBOM plus an NSE cross-check. The student chose **(d)** and approved installing `exchange_calendars==4.13.2`.
+  - **Install:** 4 packages added, nothing else changed; pinned in `requirements.txt` and the lock file. The pandas 3.1.1 smoke test passed (one library-internal deprecation warning).
+  - **Code:**
+    - `src/atrp/data/calendar.py`: `TradingCalendar`, `load_reconciliation`, `data_consensus`, `disagreements`.
+    - `scripts/reconcile_calendar.py`: registers calendar provenance and checks coverage.
+    - `config/calendar_reconciliation.yaml`: 22 entries.
+    - `tests/unit/test_calendar.py`: 57 tests.
+  - **NSE check (23:37:53–23:43 IST, within 20 min):**
+    - 13 primary NSE or NSE Clearing circulars were read.
+    - 12 special sessions were added: 9 from data disagreements and 3 from the blind spot that neither XBOM nor Yahoo covers.
+    - 4 dates are `xbom_confirmed`:
+      - holidays with Yahoo placeholder rows: 2026-01-15 (NSE primary) and 2014-04-24 (secondary evidence);
+      - Yahoo gaps on NSE sessions: 2019-02-13 and 2019-03-29.
+    - 6 dates are unresolved, including 2014-10-15, which has placeholder rows but no source.
+  - **Compatibility and validation:** no failures, so no fix cycles were needed. The data-derived calendar is **not** used as a replacement.
+  - **Docs:** `docs/data_sources.md` §3, `docs/environment.md`, PLANNING v0.5.7 (§0, §5, §10.1, §10.2), CLAUDE.md.
+  - **Results:** 283 tests pass. M1d not started.
 
 ## Report evidence log
 | Date | Evidence | Location | Presentation | Status |
 |---|---|---|---|---|
+| 2026-11-10 | Calendar cross-check: library calendar vs data vs NSE circulars; found XBOM lacks special sessions, Yahoo placeholder rows on holidays, and a blind spot where both sources miss NSE sessions (good "triangulate sources" example) | `docs/data_sources.md` §3, `config/calendar_reconciliation.yaml` | 3 (Data) / 5 (Evaluation) | Real output |
 | 2026-11-10 | yfinance adjustment investigation: 43/43 split events and 869/869 dividend change points, from real downloads (good "verify the data provider, don't assume" example); full-download provenance (51 rows, SHA-256-verified Parquet) | `docs/data_sources.md` §2, `scripts/investigate_adjustment.py` | 3 (Data) / 4 (Implementation) | Real output |
 | 2026-11-10 | Constituent snapshot provenance: official NSE Indices file, URL + IST time + SHA-256, validation (ISIN check digit, exactly 50), real load output; survivorship limitation (D2) stated in the source note | `src/atrp/data/constituents.py`, `tests/unit/test_constituents.py`, PROJECT_STATUS test table | 3 (Data) / 4 (Implementation) | Real output |
 | 2026-11-10 | Database implementation: schema v1 with D33 triggers; DB-01–DB-16 test output (61 DB tests); NULL-CHECK defect found by testing and corrected with approval (good "testing finds design bugs" example) | `src/atrp/data/schema.sql`, `tests/unit/test_db.py`, `docs/database_design.md` §4 | 3 (Design) / 4 (Implementation) | Real output |

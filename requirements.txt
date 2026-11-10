@@ -1,5 +1,5 @@
 # Approved direct dependencies (PLANNING §5, D5, D18). Exact resolved versions: requirements-lock.txt
-# Python 3.11 64-bit, Windows 11. TensorFlow (Stages C-D) and exchange_calendars (D35 b) are NOT included.
+# Python 3.11 64-bit, Windows 11. TensorFlow (Stages C-D) is NOT included.
 
 # Stage A — core
 pandas
@@ -12,6 +12,9 @@ scikit-learn
 yfinance
 matplotlib
 plotly
+
+# D35 (option d, approved 2026-11-10): XBOM reference calendar, pinned exactly
+exchange_calendars==4.13.2
 
 # Stage B — FinBERT (install torch from the CPU index:
 #   python -m pip install torch --index-url https://download.pytorch.org/whl/cpu)
