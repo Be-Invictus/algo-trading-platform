@@ -1,6 +1,6 @@
 # PROJECT_STATUS.md
 
-_Last updated: 2026-11-10 — by: Claude (planning session) — Current phase: **Planning v0.5.3; Phase 0 approved, to be run in Claude Code on the student's Windows machine. Nothing implemented, installed or tested.**_
+_Last updated: 2026-11-10 — by: Claude Code (Windows session) — Current phase: **Phase 0 complete (commit `71de27c`), run on Tue 10 Nov, one day ahead of plan. Module 1 not started.**_
 **Hard deadline: Wed 25 Nov 2026** · Availability: **2–3 focused h/day (one ~2.5 h session)** · Code freeze: end of 23 Nov session · Reserved: 24–25 Nov
 **Extra capacity approved (2026-11-10):** overrun of ≈ 3.5 h absorbed; **up to 5 additional hours**, used first for Module 1 and the freeze (Days 2–6) · **Banked slack so far:** 0.0 h (updated after every session; the LSTM gate is checked at Milestone A, end of Day 6)
 
@@ -9,7 +9,7 @@ _Last updated: 2026-11-10 — by: Claude (planning session) — Current phase: *
 | Day | Date | Session task | Planned h | Milestone | Status | Hours used | Notes / slip |
 |---|---|---|---|---|---|---|---|
 | 0 | Tue 10 Nov | Plan sign-off; D31 research if approved | — | — | In progress | — | v0.5.2 drafted |
-| 1 | Wed 11 Nov | **Phase 0:** setup, Stages A, B, E, skeleton, tests, first commit | 2.5 | Phase 0 go-ahead | Not started | | |
+| 1 | Wed 11 Nov | **Phase 0:** setup, Stages A, B, E, skeleton, tests, first commit | 2.5 | Phase 0 go-ahead | **Complete** (run Tue 10 Nov) | student to record | Done a day early. Two setup items open (execution policy, long paths; see Known issues 14–15). Commit `71de27c` |
 | 2 | Thu 12 Nov | M1a SQLite schema + DB tests; M1b instruments | 2.5 | — | Not started | | |
 | 3 | Fri 13 Nov | M1b constituent snapshot; M1c provider, adjustment investigation, cache, provenance; full download (unattended) | 2.5 | — | Not started | | |
 | 4 | Sat 14 Nov | M1d reconstruction + corporate actions; M1e calendar + validation + anomalies | 2.25 | — | Not started | | |
@@ -62,15 +62,24 @@ _Only results actually executed on Windows 11 in PowerShell are recorded here._
 
 | Date | Command | Passed | Failed | Skipped | Notes |
 |---|---|---|---|---|---|
-| — | — | — | — | — | No tests run yet |
+| 2026-11-10 | `python -m pytest` (Windows 11 build 26300, Python 3.11.9, pytest 9.2.0) | 46 | 0 | 0 | `tests/unit/test_config.py`: config loader. Output: "46 passed in 1.25s" |
+| 2026-11-10 | `python scripts\smoke\smoke_stage_a.py` | Stage A pass | — | — | Imports, Parquet round trip, scipy Wilcoxon, real RELIANCE.NS + ^NSEI download (26 rows each, 0 missing) — `docs/environment.md` §3 |
+| 2026-11-10 | `python scripts\smoke\smoke_stage_b.py` (run twice) | Stage B pass | — | — | FinBERT loads on CPU; 3 fixed sentences → positive 0.9438 / negative 0.9720 / neutral 0.9215; identical on re-run |
+| 2026-11-10 | streamlit headless start + `/_stcore/health` | Stage E pass | — | — | HTTP 200 "ok"; root page HTTP 200; process stopped |
 
 ## Environment
 | Item | Value | Verified on |
 |---|---|---|
-| Windows build | — | — |
-| Python | 3.11 64-bit (mandatory; not yet verified) | — |
-| Stages verified | none (A, B, E planned for Day 1; C–D only if the LSTM gate passes) | — |
-| SQLite version (bundled with Python) | — | — |
+| Windows build | Windows 11 Home Single Language 10.0.26300 (64-bit) | 2026-11-10 |
+| PowerShell | 5.1.26100.9711 Desktop | 2026-11-10 |
+| Python | 3.11.9 64-bit (AMD64), existing `.venv` reused | 2026-11-10 |
+| Git / VS Code | Git 2.54.0.windows.1 / VS Code 1.145.2 x64 | 2026-11-10 |
+| pip | 26.3 (upgraded from 24.0) | 2026-11-10 |
+| Key packages | pandas 3.1.1, numpy 2.4.6, pyarrow 26.0.1, scipy 1.17.1, scikit-learn 1.9.1, yfinance 1.8.0, torch 2.15.0+cpu, transformers 5.22.2, streamlit 1.67.0 (full list: `requirements-lock.txt`) | 2026-11-10 |
+| Stages verified | **A, B, E pass**; C–D not run (LSTM gate) | 2026-11-10 |
+| SQLite version (bundled with Python) | 3.45.1 | 2026-11-10 |
+| CurrentUser execution policy | Undefined (change was blocked in Claude Code; student to run) | 2026-11-10 |
+| Windows long paths | Disabled (needs admin; not changed) | 2026-11-10 |
 | LLM provider | not chosen (D29, by Day 9; mock acceptance otherwise) | — |
 | Unattended runs possible | unconfirmed | — |
 
@@ -121,6 +130,9 @@ _Known planning risk: without D31, D35 (b), D36 and D37 the schedule is ≈ 3 h 
 11. Open methodology items: universe-reduction fallback (before Day 3), buy-and-hold test design (before Day 7), H3 qualified-support logic and **D38 no-news handling** (before Day 9). The NSE charge rule is resolved (official NSE rate on the freeze date).
 13. **News feasibility unknown:** GDELT India/constituent coverage, availability of headline text for FinBERT, and the timestamp field are unmeasured until the Day 5 feasibility test. If titles aren't available, H1/H2 need another text source or become "inconclusive (sample)".
 12. College presentation dates and written-report requirement unknown; report-writing time not scheduled.
+14. **Execution policy (Phase 0):** `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` was blocked by the Claude Code permission classifier. Until the student runs it, `Activate.ps1` fails in a normal PowerShell window. No admin needed.
+15. **Long paths (Phase 0):** `LongPathsEnabled = 0`. Enabling needs admin, so it wasn't done. Not needed so far: every install and the FinBERT download succeeded.
+16. **For Module 1 (observed in the Stage A smoke test):** `yf.download` (yfinance 1.8.0) returns a tz-naive session-date index; `^NSEI` reports non-zero volume. Both are handled in the M1c investigation.
 
 ## Experiments run
 | Run ID | Experiment | Cost schedule / scale | Regime variant | Config hash | Data hash | Result location |
@@ -128,7 +140,9 @@ _Known planning risk: without D31, D35 (b), D36 and D37 the schedule is ≈ 3 h 
 | — | — | — | — | — | — | None yet |
 
 ## Next recommended task
-Student decides D31 (today), D33, D34, D35, D36, D37, D30 and the revised D28 gate, and confirms unattended PC runs. Then, with an explicit go-ahead: **Day 1 (Wed 11 Nov) — Phase 0** in Claude Code on the student's Windows machine.
+**Day 2 — M1a:** `schema.sql` v1, `db.py`, DB-01–DB-14; start M1b (instruments). Phase 0 finished on 10 Nov, so this can start in the Wed 11 Nov session. Doing so banks the Day 1 allocation (up to 2.5 h) as slack.
+Decisions needed before or at the start of M1a: **D33** (append-only triggers: fold into schema v1 or not). Still open: D35 (by Day 4), D36/D37 confirmation, revised D28 gate, unattended PC runs (R6).
+Student actions: run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once; decide whether to enable long paths (admin); record the actual Phase 0 time in the schedule tracker.
 
 ## Change log
 - 2026-11-10 — Planning v0.1 drafted.
@@ -141,8 +155,24 @@ Student decides D31 (today), D33, D34, D35, D36, D37, D30 and the revised D28 ga
 - 2026-11-10 — Decisions recorded: D30 approved (overrun absorbed, up to +5 h); D34 deferred (JSON manifests first); D33 and D35 still awaiting approval; D36/D37 planned scope, awaiting explicit confirmation. Phase 0 approved by the student but **not yet started**: it must run in Claude Code on the student's Windows machine.
 - 2026-11-10 — v0.5.2: Module 1 re-estimated (≈ 3.4–4.2 sessions) and schedule rebuilt (minimum viable path, ≈ 1 h slack); milestones A Day 6, B Day 9, E Day 12, C+F Day 13; LSTM gate corrected to three free sessions by end of Day 6 (M7 treated as unavailable); live-provider tests only if configured; normalization claims corrected; append-only claim corrected; D33–D37 recorded as proposals; missing PLANNING sections restored. No approved architecture, schema or frozen methodology changed.
 
+- 2026-11-10 — **Phase 0 complete** (Claude Code, Windows 11, PowerShell). Commands run:
+  - toolchain checks (`Get-CimInstance`, `$PSVersionTable`, `py -0p`, `py -3.11`, `git --version`, `code --version`, `pip --version`);
+  - `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` (**blocked**);
+  - `.\.venv\Scripts\Activate.ps1`; `python -m pip install --upgrade pip`;
+  - Stage A, B and E installs (torch from the CPU index);
+  - `scripts\smoke\smoke_stage_a.py`, `scripts\smoke\smoke_stage_b.py` (×2), streamlit headless health check;
+  - `pip check`; `pip freeze --exclude-editable` → lock file; `pip install -e .`; `python -m pytest` (46 passed);
+  - `git init -b main`, `git check-ignore`, first commit `71de27c`.
+
+  Deviations:
+  - the existing `.venv` (Python 3.11.9) was reused instead of recreated, so nothing was overwritten;
+  - execution policy and long paths not changed (Known issues 14–15).
+
+  Time spent: not measured by Claude; student to record.
+
 ## Report evidence log
 | Date | Evidence | Location | Presentation | Status |
 |---|---|---|---|---|
+| 2026-11-10 | Windows environment record: toolchain versions, Stage A/B/E smoke-test output, real RELIANCE.NS / ^NSEI download, SQLite 3.45.1 | `docs/environment.md`, `requirements-lock.txt` | 2 (Setup) | Real output |
 | 2026-11-10 | Database design: ER diagram, table definitions, normalization (1NF–BCNF, nullable-unique note), partial/full dependency examples, redundancy management, planned DB tests | `docs/database_design.md`, `docs/report_evidence/er_diagram.png` | 3 (Design) | Design only — implementation pending |
 | 2026-11-10 | Deviation record: M7 LSTM / H3 likely not evaluated (time); dashboard reduced; GenAI tool set reduced (if D36/D37 approved) | `docs/PLANNING.md` §9.7 | 5 (Evaluation) | Planned deviation — to be confirmed |
