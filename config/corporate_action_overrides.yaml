@@ -1,0 +1,16 @@
+# Student-approved corrections of Yahoo-served split/bonus ratios (D42 rule 5, D43 decision 6).
+# Each entry must match a served event exactly (ex-date + served ratio) and cites an NSE primary source.
+# Applied by scripts/build_unadjusted.py; the original downloads are never modified.
+ratio_overrides:
+  - ticker: BAJFINANCE.NS
+    ex_date: 2025-06-16
+    served_ratio: 2.0
+    approved_ratio: 10.0
+    evidence: "NSE/FAOP/68462 (2025-06-10): split 2:1 (factor 2) + bonus 4:1 (factor 5); final adjustment factor 10; ex date 16-Jun-2025."
+    approval: "Approved individually by the student on 2026-11-11."
+  - ticker: BAJAJFINSV.NS
+    ex_date: 2022-09-13
+    served_ratio: 5.0
+    approved_ratio: 10.0
+    evidence: "NSE/FAOP/53548 (2022-09-05): split 5:1 (factor 5) + bonus 1:1 (factor 2); final adjustment factor 10; Ex-Date September 13, 2022."
+    approval: "Approved individually by the student on 2026-11-11."

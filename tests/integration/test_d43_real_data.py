@@ -16,11 +16,17 @@ from atrp.common.config import PROJECT_ROOT, load_settings
 from atrp.data import db
 from atrp.data.bhavcopy import CLOSE_REL_TOL, match_row, parse_bhavcopy
 from atrp.data.cache import sha256_file
+from atrp.data.corporate_actions import load_ratio_overrides
 from atrp.data.price_levels import load_level_reconciliation
 
 S = load_settings()
 MANIFESTS = sorted((S.paths.manifests_dir).glob("d43_execution_*IST.json")) if S.paths.manifests_dir.exists() else []
 pytestmark = pytest.mark.skipif(not MANIFESTS, reason="no local D43 execution manifest")
+
+
+# Official-vs-Yahoo close differences above 0.01% but within the approved 0.5% (documented in
+# docs/data_sources.md section 5.5). Any other such deviation fails T6.
+KNOWN_SMALL_DEVIATIONS = {("JSWSTEEL.NS", date(2022, 9, 12))}   # Yahoo 686.95 vs NSE 686.55 (-0.058%)
 
 
 @pytest.fixture(scope="module")
@@ -141,7 +147,29 @@ def test_t6_exec_matches_official_on_out_of_sample_dates(built, periods):
             row, _ = match_row(cache[d], isin[lp.ticker], lp.ticker.removesuffix(".NS"))
             assert row is not None, (lp.ticker, d)
             ex = frames[lp.ticker].loc[d, "exec_close"]
-            assert abs(ex / row.close - 1) <= CLOSE_REL_TOL, (lp.ticker, d, ex, row.close)
-            assert abs(ex / row.close - 1) < 1e-4, (lp.ticker, d)   # in practice exact
+            assert abs(ex / row.close - 1) <= CLOSE_REL_TOL, (lp.ticker, d, ex, row.close)   # approved D43 rule
+            if (lp.ticker, d) in KNOWN_SMALL_DEVIATIONS:
+                continue
+            assert abs(ex / row.close - 1) < 1e-4, (lp.ticker, d)   # in practice exact; new deviations must surface
             checked += 1
     assert checked >= 100
+
+
+def test_approved_overrides_and_option_c_outcomes(built, periods):
+    _, frames, w = built
+    start = {t: min(df.index[df["verified"]]) for t, df in frames.items()}
+    assert start["BAJAJFINSV.NS"] == date(2014, 1, 1)               # ratio 10 approved -> whole history verified
+    assert start["BAJFINANCE.NS"] == date(2016, 9, 8)               # 2016 boundary still unverified (Option C)
+    assert start["ADANIENT.NS"] == date(2025, 11, 17)               # partial Yahoo rights adjustment -> Option C
+    assert not ((w["ticker"] == "ADANIENT.NS")).any()                # no verified data before E -> no window needed
+    ade = [p for p in periods if p.ticker == "ADANIENT.NS" and p.boundary_event == "rights_issue"]
+    assert ade and "NSE/FAOP/71284" in ade[0].evidence and ade[0].status == "excluded_unverified"
+    ov = load_ratio_overrides(PROJECT_ROOT / "config" / "corporate_action_overrides.yaml")
+    assert {(o.ticker, o.ex_date, o.served_ratio, o.approved_ratio) for o in ov} == {
+        ("BAJFINANCE.NS", date(2025, 6, 16), 2.0, 10.0), ("BAJAJFINSV.NS", date(2022, 9, 13), 5.0, 10.0)}
+    # the corrected share-count events: exec drops by ~1/10 on the ex-date, signal is continuous
+    for t, e in (("BAJFINANCE.NS", date(2025, 6, 16)), ("BAJAJFINSV.NS", date(2022, 9, 13))):
+        df = frames[t]
+        i = list(df.index).index(e)
+        assert df["exec_close"].iloc[i] / df["exec_close"].iloc[i - 1] == pytest.approx(0.1, rel=0.1)
+        assert abs(df["signal_close"].iloc[i] / df["signal_close"].iloc[i - 1] - 1) < 0.1

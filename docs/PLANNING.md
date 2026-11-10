@@ -1076,7 +1076,9 @@ Each is a short review of a one-page summary within that day's session. Within a
 | D31, D34, D36, D37, D30, revised D28 (D33, D35 approved 2026-11-10) | **Before Phase 0 (Day 1)** — D31 must be today to help | See register |
 | ~~Universe-reduction fallback rule (audit C3)~~ | — | **Resolved by D41 (2026-11-10)**, decided before the full download |
 | ~~Unrecorded Yahoo adjustments (M1d finding)~~ | — | **Resolved by D43 (2026-11-11)**; remaining items below |
-| D43 follow-ups: BAJFINANCE k=10 (2025-06-16) and BAJAJFINSV k=10 (2022-09-13) ratio corrections; ADANIENT 2025-11-17 rights issue (not adjusted by Yahoo) for the window table; inventory of non-adjusted rights/demergers | Before M3 (Day 7) | Each needs the student's individual approval of NSE evidence; BAJFINANCE fails D41 until its correction is approved |
+| ~~D43 follow-ups: BAJFINANCE/BAJAJFINSV ratio corrections; ADANIENT 2025-11-17 rights event~~ | — | **Approved individually and applied 2026-11-11** (`config/corporate_action_overrides.yaml`; ADANIENT event recorded) |
+| **ADANIENT partial Yahoo rights adjustment** (found 2026-11-11): Yahoo adjusted only a recent stretch before 2025-11-17, so the 2018-09-06..2025-11-16 period is not constant → Option C → ADANIENT fails D41 | Before M3 (Day 7) | Keep Option C (ADANIENT out), or approve a TRENT-like treatment (locate the start of the partial adjustment with ≤ 19 remaining bhavcopy files) |
+| Inventory of rights issues/demergers that Yahoo did not adjust | Before Milestone A | Not detectable by the level check |
 | H3 qualified-support logic (audit C6) | Before the preregistration commit (Day 9) | "Supported (qualified)" can currently be reached partly from inconclusive comparisons; needs a fix before it's frozen, even though H3 will likely not be evaluated |
 | Buy-and-hold vs `Adj Close` acceptance test (audit C5) | Before Day 7 | `Adj Close` assumes dividend reinvestment, the ledger doesn't; the test needs an independent reconstruction instead of a loose tolerance |
 | **D38 — handling of sessions with no news** (missing news is not neutral) | Before the preregistration commit (Day 9) | Options (a)/(b)/(c) in §6.6.1; (a) recommended |
@@ -1158,3 +1160,8 @@ Each is a short review of a one-page summary within that day's session. Within a
   - **Outputs:** verified execution prices plus separate signal prices; 7 exclusion windows.
   - **D30 extended** to rights issues (approved).
   - **Pending individual approval:** two split/bonus ratio corrections and one newly found rights issue (ADANIENT 2025-11-17).
+  - **Follow-up (2026-11-11):** the three were approved individually and applied.
+    - Verification now uses all 129 official files.
+    - New finding: ADANIENT has a partial Yahoo rights adjustment → Option C → ADANIENT fails D41 (decision pending).
+    - The constancy tolerance was corrected to the approved 0.5%.
+    - D41 preview: 48 of 49.

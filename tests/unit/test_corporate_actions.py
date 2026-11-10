@@ -164,3 +164,51 @@ def test_dividend_consistency_matches_yahoo_convention():
     res = dividend_consistency(frame(close, dividends=[0, 0, d], adj_close=adj))
     assert res.loc[D[2], "implied"] == pytest.approx(2.0, rel=1e-12)
     assert abs(res.loc[D[2], "rel_diff"]) < 1e-12
+
+
+# ---------------------------------------------------------------- approved ratio overrides (D42 rule 5)
+
+import yaml as _yaml
+
+from atrp.data.corporate_actions import RatioOverride, apply_overrides, load_ratio_overrides
+
+
+def _ov(ticker="X.NS", ex=D[2], served=2.0, approved=10.0):
+    return RatioOverride(ticker, ex, served, approved, "NSE/FAOP/1", "approved")
+
+
+def test_override_replaces_matching_served_event_only():
+    ev = [SplitEvent(D[2], 2.0), SplitEvent(D[5], 1.1)]
+    out = apply_overrides(ev, [_ov()], "X.NS")
+    assert out == [SplitEvent(D[2], 10.0), SplitEvent(D[5], 1.1)]
+    assert apply_overrides(ev, [_ov()], "Y.NS") == ev                     # other ticker untouched
+
+
+def test_override_must_match_served_ratio_and_cannot_create_events():
+    with pytest.raises(CorporateActionError, match="served ratio"):
+        apply_overrides([SplitEvent(D[2], 5.0)], [_ov()], "X.NS")
+    with pytest.raises(CorporateActionError, match="without a served event"):
+        apply_overrides([SplitEvent(D[3], 2.0)], [_ov()], "X.NS")
+
+
+def test_override_changes_factor_before_ex_date_only():
+    df = frame([100.0, 101.0, 10.1, 10.2], splits=[0, 0, 2, 0])
+    out = reconstruct_unadjusted(df, apply_overrides(split_events(df), [_ov()], "X.NS"))
+    assert list(out["factor_F"]) == [10.0, 10.0, 1.0, 1.0]
+
+
+def _write_ov(tmp_path, entries):
+    p = tmp_path / "o.yaml"
+    p.write_text(_yaml.safe_dump({"ratio_overrides": entries}), encoding="utf-8")
+    return p
+
+
+def test_override_file_requires_evidence_approval_and_simple_ratio(tmp_path):
+    ok = dict(ticker="X.NS", ex_date="2024-01-03", served_ratio=2.0, approved_ratio=10.0, evidence="e", approval="a")
+    assert load_ratio_overrides(_write_ov(tmp_path, [ok]))[0].approved_ratio == 10.0
+    with pytest.raises(CorporateActionError, match="required"):
+        load_ratio_overrides(_write_ov(tmp_path, [{**ok, "approval": ""}]))
+    with pytest.raises(CorporateActionError):
+        load_ratio_overrides(_write_ov(tmp_path, [{**ok, "approved_ratio": 1.234567}]))
+    with pytest.raises(CorporateActionError, match="duplicate"):
+        load_ratio_overrides(_write_ov(tmp_path, [ok, ok]))

@@ -412,3 +412,28 @@ not_examined:
 - Shriram Transport Finance -> SHRIRAMFIN rename/merger
 - HDFC Ltd -> HDFC Bank merger (2023)
 - periods before 2014-01-02 / between sampled dates
+# ---- appended 2026-11-11 after D43: individually approved changes (see config/corporate_action_overrides.yaml)
+approved_changes_2026_11_11:
+- ticker: BAJFINANCE.NS
+  ex_date: '2025-06-16'
+  change: split/bonus ratio corrected 2 -> 10 (share-count model; no window)
+  evidence: 'NSE/FAOP/68462 (2025-06-10): split 2:1 + bonus 4:1, final adjustment factor 10'
+  approval: approved individually by the student 2026-11-11
+  result: official/recon ratio exactly 1 from 2016-09-08 to 2025-06-15 after correction (91 official dates); verified from 2016-09-08
+- ticker: BAJAJFINSV.NS
+  ex_date: '2022-09-13'
+  change: split/bonus ratio corrected 5 -> 10 (share-count model; no window)
+  evidence: 'NSE/FAOP/53548 (2022-09-05): split 5:1 + bonus 1:1, final adjustment factor 10'
+  approval: approved individually by the student 2026-11-11
+  result: official/recon ratio exactly 1 over the whole history after correction (93 + 36 official dates); verified from 2014-01-01
+- ticker: ADANIENT.NS
+  ex_date: '2025-11-17'
+  change: rights issue 3:25 at Rs 1800 recorded for the D43 exclusion window (no share-count factor, no signal adjustment)
+  evidence: 'NSE/FAOP/71284 (2025-11-13), read in full: RIGHTS 3:25, issue price Rs 1800, ex date 17-Nov-2025, indicative AF 0.970366 (Annexure C value 73.34 inconsistent with (2488.20-1800)x3 = 2064.60; E consistent with 2064.60 - typo, not used)'
+  approval: approved individually by the student 2026-11-11
+  result: >-
+    NEW INCONSISTENCY: official closes 2025-11-12/13/14 (2484.50, 2488.20, 2516.80) are 3.1475% above the
+    reconstruction while 2025-10-24 and earlier match exactly -> Yahoo applied the rights adjustment (0.969485)
+    only to a recent stretch before the ex-date (partial adjustment, like TRENT). The period 2018-09-06..2025-11-16
+    is therefore not constant -> not verified (D43 Option C): ADANIENT verified only from 2025-11-17 (243 sessions,
+    43 after warm-up -> fails D41). No window emitted (no verified data before E). Decision pending.

@@ -74,6 +74,61 @@ def split_events(df: pd.DataFrame) -> list[SplitEvent]:
     return out
 
 
+@dataclass(frozen=True)
+class RatioOverride:
+    """A student-approved correction of a served split/bonus ratio (D42 rule 5, D43 decision 6)."""
+    ticker: str
+    ex_date: date
+    served_ratio: float
+    approved_ratio: float
+    evidence: str
+    approval: str
+
+
+def load_ratio_overrides(path) -> list[RatioOverride]:
+    """Load ``config/corporate_action_overrides.yaml``. Every entry needs NSE evidence and a recorded
+    approval; the approved ratio must be a simple split/bonus fraction."""
+    import yaml
+    from pathlib import Path
+    p = Path(path)
+    raw = yaml.safe_load(p.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict) or set(raw) != {"ratio_overrides"}:
+        raise CorporateActionError(f"{p}: expected a single key 'ratio_overrides'")
+    out: list[RatioOverride] = []
+    for e in raw["ratio_overrides"] or []:
+        try:
+            o = RatioOverride(str(e["ticker"]), date.fromisoformat(str(e["ex_date"])), float(e["served_ratio"]),
+                              float(e["approved_ratio"]), str(e["evidence"]), str(e["approval"]))
+        except (KeyError, TypeError, ValueError) as exc:
+            raise CorporateActionError(f"{p}: malformed entry {e!r}: {exc}") from exc
+        if not o.evidence.strip() or not o.approval.strip():
+            raise CorporateActionError(f"{p}: {o.ticker} {o.ex_date}: evidence and approval are required")
+        ratio_fraction(o.approved_ratio)
+        if any(x.ticker == o.ticker and x.ex_date == o.ex_date for x in out):
+            raise CorporateActionError(f"{p}: duplicate override {o.ticker} {o.ex_date}")
+        out.append(o)
+    return out
+
+
+def apply_overrides(events: list[SplitEvent], overrides: list[RatioOverride], ticker: str) -> list[SplitEvent]:
+    """Replace served ratios by approved ones. An override must match a served event exactly (same
+    ex-date and served ratio); it can never create a new event."""
+    mine = {o.ex_date: o for o in overrides if o.ticker == ticker}
+    out = []
+    for e in events:
+        o = mine.pop(e.ex_date, None)
+        if o is None:
+            out.append(e)
+            continue
+        if e.ratio != o.served_ratio:
+            raise CorporateActionError(f"{ticker} {e.ex_date}: served ratio {e.ratio!r} != override's served_ratio "
+                                       f"{o.served_ratio!r}; not applied")
+        out.append(SplitEvent(e.ex_date, o.approved_ratio))
+    if mine:
+        raise CorporateActionError(f"{ticker}: overrides without a served event: {sorted(mine)}")
+    return out
+
+
 def adjustment_factor(index: list[date] | pd.Index, events: list[SplitEvent]) -> np.ndarray:
     """``F_t``: product of ratios of events with ex-date strictly after ``t`` (exact float64 product)."""
     dates = np.array(list(index), dtype="datetime64[D]")

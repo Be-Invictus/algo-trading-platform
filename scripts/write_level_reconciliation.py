@@ -21,7 +21,8 @@ import pandas as pd
 import yaml
 
 from atrp.common.config import PROJECT_ROOT
-from atrp.data.price_levels import MATCH_REL_TOL
+from atrp.data.corporate_actions import load_ratio_overrides
+from atrp.data.bhavcopy import CLOSE_REL_TOL  # D43 decision 1: constant within 0.5% (approved)
 
 OUT = PROJECT_ROOT / "config" / "price_level_reconciliation.yaml"
 M1D_CSV = PROJECT_ROOT / "data/manifests/m1d_bhavcopy_20261111T000536IST.csv"
@@ -44,14 +45,64 @@ BOUNDARIES = {
     ("TATASTEEL.NS", "2018-01-31"): ("rights_issue", V, "NSE/FAOP/36811 (2018-01-23): rights 4:25 fully paid + 2:25 partly paid, record date 2018-02-01, Ex-date: January 31, 2018.", "NSE's example factor 0.941731 uses an indicative price (Rs 779.75); measured Yahoo step 1/1.04961 = 0.95273 - not directly comparable; reported, not used."),
     ("TECHM.NS", "2015-03-19"): ("split_or_bonus_ratio", X, "", "Yahoo records k=2 on 2015-03-19; official prices imply k=4. Press: 1:1 bonus + 2:1 split, ex-date 2015-03-19. No NSE primary circular found -> Option C; a ratio change would also need the student's approval."),
     ("BAJFINANCE.NS", "2016-09-08"): ("split_or_bonus_ratio", X, "", "Yahoo records k=5 on 2016-09-08; official prices imply k=10. No NSE primary source found in the time box."),
-    ("BAJFINANCE.NS", "2025-06-16"): ("split_or_bonus_ratio", P, "NSE/FAOP/68462 (2025-06-10): split 2:1 + bonus 4:1, ex date 16-Jun-2025, final adjustment factor 10.", "Yahoo records k=2. Correcting to 10 changes a corporate-action ratio -> requires the student's individual approval (D42 rule 5 / D43 decision 6). Until approved, earlier periods are excluded."),
-    ("BAJAJFINSV.NS", "2022-09-13"): ("split_or_bonus_ratio", P, "NSE/FAOP/53548 (2022-09-05): split 5:1 + bonus 1:1, Ex-Date September 13, 2022, final adjustment factor 10.", "Yahoo records k=5. Correction to 10 requires the student's individual approval; until then earlier periods are excluded."),
+    ("BAJFINANCE.NS", "2025-06-16"): ("split_or_bonus_ratio", V, "NSE/FAOP/68462 (2025-06-10): split 2:1 + bonus 4:1, ex date 16-Jun-2025, final adjustment factor 10.", "Yahoo served k=2; corrected to 10 in config/corporate_action_overrides.yaml (approved individually by the student 2026-11-11). Share-count event (existing model); no exclusion window."),
+    ("BAJAJFINSV.NS", "2022-09-13"): ("split_or_bonus_ratio", V, "NSE/FAOP/53548 (2022-09-05): split 5:1 + bonus 1:1, Ex-Date September 13, 2022, final adjustment factor 10.", "Yahoo served k=5; corrected to 10 in config/corporate_action_overrides.yaml (approved individually by the student 2026-11-11). Share-count event; no exclusion window."),
+    ("ADANIENT.NS", "2025-11-17"): ("rights_issue", V, "NSE/FAOP/71284 (2025-11-13): RIGHTS, ratio 3:25, issue price Rs 1800, Ex date & effective date 17-Nov-2025; indicative adjustment factor 0.970366 (read in full).", "Added with the student's individual approval (2026-11-11). Yahoo did NOT adjust this event (g = 1 on both sides), so it is not a level boundary: it only creates the D43 exclusion window. The F&O adjustment factor is not used as a share-count factor and no signal adjustment is applied. Note: the circular's Annexure shows C = 73.34, inconsistent with (2488.20 - 1800) x 3 = 2064.60; its E = 73.7357 matches 2064.60 / 28, so C appears to be a typo (not used)."),
     ("TRENT.NS", "2026-01-01"): ("yahoo_data_error", V, "No corporate action at 2026-01-01: official closes 4,279.00 (2025-12-31) -> 4,297.40 (2026-01-01) are continuous. The real bonus is NSE/FAOP/74527 (2026-06-03): bonus 1:2, adjustment factor 1.5, ex-date 04-June-2026 - matching Yahoo's recorded k=1.5 on 2026-06-04 and the official step 4,257.60 -> 2,837.60.", "Yahoo applied the 1.5 adjustment only back to 2026-01-01; pre-2026 split-adjusted prices are unadjusted. Execution prices = official (g=2/3 before 2026-01-01). Signal series rebuilt from execution prices / F. 2026-01-01 session invalid (D43 decision 3)."),
 }
 AFFECTED = sorted({t for t, _ in BOUNDARIES})
 
 
+RECON_MANIFEST = "data/manifests/m1d_unadjusted_20261111T011733IST.json"   # reconstruction WITH approved overrides
+
+
 def observations() -> pd.DataFrame:
+    """g = official close / reconstructed close on EVERY cached bhavcopy date, for every research stock,
+    computed directly against the corrected reconstruction. Labels: m1d_sample (original 28 dates),
+    boundary_probe (dates used to locate boundaries), extra (other official files)."""
+    from atrp.data import db
+    from atrp.data.bhavcopy import match_row, parse_bhavcopy
+    from atrp.data.cache import sha256_file
+    from atrp.common.config import load_settings
+    s = load_settings()
+    man = json.loads((PROJECT_ROOT / RECON_MANIFEST).read_text(encoding="utf-8"))
+    recon = {}
+    for o in man["outputs"]:
+        p = PROJECT_ROOT / o["path"]
+        if sha256_file(p) != o["sha256"]:
+            raise SystemExit(f"SHA-256 mismatch for {p}")
+        recon[o["ticker"]] = pd.read_parquet(p)["unadj_close"]
+    conn = db.connect(s.paths.metadata_db)
+    try:
+        isin = {t: db.find_instrument(conn, t)["isin"] for t in recon}
+    finally:
+        conn.close()
+    m1d_dates = set(pd.read_csv(M1D_CSV)["date"])
+    probe_dates: dict[str, set] = {}
+    for mp in BOUNDARY_MANIFESTS:
+        for res in json.loads((PROJECT_ROOT / mp).read_text(encoding="utf-8"))["results"]:
+            ds = {d for d, _ in res.get("probes", [])} | {res.get("last_before"), res.get("first_after")}
+            probe_dates.setdefault(res["ticker"], set()).update(d for d in ds if d)
+    rows = []
+    for day in sorted((s.paths.raw_dir / "bhavcopy").iterdir()):
+        files = sorted(day.glob("*.zip"))
+        if not files:
+            continue
+        d = f"{day.name[:4]}-{day.name[4:6]}-{day.name[6:]}"
+        bhav = parse_bhavcopy(files[0].read_bytes())
+        dd = date.fromisoformat(d)
+        for t, rc in recon.items():
+            if t.startswith("^") or dd not in rc.index or not np.isfinite(rc.loc[dd]):
+                continue
+            row, _ = match_row(bhav, isin[t], t.removesuffix(".NS"))
+            if row is None:
+                continue
+            src = "boundary_probe" if d in probe_dates.get(t, set()) else ("m1d_sample" if d in m1d_dates else "extra")
+            rows.append((t, d, row.close / float(rc.loc[dd]), src))
+    return pd.DataFrame(rows, columns=["ticker", "date", "g", "source"]).sort_values(["ticker", "date"])
+
+
+def observations_legacy() -> pd.DataFrame:      # superseded: kept for reference, not used
     rows = []
     m1d = pd.read_csv(M1D_CSV)
     for _, r in m1d.iterrows():
@@ -72,14 +123,20 @@ def observations() -> pd.DataFrame:
                 if res.get(key) is not None:
                     rows.append((res["ticker"], d, float(res[key]), "boundary_probe"))
     df = pd.DataFrame(rows, columns=["ticker", "date", "g", "source"])
+    # Restate g on the corrected reconstruction: an approved ratio change multiplies F (and the
+    # reconstructed price) by approved/served for every date before its ex-date, so g scales inversely.
+    for o in load_ratio_overrides(PROJECT_ROOT / "config" / "corporate_action_overrides.yaml"):
+        m = (df["ticker"] == o.ticker) & (df["date"] < o.ex_date.isoformat())
+        df.loc[m, "g"] = df.loc[m, "g"] * (o.served_ratio / o.approved_ratio)
     # one row per (ticker, date): an m1d sample date keeps its 'm1d_sample' label if also probed
     df = df.sort_values("source", ascending=False).drop_duplicates(["ticker", "date"]).sort_values(["ticker", "date"])
     return df
 
 
 def main() -> int:
-    if OUT.exists():
-        print(f"REFUSED: {OUT} exists; not overwritten")
+    replace = "--replace" in sys.argv[1:]
+    if OUT.exists() and not replace:
+        print(f"REFUSED: {OUT} exists; pass --replace only after an approved change (previous version stays in git)")
         return 1
     obs = observations()
     research = sorted(obs["ticker"].unique())
@@ -100,29 +157,37 @@ def main() -> int:
                 m &= o["date"].to_numpy() < nxt
             po = o[m]
             g = float(np.median(po["g"])) if len(po) else float("nan")
-            if len(po) and (np.abs(po["g"] / g - 1) > MATCH_REL_TOL).any():
-                problems.append(f"{t} {start}..{nxt}: g not constant {sorted(set(po['g'].round(6)))}")
+            nonconst = ""
+            if len(po) and (np.abs(po["g"] / g - 1) > CLOSE_REL_TOL).any():
+                bad = po[np.abs(po["g"] / g - 1) > CLOSE_REL_TOL]
+                nonconst = (f"g NOT constant (D43 rule: not verified -> Option C): median {g:.6f}; deviating dates "
+                            + ", ".join(f"{d}={x:.6f}" for d, x in zip(bad["date"], bad["g"])))
             ev = BOUNDARIES.get((t, nxt)) if nxt else None
             boundary_event = ev[0] if ev else "none"
-            statuses.append([start, nxt, g, po, boundary_event, ev])
+            statuses.append([start, nxt, g, po, boundary_event, ev, nonconst])
         # status: a period is verified only if every LATER boundary is verified (Option C otherwise)
         later_ok = True
         out_rev = []
-        for start, nxt, g, po, bev, ev in reversed(statuses):
+        for start, nxt, g, po, bev, ev, nonconst in reversed(statuses):
             if ev is not None:
                 if ev[1] != V:
                     later_ok = False
                     worst = ev[1]
+            if nonconst:                      # this period and every earlier one fall back to Option C
+                later_ok = False
+                worst = X
+                problems_note = nonconst
+                print(f"  NOTE {t} {start}..{nxt}: {nonconst}")
             status = V if later_ok else (worst if ev is not None else worst)
             samples = sorted(po["date"])
-            oos = sorted(po[po["source"] == "m1d_sample"]["date"])
+            oos = sorted(po[po["source"].isin(["m1d_sample", "extra"])]["date"])
             # out-of-sample: m1d sample dates that are not bracket ends used for the search
             used = {d for (tt, d) in BOUNDARIES if tt == t}
             oos = [d for d in oos if d not in used]
             if status == V and (len(samples) < 3 or not oos):
                 problems.append(f"{t} {start}..{nxt}: too few samples for 'verified' ({len(samples)}, oos {len(oos)})")
                 status = X
-            note = ev[3] if ev else ""
+            note = "; ".join(x for x in ((ev[3] if ev else ""), nonconst) if x)
             out_rev.append({"ticker": t, "start": start, "end": None if nxt is None else
                             str(pd.Timestamp(nxt).date() - pd.Timedelta(days=1)),
                             "g": round(g, 8), "status": status, "sample_dates": samples,
@@ -139,8 +204,10 @@ def main() -> int:
                     "sessions matter). 'verified' needs NSE primary evidence for every later boundary, >=3 sample dates "
                     "and >=1 out-of-sample date. Never edit by hand without approval.",
            "periods": periods}
-    with open(OUT, "x", encoding="utf-8", newline="\n") as fh:
-        fh.write("# D43 price-level reconciliation (generated by scripts/write_level_reconciliation.py).\n")
+    with open(OUT, "w" if replace else "x", encoding="utf-8", newline="\n") as fh:
+        fh.write("# D43 price-level reconciliation (generated by scripts/write_level_reconciliation.py).\n"
+                 "# g is stated relative to the reconstruction WITH approved ratio overrides "
+                 "(config/corporate_action_overrides.yaml).\n")
         yaml.safe_dump(doc, fh, sort_keys=False, allow_unicode=True, width=130)
     n = {s: sum(1 for p in periods if p["status"] == s) for s in (V, X, P)}
     print(f"wrote {OUT.relative_to(PROJECT_ROOT).as_posix()}: {len(periods)} periods for {len(research)} stocks; {n}")

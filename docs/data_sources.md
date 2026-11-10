@@ -304,3 +304,27 @@ Nothing has been corrected. Any change needs NSE primary evidence and your appro
 2. **Newly found, not added:** an ADANIENT rights issue on 2025-11-17 (NSE/FAOP/71284, seen in a search result only). Yahoo did **not** adjust it (g = 1 on both sides), so it can't be seen by the level check. Adding it to the window table needs the circular read in full and your approval.
 3. **Coverage gap:** rights issues and demergers that Yahoo did not adjust are not detected by this method. A complete inventory for the 49 stocks has not been made.
 4. **Unverified events:** these could be verified later if NSE primary circulars are found: RELIANCE 2020, GRASIM 2017, ADANIENT 2015/2018, TECHM 2015, BAJFINANCE 2016.
+
+### 5.5 Follow-up: approved changes (2026-11-11) and new findings
+**Approved individually and applied** (`config/corporate_action_overrides.yaml`; new reconstruction `m1d_unadjusted_20261111T011733IST.json`; the original outputs are kept):
+- **BAJFINANCE 2025-06-16: k 2 → 10.** The official/rebuilt ratio becomes exactly 1 for 2016-09-08..2025-06-15. Verified from 2016-09-08; the 2016 boundary is still unverified.
+- **BAJAJFINSV 2022-09-13: k 5 → 10.** The ratio is exactly 1 over the whole history. Verified from 2014-01-01.
+- **ADANIENT 2025-11-17 rights issue (3:25 at ₹1,800):** NSE/FAOP/71284, read in full, recorded as a rights-issue event for the exclusion window. The circular's Annexure value C = 73.34 is inconsistent with its own inputs ((2,488.20 − 1,800) × 3 = 2,064.60), which looks like a typo; it isn't used.
+- **Side effect:** unadjusted dividends for these two stocks change by ×5 and ×2 for dividends before the corrected dates, because F changed. No other instrument's reconstruction changed.
+
+**Verification now uses every official file on disk** (129 dates; 5,992 stock-date observations), not only the original samples.
+
+**New findings:**
+1. **ADANIENT has a partial Yahoo adjustment.** The official closes on 2025-11-12/13/14 (2,484.50, 2,488.20, 2,516.80) are 3.1475% above the reconstruction, while 2025-10-24 and earlier match exactly.
+   - Yahoo applied the rights factor (0.969485) only to a recent stretch before the ex-date, the same kind of error as TRENT. This also explains why the 2025-11-17 close shows no drop.
+   - Under D43, a non-constant period is not verified, so Option C applies: **ADANIENT is verified only from 2025-11-17** (243 sessions, 43 after warm-up). It **fails D41**.
+   - No window is emitted, because there is no verified ADANIENT data before the ex-date.
+2. **JSWSTEEL 2022-09-12:** Yahoo's close is ₹686.95 against NSE's official ₹686.55 (−0.058%). This is within the approved 0.5%, so the period stays verified. It is the only deviation above 0.01% in any verified period, and it is listed explicitly in the T6 test.
+3. **A correction to my implementation:** the constancy check had used the boundary search's internal 0.05% tolerance instead of the approved 0.5% (D43 decision 1). At 0.05% it would have excluded JSWSTEEL's whole history because of finding 2. It now uses the approved 0.5%.
+
+**Final status:**
+- **Periods:** 66; 58 verified, 8 excluded as unverified.
+- **Windows:** 7 (unchanged).
+- **D41:** 48 of 49 pass (ADANIENT fails).
+- **Execution manifest:** `d43_execution_20261111T012018IST.json`.
+- **NSE files:** 129 on disk; D43 used 101 of 120.
