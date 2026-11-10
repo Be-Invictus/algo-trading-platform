@@ -112,24 +112,49 @@ def test_negative_seed_rejected(members):
 @pytest.mark.parametrize("step", REDUCTION_STEPS)
 def test_selection_takes_prefix_of_frozen_order(order, step):
     sel = select_universe(order, step)
-    assert sel == order[:step]
+    assert list(sel.selected) == order[:step] and sel.skipped == () and sel.excluded == ()
 
 
 def test_smaller_universes_are_nested(order):
-    sets = [set(select_universe(order, s)) for s in REDUCTION_STEPS]
+    sets = [set(select_universe(order, s).selected) for s in REDUCTION_STEPS]
     assert all(a >= b for a, b in zip(sets, sets[1:]))
 
 
+def test_nested_universes_preserved_with_exclusions(order):
+    ex = {order[2]: "no_usable_data", order[25]: "insufficient_valid_sessions",
+          order[45]: "insufficient_valid_sessions"}
+    sels = [select_universe(order, s, excluded=ex) for s in REDUCTION_STEPS]
+    sets = [set(s.selected) for s in sels]
+    assert all(a >= b for a, b in zip(sets, sets[1:]))
+    assert [len(s.selected) for s in sels] == [47, 40, 30, 20]
+
+
 def test_data_excluded_stocks_are_skipped_and_next_in_order_taken(order):
-    excluded = {order[0], order[5]}
-    sel = select_universe(order, 20, excluded=excluded)
-    assert len(sel) == 20 and not excluded & set(sel)
-    assert sel == [i for i in order if i not in excluded][:20]
+    ex = {order[0]: "no_usable_data", order[5]: "insufficient_valid_sessions"}
+    sel = select_universe(order, 20, excluded=ex)
+    assert len(sel.selected) == 20 and not set(ex) & set(sel.selected)
+    assert list(sel.selected) == [i for i in order if i not in ex][:20]
+    assert sel.selected[-1] == order[21]  # two skipped, so the 22nd stock in the order is taken
+
+
+def test_every_skipped_stock_is_recorded_with_rank_and_reason(order):
+    ex = {order[0]: "no_usable_data", order[5]: "insufficient_valid_sessions",
+          order[40]: "insufficient_valid_sessions"}
+    sel = select_universe(order, 20, excluded=ex)
+    assert sel.skipped == ((1, order[0], "no_usable_data"), (6, order[5], "insufficient_valid_sessions"))
+    assert sel.excluded == sel.skipped + ((41, order[40], "insufficient_valid_sessions"),)
 
 
 def test_fewer_returned_only_if_fewer_remain(order):
-    sel = select_universe(order, 50, excluded=set(order[:3]))
-    assert len(sel) == 47
+    ex = {i: "no_usable_data" for i in order[:3]}
+    sel = select_universe(order, 50, excluded=ex)
+    assert len(sel.selected) == 47 and len(sel.skipped) == 3
+
+
+@pytest.mark.parametrize("reason", ["low_sharpe", "poor_performance", "", "manual"])
+def test_only_predefined_exclusion_reasons_allowed(order, reason):
+    with pytest.raises(ValueError, match="reasons"):
+        select_universe(order, 50, excluded={order[0]: reason})
 
 
 @pytest.mark.parametrize("step", [45, 25, 10, 0, 51])
@@ -146,7 +171,7 @@ def test_floor_is_20(order):
 
 def test_unknown_excluded_isin_rejected(order):
     with pytest.raises(ValueError, match="not in the order"):
-        select_universe(order, 50, excluded={"INE000A00000"})
+        select_universe(order, 50, excluded={"INE000A00000": "no_usable_data"})
 
 
 # ---------------------------------------------------------------- frozen order file

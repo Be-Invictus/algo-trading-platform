@@ -1,6 +1,6 @@
 # PROJECT_STATUS.md
 
-_Last updated: 2026-11-10 — by: Claude Code (Windows session) — Current phase: **Module 1 in progress — M1a and M1b (instruments + constituent snapshot, `data/atrp.sqlite` created) complete and **approved by the student (2026-11-10)**; universe-reduction fallback rule approved as **D41** and implemented (config + frozen order). **M1c not started — waits for the student's explicit approval.**_
+_Last updated: 2026-11-10 — by: Claude Code (Windows session) — Current phase: **Module 1 in progress — M1a and M1b (instruments + constituent snapshot, `data/atrp.sqlite` created) complete and **approved by the student (2026-11-10)**; universe-reduction fallback rule approved as **D41** and implemented (config + frozen order). **M1c complete (2026-11-10): provider, Parquet cache, provenance, full download 51/51 ok, adjustment investigation. Awaiting student review; M1d not started.**_
 **Hard deadline: Wed 25 Nov 2026** · Availability: **2–3 focused h/day (one ~2.5 h session)** · Code freeze: end of 23 Nov session · Reserved: 24–25 Nov
 **Extra capacity approved (2026-11-10):** overrun of ≈ 3.5 h absorbed; **up to 5 additional hours**, used first for Module 1 and the freeze (Days 2–6) · **Banked slack so far:** 0.0 h (updated after every session; the LSTM gate is checked at Milestone A, end of Day 6)
 
@@ -11,7 +11,7 @@ _Last updated: 2026-11-10 — by: Claude Code (Windows session) — Current phas
 | 0 | Tue 10 Nov | Plan sign-off; D31 research if approved | — | — | In progress | — | v0.5.2 drafted |
 | 1 | Wed 11 Nov | **Phase 0:** setup, Stages A, B, E, skeleton, tests, first commit | 2.5 | Phase 0 go-ahead | **Complete** (run Tue 10 Nov) | student to record | Done a day early. Execution policy resolved by D39 (not changed); long paths still open (Known issue 15). Commit `71de27c` |
 | 2 | Thu 12 Nov | M1a SQLite schema + DB tests; M1b instruments | 2.5 | — | **M1a complete** (run Tue 10 Nov); M1b done in a later session the same day (see Day 3) | student to record | Session scoped by the student to the database only, so "M1b start: instruments" moves to Day 3. One approved schema correction (date checks `=` → `IS`) |
-| 3 | Fri 13 Nov | M1b constituent snapshot; M1c provider, adjustment investigation, cache, provenance; full download (unattended) | 2.5 | — | **M1b complete** (run Tue 10 Nov evening); M1c not started | student to record | Live file fetched, validated (50) and loaded: snapshot 1, 50 members + `^NSEI`; `data/atrp.sqlite` created. 160 tests pass |
+| 3 | Fri 13 Nov | M1b constituent snapshot; M1c provider, adjustment investigation, cache, provenance; full download (unattended) | 2.5 | — | **Complete** (M1b + M1c run Tue 10 Nov evening) | student to record | M1b: snapshot 1 (50 + `^NSEI`), `data/atrp.sqlite` created. D41 recorded. M1c: full download 51/51 ok (2014-01-01 → 2026-11-09); adjustment investigation in `docs/data_sources.md`. 226 tests pass |
 | 4 | Sat 14 Nov | M1d reconstruction + corporate actions; M1e calendar + validation + anomalies | 2.25 | — | Not started | | |
 | 5 | Sun 15 Nov | M1f news; FinBERT scorer; scoring (unattended) | 2.5 | — | Not started | | |
 | 6 | Mon 16 Nov | Methodology freeze; M2 strategies | 2.25 | **A** + LSTM gate check | Not started | | |
@@ -32,7 +32,7 @@ Status values: Not started · In progress · Blocked · Awaiting approval · Com
 
 | Module | Tier | Status | Tests (Windows) | Notes |
 |---|---|---|---|---|
-| M1 Data Layer | Must-have | In progress — M1a, M1b done | 61 DB + 53 constituent tests pass (2026-11-10) | incl. SQLite metadata store (D32; design in `docs/database_design.md`); D33 triggers **implemented** (schema v1, DB-15/16 pass); D34 deferred; calendar per D35; one historical news source; demerger periods excluded by default |
+| M1 Data Layer | Must-have | In progress — M1a, M1b, M1c done | 61 DB + 53 constituent + 43 universe + 23 price tests pass (2026-11-10) | incl. SQLite metadata store (D32; design in `docs/database_design.md`); D33 triggers **implemented** (schema v1, DB-15/16 pass); D34 deferred; calendar per D35; one historical news source; demerger periods excluded by default |
 | M2 Strategy Engine | Must-have | Not started | — | |
 | M3 Backtesting Engine | Must-have | Not started | — | Schedule A (Zerodha reference); Schedule B = Should-have |
 | M4 Risk & Regime | Must-have | Not started | — | primary regimes; robustness = Should-have |
@@ -70,6 +70,10 @@ _Only results actually executed on Windows 11 in PowerShell are recorded here._
 | 2026-11-10 | `.\.venv\Scripts\python.exe scripts\fetch_constituents.py` (real run) | pass | — | — | niftyindices.com HTTP OK; SHA-256 `f5ba4027…44b3` (same as fixture); 50 validated; `data/atrp.sqlite` created (v1, `integrity_check` ok, `foreign_key_check` empty); snapshot 1 = 50 members; instruments equity 50 + index 1 |
 | 2026-11-10 | `.\.venv\Scripts\python.exe scripts\freeze_universe_order.py --snapshot-id 1` | pass | — | — | D41: `config/universe_order.yaml` written from snapshot 1 (50 ISINs, seed 20261111), verified on reload |
 | 2026-11-10 | `.\.venv\Scripts\python.exe -m pytest -q` (D41) | 197 | 0 | 0 | +37 in `tests/unit/test_universe.py`: frozen D41 config values, order reproducible/hand-checkable/seed-dependent, fixed steps and floor 20, exclusions skipped, nested subsets, hand-edit detection, committed order = recomputation from the fixture. Output: "197 passed in 3.27s" |
+| 2026-11-10 | `.\.venv\Scripts\python.exe -m pytest -q` (M1c) | 226 | 0 | 0 | 46 config + 61 DB + 53 constituents + 43 universe (+6: skipped-stock record with rank and reason, predefined reasons only, nested universes with exclusions) + 23 prices (`tests/unit/test_prices.py`, mocked yfinance: fixed options, inclusive end, IST session dates, values unchanged, NaN/duplicates kept, empty/error recorded without file, exact Parquet round trip, no overwrite, SHA-256 tamper and missing-file detection, resume helper, append-only). Output: "226 passed in 3.21s" |
+| 2026-11-10 | `scripts\download_prices.py --end 2026-11-09 --only RELIANCE.NS` (acceptance) | pass | — | — | Download id 1: 3,173 rows 2014-01-01..2026-11-09, served tz Asia/Kolkata, yfinance 1.8.0 |
+| 2026-11-10 | `scripts\download_prices.py --end 2026-11-09` (full) | 50 ok + 1 skipped | 0 | — | 51/51 `ok` rows (ids 1–51), 0 empty, 0 error; 51 Parquet files, 7,094,262 bytes; `integrity_check` ok. The first background attempt never started: the log folder `data\manifests` didn't exist yet. Created, then re-run |
+| 2026-11-10 | `scripts\investigate_adjustment.py` (offline, SHA-256-verified) | pass | — | — | 43/43 split/bonus events show Close already split-adjusted; 869/869 `adj_close/close` change points on dividend ex-dates and none elsewhere. Details in `docs/data_sources.md` §2.3 |
 | 2026-11-10 | Integration check: `init_db` on a scratch file via the installed package | pass | — | — | 9 tables, 5 indexes, 2 views, 10 triggers; `user_version` 1; `foreign_keys` 1; `integrity_check` ok; `foreign_key_check` empty; `data/` untouched |
 | 2026-11-10 | `python scripts\smoke\smoke_stage_a.py` | Stage A pass | — | — | Imports, Parquet round trip, scipy Wilcoxon, real RELIANCE.NS + ^NSEI download (26 rows each, 0 missing) — `docs/environment.md` §3 |
 | 2026-11-10 | `python scripts\smoke\smoke_stage_b.py` (run twice) | Stage B pass | — | — | FinBERT loads on CPU; 3 fixed sentences → positive 0.9438 / negative 0.9720 / neutral 0.9215; identical on re-run |
@@ -161,11 +165,17 @@ _Known planning risk: without D31, D35 (b), D36 and D37 the schedule is ≈ 3 h 
 | — | — | — | — | — | — | None yet |
 
 ## Next recommended task
-**M1b is approved (2026-11-10). The next session is M1c:** yfinance provider, investigation of the installed version's adjustment behaviour, Parquet cache, and download provenance (`download` rows), then the unattended full download of 50 + `^NSEI`.
+**M1c is complete and awaits student review. M1d starts only on the student's explicit approval.**
 
-**M1c starts only on the student's explicit approval.** The universe-reduction fallback rule is decided (**D41**). M1c measures each stock's actual history start (JIOFIN, ETERNAL, MAXHEALTH, SBILIFE, HDFCLIFE, BSE and INDIGO are expected to start after 2015, which is unmeasured). D41 rule (2) is applied in Module 1 validation once valid sessions can be counted.
+The next session is M1d: reconstructed-unadjusted series and the corporate-action table (43 split/bonus events found), and the demerger/merger list. It includes:
+- the TMPV.NS demerger: history is served from 2014, and its treatment is unexamined;
+- the bhavcopy sample check.
 
-**Symbol history:** `TMPV.NS` keeps the old Tata Motors ISIN (`INE155A01022`) after the demerger. Whether Yahoo serves pre-rename history under `TMPV.NS` must be checked in M1c, not assumed (PLANNING §8 symbol-history check).
+Then M1e: calendar (**D35 must be decided by Day 4**), validation report, anomalies, and D41 rule (2) applied on valid-session counts.
+
+**History measured:** seven stocks start after 2014-01-01: INDIGO 2015-11-10, BSE 2017-02-03, SBILIFE 2017-10-03, HDFCLIFE 2017-11-17, MAXHEALTH 2020-08-21, ETERNAL 2021-07-23, JIOFIN 2023-08-21. They enter from their first valid session (D41).
+
+**Resume a download:** `.\.venv\Scripts\python.exe scripts\download_prices.py --end 2026-11-09`. The study end is fixed at 2026-11-09 by the recorded download range.
 Still open: D35 (by Day 4), D36/D37 confirmation, revised D28 gate, unattended PC runs (R6).
 Student actions: decide whether to enable long paths (admin); record the actual Phase 0 time in the schedule tracker.
 
@@ -245,10 +255,25 @@ Student actions: decide whether to enable long paths (admin); record the actual 
   - Implementation choice: the seeded order uses SHA-256(`"<seed>:<ISIN>"`) over the sorted ISINs rather than `random.shuffle`. The result depends only on the seed and the ISIN set (not on Python or NumPy versions) and can be recomputed by hand. The committed file is the authority.
   - Interpretation: with a reduction, stocks excluded by the data rule are skipped and the next stock in the order is taken.
   - Results: 197 passed. M1c not started.
+- 2026-11-10 — The student approved both D41 implementation choices: SHA-256 order; excluded stocks skipped with the next usable stock taken. The student also required nested universes and a record of every skipped stock and its reason, then authorised **M1c only**.
+  - **D41 selection record:** `select_universe` now returns `UniverseSelection`, which lists the selected stocks, the skipped stocks (rank, ISIN, reason) and all excluded stocks. Reasons must be one of the predefined `no_usable_data` or `insufficient_valid_sessions`; anything else, such as "low_sharpe", is rejected.
+  - **M1c code:**
+    - `src/atrp/data/providers/` (`base.py`: `PriceProvider`, `DownloadMeta`; `yfinance_provider.py`). Fixed options: `auto_adjust=False`, `actions=True`, `repair=False`, `keepna=True`, inclusive end. Values are unchanged; the index becomes the IST session date.
+    - `src/atrp/data/cache.py`: immutable Parquet files (exclusive create), SHA-256 in the `download` row, verified reads; empty and error downloads are recorded without a file.
+    - `db.find_ok_download`: read-only resume helper.
+    - `scripts/download_prices.py`: resumable, one fixed end date.
+    - `scripts/investigate_adjustment.py`.
+  - **Results:**
+    - Full download: 51/51 ok, 2014-01-01 → 2026-11-09.
+    - Investigation (`docs/data_sources.md`, new): Close is split-adjusted (43/43 events) and Adj Close is additionally dividend-adjusted only (869/869). This confirms PLANNING §6.2.4 as written; no methodology change. Bonus issues are served as splits.
+    - Observations for M1e are recorded, not acted on: missing-value rows on 2014-03-22 and 2015-02-28 (Saturdays), 14 `^NSEI` rows with missing values, and zero-volume rows.
+    - 226 tests passed.
+  - Schema unchanged; no M1d work started.
 
 ## Report evidence log
 | Date | Evidence | Location | Presentation | Status |
 |---|---|---|---|---|
+| 2026-11-10 | yfinance adjustment investigation: 43/43 split events and 869/869 dividend change points, from real downloads (good "verify the data provider, don't assume" example); full-download provenance (51 rows, SHA-256-verified Parquet) | `docs/data_sources.md` §2, `scripts/investigate_adjustment.py` | 3 (Data) / 4 (Implementation) | Real output |
 | 2026-11-10 | Constituent snapshot provenance: official NSE Indices file, URL + IST time + SHA-256, validation (ISIN check digit, exactly 50), real load output; survivorship limitation (D2) stated in the source note | `src/atrp/data/constituents.py`, `tests/unit/test_constituents.py`, PROJECT_STATUS test table | 3 (Data) / 4 (Implementation) | Real output |
 | 2026-11-10 | Database implementation: schema v1 with D33 triggers; DB-01–DB-16 test output (61 DB tests); NULL-CHECK defect found by testing and corrected with approval (good "testing finds design bugs" example) | `src/atrp/data/schema.sql`, `tests/unit/test_db.py`, `docs/database_design.md` §4 | 3 (Design) / 4 (Implementation) | Real output |
 | 2026-11-10 | Windows environment record: toolchain versions, Stage A/B/E smoke-test output, real RELIANCE.NS / ^NSEI download, SQLite 3.45.1 | `docs/environment.md`, `requirements-lock.txt` | 2 (Setup) | Real output |

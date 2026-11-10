@@ -22,7 +22,7 @@ the Python/NumPy version), so anyone can recompute it by hand.
 from __future__ import annotations
 
 import hashlib
-from collections.abc import Collection, Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -33,6 +33,8 @@ from atrp.data.constituents import isin_is_valid
 ORDER_METHOD = "sort ISINs ascending; then order by sha256('<seed>:<ISIN>') hex digest ascending"
 REDUCTION_STEPS = (50, 40, 30, 20)   # D41
 MIN_UNIVERSE = 20                    # D41: never below 20
+# D41 (2): the only predefined reasons a stock may be excluded (data quality / history only).
+EXCLUSION_REASONS = frozenset({"no_usable_data", "insufficient_valid_sessions"})
 
 
 class UniverseOrderError(ValueError):
@@ -81,24 +83,49 @@ def selection_order(isins: Iterable[str], seed: int) -> list[str]:
     return sorted(sorted(items), key=lambda i: _order_key(seed, i))
 
 
-def select_universe(order: Sequence[str], step: int, *, excluded: Collection[str] = (),
-                    steps: Sequence[int] = REDUCTION_STEPS) -> list[str]:
-    """Select the universe for a reduction step: the first ``step`` ISINs of the frozen order
-    that are not excluded by the data rule. Fewer are returned only if fewer remain.
+@dataclass(frozen=True)
+class UniverseSelection:
+    """Result of applying D41 at one step, including every stock skipped and why."""
+    step: int
+    selected: tuple[str, ...]
+    skipped: tuple[tuple[int, str, str], ...]   # (rank in frozen order, ISIN, reason) passed over
+    excluded: tuple[tuple[int, str, str], ...]  # every excluded stock (rank, ISIN, reason)
+
+
+def select_universe(order: Sequence[str], step: int, *, excluded: Mapping[str, str] | None = None,
+                    steps: Sequence[int] = REDUCTION_STEPS) -> UniverseSelection:
+    """Apply D41 at ``step``: the first ``step`` ISINs of the frozen order that are not excluded by
+    the predefined data rule. Fewer are selected only if fewer remain.
+
+    ``excluded`` maps ISIN -> reason, which must be one of ``EXCLUSION_REASONS`` (data quality or
+    history only; never a performance result). ``skipped`` lists the excluded stocks the
+    selection passed over to reach ``step`` stocks; ``excluded`` lists all of them. Because every
+    step takes a prefix of the same filtered order, the 20-stock universe is always inside the
+    30, the 30 inside the 40, and so on.
 
     Raises:
-        ValueError: ``step`` is not one of the fixed steps, is below the floor, or an excluded
-            ISIN is not in the order.
+        ValueError: ``step`` is not one of the fixed steps or is below the floor; an excluded
+            ISIN is not in the order; or a reason is not a predefined one.
     """
     if step not in steps:
         raise ValueError(f"step {step} is not one of the fixed D41 steps {list(steps)}")
     if step < MIN_UNIVERSE:
         raise ValueError(f"step {step} is below the D41 floor of {MIN_UNIVERSE}")
-    ex = set(excluded)
-    unknown = ex - set(order)
+    ex = dict(excluded or {})
+    unknown = set(ex) - set(order)
     if unknown:
         raise ValueError(f"excluded ISINs not in the order: {sorted(unknown)}")
-    return [i for i in order if i not in ex][:step]
+    bad = {i: r for i, r in ex.items() if r not in EXCLUSION_REASONS}
+    if bad:
+        raise ValueError(f"exclusion reasons must be one of {sorted(EXCLUSION_REASONS)}: {bad}")
+    rank = {isin: r for r, isin in enumerate(order, start=1)}
+    selected = [i for i in order if i not in ex][:step]
+    cutoff = rank[selected[-1]] if selected else 0
+    if len(selected) < step:          # ran out: every excluded stock was passed over
+        cutoff = len(order)
+    all_ex = tuple(sorted((rank[i], i, r) for i, r in ex.items()))
+    return UniverseSelection(step=step, selected=tuple(selected),
+                             skipped=tuple(e for e in all_ex if e[0] <= cutoff), excluded=all_ex)
 
 
 def render_order_file(order: UniverseOrder) -> str:

@@ -272,6 +272,16 @@ def find_snapshot(conn: sqlite3.Connection, *, index_name: str, as_of_date: str,
     ).fetchone()
 
 
+def find_ok_download(conn: sqlite3.Connection, *, instrument_id: int, requested_start: str,
+                     requested_end: str, bar_interval: str = "1d") -> sqlite3.Row | None:
+    """Return the latest 'ok' download for exactly this requested range, or None (resume helper)."""
+    return conn.execute(
+        "SELECT * FROM download WHERE instrument_id = ? AND bar_interval = ? AND status = 'ok'"
+        " AND requested_start = ? AND requested_end = ? ORDER BY retrieved_at DESC, download_id DESC LIMIT 1",
+        (instrument_id, bar_interval, requested_start, requested_end),
+    ).fetchone()
+
+
 def current_download(conn: sqlite3.Connection, instrument_id: int,
                      bar_interval: str = "1d") -> sqlite3.Row | None:
     """Return the latest successful download for an instrument (``v_current_download``), or None."""
