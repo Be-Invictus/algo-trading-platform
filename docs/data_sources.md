@@ -328,3 +328,37 @@ Nothing has been corrected. Any change needs NSE primary evidence and your appro
 - **D41:** 48 of 49 pass (ADANIENT fails).
 - **Execution manifest:** `d43_execution_20261111T012018IST.json`.
 - **NSE files:** 129 on disk; D43 used 101 of 120.
+
+### 5.6 ADANIENT decision, verification-rule consistency, and D41 eligibility (2026-11-11)
+**ADANIENT, student decision:** keep it out under Option C; no TRENT-style reconstruction.
+- It stays in the source universe (50) and the research universe (49), listed in `config/d41_eligibility.yaml` as **ineligible for backtesting and statistical inference**: reason `insufficient_valid_sessions`, 243 valid sessions, 43 after warm-up.
+- **Evidence kept** (`config/corporate_actions_review.yaml`, `config/price_level_reconciliation.yaml`, §5.5):
+  - the rights-issue circular NSE/FAOP/71284;
+  - the partial Yahoo adjustment finding (official closes 2025-11-12/13/14 are 3.1475% above the reconstruction).
+- **Not done:** no prices inferred, no unverified factor applied, no download modified.
+
+**How verification works for every stock-period** (one code path, `scripts/write_level_reconciliation.py`, independently re-checked by `test_verification_rule_applied_identically_to_every_period`). A period is verified only if:
+1. it ends at a boundary located between two consecutive sessions (or it is the final period);
+2. any event ending it has NSE primary evidence, and every later period is verified;
+3. the official/rebuilt ratio is constant **within the approved 0.5%** on ≥ 3 dates, including ≥ 1 out-of-sample date. Every cached official file is used: 129 dates, 5,992 stock-date observations;
+4. a theoretical factor is reported where one can be calculated.
+
+Otherwise the period is excluded (Option C). The test confirms that every verified period meets all conditions, and that no excluded period meets all of them.
+
+**JSWSTEEL:**
+- **Periods:** it has no boundaries, so it is a single period from 2014-01-01; conditions 1, 2 and 4 don't apply.
+- **Constancy:** condition 3 holds. All 129 official observations (all out-of-sample for JSWSTEEL) lie within 0.5% of the period ratio (1.0); the largest deviation is −0.058% on 2022-09-12 (Yahoo ₹686.95, NSE ₹686.55).
+- **Result:** JSWSTEEL **passes the approved four-part rule with no exception of any kind.**
+
+**The stricter 0.01% check is a separate precision monitor, not part of the rule:**
+- It collects every observation in a verified period whose execution close differs from the official close by more than 0.01%, applying the same test to all verified stock-periods.
+- It requires the collected set to equal the documented set exactly: currently {JSWSTEEL 2022-09-12}.
+- It can't exempt anything from the 0.5% rule, which is a separate test (T6). Its only job is to make any new small discrepancy, or the disappearance of a known one, fail visibly.
+- The earlier constancy setting of 0.05% was my implementation error and has been corrected to the approved 0.5% (§5.5).
+
+**D41 eligibility (exact; `config/d41_eligibility.yaml`, from build `d43_execution_20261111T012018IST.json`):**
+- **Valid sessions** = verified rows with an execution close, excluding window ex-dates. Warm-up restarts at the verified start.
+- **Counts:** source universe 50 → excluded by decision 1 (TMPV, D42) → research universe **49** → D41-eligible **48**, ineligible **1** (ADANIENT).
+- **Full-history stocks:** 37 have 3,171 valid sessions (2,971 after warm-up). The six with windows lose 1–2 ex-date sessions each, e.g. BHARTIARTL 3,169.
+- **Shorter histories (after warm-up):** BAJFINANCE 2,312, BSE 2,212, GRASIM 2,099, HDFCLIFE 2,017, SBILIFE 2,049, INDIGO 2,515, TECHM 2,675, RELIANCE 1,409, MAXHEALTH 1,339, ETERNAL 1,110, JIOFIN 595 (lowest eligible).
+- **Denominators:** reports must state 49 research stocks and 48 D41-eligible, and list ADANIENT with its reason (D41 condition 9). The eligible pool for every test starts at 48.

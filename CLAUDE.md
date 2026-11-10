@@ -81,6 +81,9 @@ Read files, create and edit implementation files and tests within the approved p
     - Verified demergers, rights issues and TRENT 2026-01-01 get the D43 exclusion window: target forced to 0 at close E−2, exit at open E−1, stock-level return on E is NaN. Equity always comes from actual fills.
     - Every indicator must pass the scale-invariance and no-look-ahead harness in `atrp.data.signal_integrity`.
     - Ratio corrections and new events need your individual approval.
+  - **Eligibility (D41 rule 2):** `config/d41_eligibility.yaml` lists all 49 research stocks. Currently 48 are eligible; ADANIENT is ineligible but stays listed.
+    - Use `select_universe` with both `exclusion_map` and `d41_exclusion_map`.
+    - Always report 49 research and 48 eligible, with the reasons. Never drop a stock silently.
 - **Trading calendar (D35):** `atrp.data.calendar.TradingCalendar` = XBOM (`exchange_calendars==4.13.2`) plus `config/calendar_reconciliation.yaml`. Only an entry with an NSE primary source may add or remove a session; `xbom_confirmed`/`unresolved` keep XBOM. Never override calendar dates silently or substitute the data-derived consensus for the calendar. Re-run `scripts/reconcile_calendar.py` after any data or calendar change.
 - **Universe (D41):**
   - **Default:** keep all 50 constituents.

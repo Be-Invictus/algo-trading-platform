@@ -1,6 +1,6 @@
 # PROJECT_STATUS.md
 
-_Last updated: 2026-11-10 — by: Claude Code (Windows session) — Current phase: **Module 1 in progress — M1a and M1b (instruments + constituent snapshot, `data/atrp.sqlite` created) complete and **approved by the student (2026-11-10)**; universe-reduction fallback rule approved as **D41** and implemented (config + frozen order). **M1c complete (2026-11-10): provider, Parquet cache, provenance, full download 51/51 ok, adjustment investigation. **Approved by the student (2026-11-10).** **D35 approved (option d) and implemented: XBOM + NSE cross-check, 57 calendar tests pass. **M1d complete (2026-11-11):** unadjusted reconstruction, corporate-action table, bhavcopy check (28/28 files), TMPV excluded (option C, D42); 334 tests pass. **M1d approved by the student (2026-11-11).** **D43 (Yahoo hidden adjustments: Option B with C fallback) implemented 2026-11-11:** The 3 individual approvals (BAJFINANCE and BAJAJFINSV k = 10, ADANIENT 2025-11-17 rights) were applied 2026-11-11: 58/66 periods verified, 7 windows, D41 48/49, 395 tests pass. **New finding: ADANIENT has a partial Yahoo rights adjustment → Option C → fails D41 — decision pending. M1e not started.**_
+_Last updated: 2026-11-10 — by: Claude Code (Windows session) — Current phase: **Module 1 in progress — M1a and M1b (instruments + constituent snapshot, `data/atrp.sqlite` created) complete and **approved by the student (2026-11-10)**; universe-reduction fallback rule approved as **D41** and implemented (config + frozen order). **M1c complete (2026-11-10): provider, Parquet cache, provenance, full download 51/51 ok, adjustment investigation. **Approved by the student (2026-11-10).** **D35 approved (option d) and implemented: XBOM + NSE cross-check, 57 calendar tests pass. **M1d complete (2026-11-11):** unadjusted reconstruction, corporate-action table, bhavcopy check (28/28 files), TMPV excluded (option C, D42); 334 tests pass. **M1d approved by the student (2026-11-11).** **D43 (Yahoo hidden adjustments: Option B with C fallback) implemented 2026-11-11:** The 3 individual approvals (BAJFINANCE and BAJAJFINSV k = 10, ADANIENT 2025-11-17 rights) were applied 2026-11-11: 58/66 periods verified, 7 windows, D41 48/49, 395 tests pass. ADANIENT: student decided 2026-11-11 to keep it out under Option C. It stays in the 49-stock research universe, D41-ineligible (`config/d41_eligibility.yaml`): **D41-eligible pool = 48**. Verification-rule consistency re-checked on all 66 stock-periods; 404 tests pass. **Awaiting the student's review; M1e not started.**_
 **Hard deadline: Wed 25 Nov 2026** · Availability: **2–3 focused h/day (one ~2.5 h session)** · Code freeze: end of 23 Nov session · Reserved: 24–25 Nov
 **Extra capacity approved (2026-11-10):** overrun of ≈ 3.5 h absorbed; **up to 5 additional hours**, used first for Module 1 and the freeze (Days 2–6) · **Banked slack so far:** 0.0 h (updated after every session; the LSTM gate is checked at Milestone A, end of Day 6)
 
@@ -77,6 +77,8 @@ _Only results actually executed on Windows 11 in PowerShell are recorded here._
 | 2026-11-10 | D35 smoke: `pip install exchange_calendars==4.13.2` + XBOM probe on pandas 3.1.1 | pass | — | — | 3,161 XBOM sessions 2014-01-01..2026-11-09; weekends/holidays closed; XBOM has no special sessions (Muhurat/Budget/DR Saturdays all closed) — limitation handled by reconciliation; one library-internal `Pandas4Warning` |
 | 2026-11-10 | `scripts\reconcile_calendar.py` | pass (exit 0) | — | — | 14 disagreements, all reconciled; 8 NSE-check findings; calendar 3,173 sessions (3,161 + 12 evidenced special); 6 open items; calendar registered as `data_source` id 3 |
 | 2026-11-10 | `.\.venv\Scripts\python.exe -m pytest -q` (D35) | 283 | 0 | 0 | +57 `tests/unit/test_calendar.py` (weekends, NSE holidays from circulars, Muhurat + special sessions, closures, open items unchanged, reconciliation rules: evidence required, only NSE primary changes the calendar, XBOM-status consistency, consensus cross-check). First run: all passed. Output: "283 passed in 4.89s" |
+| 2026-11-11 | `.\.venv\Scripts\python.exe -m pytest -q` (ADANIENT decision + rule consistency) | 404 | 0 | 0 | +5 D41-eligibility unit tests (lists every stock, threshold 252 boundary, reason/flag consistency, coverage), +4 integration (T6 now the approved 0.5% rule only; separate precision monitor with exact-set equality; independent re-check of the verification rule on all 66 stock-periods from raw NSE files; eligibility file = build recount, declared counts 50/1/49 and 48 eligible). First run: all passed. Output: "404 passed in 11.22s"; integration 13/13 ran (none skipped) |
+| 2026-11-11 | `scripts\write_d41_eligibility.py` | pass | — | — | `config/d41_eligibility.yaml`: source 50, excluded by decision 1, research 49, D41-eligible 48, ineligible 1 (ADANIENT 243 / 43) |
 | 2026-11-11 | `.\.venv\Scripts\python.exe -m pytest -q` (D43 follow-up) | 395 | 0 | 0 | +4 override unit tests (served-ratio match required, no new events, factor change before ex-date only, evidence + approval required), +1 integration test (approved overrides, Option C outcomes). First run: 1 failed — T6's extra "exact within 0.01%" check (stricter than the approved 0.5%) caught JSWSTEEL 2022-09-12 (−0.058%); handled by listing it explicitly as a known deviation rather than loosening the check (fix 1/3). Output: "395 passed in 11.17s" |
 | 2026-11-11 | D43 follow-up rebuild | pass | — | — | `build_unadjusted.py` with overrides (43 events, 0 issues; reconstruction changed only for BAJFINANCE/BAJAJFINSV); `write_level_reconciliation.py --replace` using all 129 official files (5,992 observations); `build_execution_prices.py` → `d43_execution_20261111T012018IST.json`: 58/66 verified, 7 windows, D41 48/49; 5 extra NSE files for the ADANIENT check (101/120); all earlier outputs and raw downloads unchanged (SHA-256) |
 | 2026-11-11 | `.\.venv\Scripts\python.exe -m pytest -q` (D43) | 390 | 0 | 0 | +29 `test_price_levels.py` (boundary search, T7 windows, reconciliation rules, T8 separation), +20 `test_signal_integrity.py` (T1 point-in-time equivalence for MA/RSI/Bollinger, T2 scale invariance, T3 no look-ahead; harness rejects absolute-level and peeking indicators), +7 `tests/integration/test_d43_real_data.py` (T4 continuity identity, T5 TRENT, T6 exec = official on ≥ 100 out-of-sample stock-dates, T8 on real outputs, window table, SHA-256s). All passed on first run. Output: "390 passed in 8.87s" |
@@ -182,12 +184,18 @@ _Known planning risk: without D31, D35 (b), D36 and D37 the schedule is ≈ 3 h 
 - BAJAJFINSV k = 10 on 2022-09-13; verified from 2014.
 - ADANIENT 2025-11-17 rights issue recorded (NSE/FAOP/71284, read in full).
 
-**Decision needed before M3 (new finding):** ADANIENT has a **partial Yahoo rights adjustment**.
-- **The evidence:** official closes on 2025-11-12/13/14 are 3.1475% above the reconstruction, while 2025-10-24 and earlier match.
-- **Effect:** the period 2018-09-06..2025-11-16 isn't constant, so Option C applies. ADANIENT is verified only from 2025-11-17 (243 sessions, **43 after warm-up → fails D41**).
-- **The choice:** keep it that way (ADANIENT leaves the universe), or approve a TRENT-like treatment: find where the partial adjustment starts, using at most 19 remaining bhavcopy files, then verify from 2018-09-06.
+**ADANIENT, decided 2026-11-11:** kept out under Option C, with no TRENT-style reconstruction.
+- It stays in the source (50) and research (49) universe, listed as D41-ineligible (243 valid sessions, 43 after warm-up).
+- The rights-issue evidence and the partial-adjustment finding are kept.
 
-**Also noted:** JSWSTEEL 2022-09-12 Yahoo close ₹686.95 against official ₹686.55 (−0.058%), within the approved 0.5% and listed explicitly in T6.
+**D41 (exact):** research 49, **eligible 48**, ineligible 1. Every test's eligible pool starts at 48; the denominators are reported explicitly.
+
+**H1/H2 implications:**
+- Eligibility is per (stock, regime): at least 60 sessions in the regime, plus news coverage ≥ X%.
+- Regime thresholds are fixed on Day 6 and X on Day 5, so exact H1/H2 counts can't be calculated yet. The upper bound is 48 stocks; the minimum sample is 10.
+- The late-starting stocks (JIOFIN 595, ETERNAL 1,110, MAXHEALTH 1,339 and RELIANCE 1,409 sessions after warm-up) are the most likely to fall short of 60 sessions in some regimes.
+
+**JSWSTEEL:** passes the approved four-part rule (129 observations within 0.5%, largest −0.058%) with no exception. The stricter 0.01% check is a separate precision monitor applied to all verified periods; it requires the observed set to equal the documented one ({JSWSTEEL 2022-09-12}).
 
 **Open D43 items:**
 - Unverified boundaries (Option C applied) could be verified later with NSE primary circulars: RELIANCE 2020-05-13, GRASIM 2017-07-19, ADANIENT 2015/2018, TECHM 2015-03-19, BAJFINANCE 2016-09-08.
@@ -376,6 +384,14 @@ Student actions: decide whether to enable long paths (admin); record the actual 
     - The minimum among passing stocks is JIOFIN at 595.
     - ADANIENT has 43.
   - **Tests:** 395 pass. M1e not started.
+- 2026-11-11 — The student decided to keep ADANIENT out under Option C (no TRENT-style reconstruction), retained in the universe but ineligible.
+  - **D41 eligibility:**
+    - Added `config/d41_eligibility.yaml` (generated by `scripts/write_d41_eligibility.py`), with `load_d41_eligibility` / `d41_exclusion_map` in `universe.py`. It lists all 49 research stocks.
+    - Valid sessions now exclude window ex-dates.
+    - Result: 48 eligible and 1 ineligible; declared counts unchanged.
+  - **JSWSTEEL:** the stricter check was restructured into a precision monitor with exact-set equality, separate from the 0.5% rule (T6). An independent test re-checks the four-part rule on every stock-period.
+  - **Docs:** `docs/data_sources.md` §5.6, PLANNING §10.2, CLAUDE.md.
+  - **Unchanged:** schema, methodology, data and downloads. M1e not started.
 
 ## Report evidence log
 | Date | Evidence | Location | Presentation | Status |

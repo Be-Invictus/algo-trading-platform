@@ -257,3 +257,53 @@ def test_committed_order_file_is_valid_and_matches_snapshot_fixture(members):
     assert frozen.snapshot_file_sha256 == hashlib.sha256(FIXTURE.read_bytes()).hexdigest()
     assert frozen.isins == selection_order(members, s.seeds["global"])
     assert {e.isin: e.yahoo_ticker for e in frozen.entries} == members
+
+
+# ---------------------------------------------------------------- D41 eligibility file (rule 2)
+
+from atrp.data.universe import d41_exclusion_map, load_d41_eligibility
+
+
+def _elig(tmp_path, stocks):
+    p = tmp_path / "e.yaml"
+    p.write_text(yaml.safe_dump({"rule": {"indicator_warmup_sessions": 200, "min_valid_sessions": 252},
+                                 "stocks": stocks}), encoding="utf-8")
+    return p
+
+
+def _st(isin, n, **kw):
+    after = max(0, n - 200)
+    e = dict(ticker=isin, isin=isin, verified_start="2014-01-01", valid_sessions=n, after_warmup=after,
+             eligible=after >= 252, reason="" if after >= 252 else "insufficient_valid_sessions")
+    e.update(kw)
+    return e
+
+
+def test_d41_file_lists_every_stock_and_keeps_ineligible_listed(tmp_path, order):
+    stocks = [_st(i, 3171) for i in order[:-1]] + [_st(order[-1], 243)]
+    st = load_d41_eligibility(_elig(tmp_path, stocks), order)
+    assert len(st) == len(order) and d41_exclusion_map(st) == {order[-1]: "insufficient_valid_sessions"}
+    sel = select_universe(order, 50, excluded=d41_exclusion_map(st))
+    assert len(sel.selected) == 49 and sel.excluded[0][1:] == (order[-1], "insufficient_valid_sessions")
+
+
+def test_d41_threshold_boundary(tmp_path, order):
+    stocks = [_st(i, 452) for i in order[:-1]] + [_st(order[-1], 451)]   # 252 passes, 251 fails
+    st = load_d41_eligibility(_elig(tmp_path, stocks), order)
+    assert [s.eligible for s in st][-2:] == [True, False]
+
+
+@pytest.mark.parametrize("bad,msg", [
+    (dict(eligible=True, reason=""), "inconsistent with the D41 rule"),
+    (dict(reason="low_sharpe"), "needs reason"),
+    (dict(after_warmup=99), "after_warmup inconsistent"),
+])
+def test_d41_file_rejects_inconsistent_entries(tmp_path, order, bad, msg):
+    stocks = [_st(i, 3171) for i in order[:-1]] + [_st(order[-1], 243, **bad)]
+    with pytest.raises(UniverseOrderError, match=msg):
+        load_d41_eligibility(_elig(tmp_path, stocks), order)
+
+
+def test_d41_file_must_cover_the_research_universe_exactly(tmp_path, order):
+    with pytest.raises(UniverseOrderError, match="exactly once"):
+        load_d41_eligibility(_elig(tmp_path, [_st(i, 3171) for i in order[:-1]]), order)   # one missing

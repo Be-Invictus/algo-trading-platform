@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+import yaml
 
 from atrp.common.config import PROJECT_ROOT, load_settings
 from atrp.data import db
@@ -24,8 +25,9 @@ MANIFESTS = sorted((S.paths.manifests_dir).glob("d43_execution_*IST.json")) if S
 pytestmark = pytest.mark.skipif(not MANIFESTS, reason="no local D43 execution manifest")
 
 
-# Official-vs-Yahoo close differences above 0.01% but within the approved 0.5% (documented in
-# docs/data_sources.md section 5.5). Any other such deviation fails T6.
+# Precision MONITOR (not the verification rule): observations in verified periods whose exec close
+# differs from the official close by > 0.01% (all within the approved 0.5%). The monitor requires the
+# observed set to equal this documented set exactly (docs/data_sources.md section 5.6).
 KNOWN_SMALL_DEVIATIONS = {("JSWSTEEL.NS", date(2022, 9, 12))}   # Yahoo 686.95 vs NSE 686.55 (-0.058%)
 
 
@@ -126,33 +128,99 @@ def test_t5_trent_false_return_removed_and_session_invalid(built):
     assert abs(df["signal_close"].iloc[j] / df["signal_close"].iloc[j - 1] - 1) < 0.05
 
 
-def test_t6_exec_matches_official_on_out_of_sample_dates(built, periods):
+@pytest.fixture(scope="module")
+def official(built):
+    """{date: {ISIN: BhavRow}} for every cached bhavcopy file, plus the ISIN of each built stock."""
     _, frames, _ = built
     conn = db.connect(S.paths.metadata_db)
     try:
         isin = {t: db.find_instrument(conn, t)["isin"] for t in frames}
     finally:
         conn.close()
-    cache: dict[date, dict] = {}
+    files = {}
+    for day in sorted((S.paths.raw_dir / "bhavcopy").iterdir()):
+        z = sorted(day.glob("*.zip"))
+        if z:
+            files[date(int(day.name[:4]), int(day.name[4:6]), int(day.name[6:]))] = parse_bhavcopy(z[0].read_bytes())
+    return isin, files
+
+
+def _official_close(official, t, d):
+    isin, files = official
+    if d not in files:
+        return None
+    row, _ = match_row(files[d], isin[t], t.removesuffix(".NS"))
+    return None if row is None else row.close
+
+
+def test_t6_exec_matches_official_on_out_of_sample_dates(built, periods, official):
+    """Approved rule: |exec/official - 1| <= 0.5% on every out-of-sample date of every verified period."""
+    _, frames, _ = built
     checked = 0
     for lp in periods:
         if lp.status != "verified" or lp.ticker not in frames:
             continue
         for d in lp.out_of_sample_dates:
-            day = S.paths.raw_dir / "bhavcopy" / d.strftime("%Y%m%d")
-            files = sorted(day.glob("*.zip")) if day.exists() else []
-            assert files, f"missing bhavcopy for {d}"
-            if d not in cache:
-                cache[d] = parse_bhavcopy(files[0].read_bytes())
-            row, _ = match_row(cache[d], isin[lp.ticker], lp.ticker.removesuffix(".NS"))
-            assert row is not None, (lp.ticker, d)
+            oc = _official_close(official, lp.ticker, d)
+            assert oc is not None, (lp.ticker, d)
             ex = frames[lp.ticker].loc[d, "exec_close"]
-            assert abs(ex / row.close - 1) <= CLOSE_REL_TOL, (lp.ticker, d, ex, row.close)   # approved D43 rule
-            if (lp.ticker, d) in KNOWN_SMALL_DEVIATIONS:
-                continue
-            assert abs(ex / row.close - 1) < 1e-4, (lp.ticker, d)   # in practice exact; new deviations must surface
+            assert abs(ex / oc - 1) <= CLOSE_REL_TOL, (lp.ticker, d, ex, oc)
             checked += 1
     assert checked >= 100
+
+
+def test_precision_monitor_is_not_an_exception_list(built, periods, official):
+    """Separate MONITOR (not part of the verification rule): collects every observation in a verified
+    period whose exec close differs from the official close by more than 0.01%, applied identically
+    to all verified stock-periods, and requires the collected set to equal the documented set exactly.
+    It cannot exempt anything from the 0.5% rule (checked above); it only makes precision drift visible."""
+    _, frames, _ = built
+    found = set()
+    for lp in periods:
+        if lp.status != "verified":
+            continue
+        for d in lp.sample_dates:
+            oc = _official_close(official, lp.ticker, d)
+            if oc is None:
+                continue
+            if abs(frames[lp.ticker].loc[d, "exec_close"] / oc - 1) > 1e-4:
+                found.add((lp.ticker, d))
+    assert found == KNOWN_SMALL_DEVIATIONS
+
+
+def test_verification_rule_applied_identically_to_every_period(built, periods, official):
+    """Independent re-check of the D43 rule from the raw NSE files for ALL stock-periods:
+    verified  <=> constant within 0.5% on >=3 dates incl. >=1 out-of-sample, every later period verified,
+                  boundary at consecutive sessions, evidence for any ending event;
+    excluded  =>  at least one of those conditions fails (never excluded for another reason)."""
+    man, frames, _ = built
+    recon_man = json.loads((PROJECT_ROOT / man["unadjusted_manifest"]).read_text(encoding="utf-8"))
+    recon = {o["ticker"]: pd.read_parquet(PROJECT_ROOT / o["path"])["unadj_close"] for o in recon_man["outputs"]}
+    by_t: dict[str, list] = {}
+    for lp in periods:
+        by_t.setdefault(lp.ticker, []).append(lp)
+    assert set(by_t) == set(frames)                                          # every research stock has periods
+    for t, ps in by_t.items():
+        idx = list(recon[t].index)
+        for k, lp in enumerate(ps):
+            obs = []
+            for d in official[1]:
+                if (lp.start is None or d >= lp.start) and (lp.end is None or d <= lp.end) and d in recon[t].index:
+                    oc = _official_close(official, t, d)
+                    if oc is not None:
+                        obs.append(oc / float(recon[t].loc[d]))
+            constant = bool(obs) and all(abs(x / lp.g - 1) <= CLOSE_REL_TOL for x in obs)
+            enough = len(lp.sample_dates) >= 3 and len(lp.out_of_sample_dates) >= 1
+            later_ok = all(q.status == "verified" for q in ps[k + 1:])
+            evidence_ok = lp.boundary_event == "none" or bool(lp.evidence.strip())
+            if k + 1 < len(ps):                                              # boundary at consecutive sessions
+                last = max(d for d in idx if lp.end is None or d <= lp.end)
+                assert idx[idx.index(last) + 1] == min(d for d in idx if d >= ps[k + 1].start), (t, lp.end)
+            rule = constant and enough and later_ok and evidence_ok
+            if lp.status == "verified":
+                assert rule, (t, lp.start, lp.end, constant, enough, later_ok, evidence_ok)
+            else:
+                assert not rule, (t, lp.start, lp.end, "excluded although every rule condition holds")
 
 
 def test_approved_overrides_and_option_c_outcomes(built, periods):
@@ -173,3 +241,28 @@ def test_approved_overrides_and_option_c_outcomes(built, periods):
         i = list(df.index).index(e)
         assert df["exec_close"].iloc[i] / df["exec_close"].iloc[i - 1] == pytest.approx(0.1, rel=0.1)
         assert abs(df["signal_close"].iloc[i] / df["signal_close"].iloc[i - 1] - 1) < 0.1
+
+
+def test_d41_eligibility_file_matches_build_and_keeps_denominators(built):
+    from atrp.data.universe import (d41_exclusion_map, exclusion_map, load_d41_eligibility, load_exclusions,
+                                    load_order_file, select_universe)
+    man, frames, w = built
+    order = load_order_file(S.universe_reduction.order_file, expected_seed=S.seeds["global"],
+                            expected_size=S.universe.expected_constituents)
+    excl = exclusion_map(load_exclusions(PROJECT_ROOT / "config" / "universe_exclusions.yaml", order.isins))
+    research = [i for i in order.isins if i not in excl]
+    st = load_d41_eligibility(PROJECT_ROOT / "config" / "d41_eligibility.yaml", research)
+    assert (len(order.isins), len(excl), len(research), len(st)) == (50, 1, 49, 49)     # declared counts unchanged
+    by = {s.ticker: s for s in st}
+    assert [s.ticker for s in st if not s.eligible] == ["ADANIENT.NS"]
+    assert by["ADANIENT.NS"].valid_sessions == 243 and by["ADANIENT.NS"].after_warmup == 43
+    for t, df in frames.items():                                                       # recount from the build
+        ex = set(w.loc[w["ticker"] == t, "ex_date"])
+        n = int((df["verified"] & df["exec_close"].notna() & ~df.index.isin(list(ex))).sum())
+        assert by[t].valid_sessions == n, t
+    sel = select_universe(order.isins, 50, excluded={**excl, **d41_exclusion_map(st)})
+    assert len(sel.selected) == 48
+    assert {r for _, _, r in sel.excluded} == {"corporate_action_excluded", "insufficient_valid_sessions"}
+    rec = yaml.safe_load((PROJECT_ROOT / "config" / "d41_eligibility.yaml").read_text(encoding="utf-8"))
+    assert rec["counts"] == {"source_universe": 50, "excluded_by_decision": 1, "research_universe": 49,
+                             "d41_eligible": 48, "d41_ineligible": 1}

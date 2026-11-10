@@ -235,3 +235,50 @@ def load_exclusions(path: Path | str, order: Sequence[str]) -> list[Exclusion]:
 def exclusion_map(exclusions: Iterable[Exclusion]) -> dict[str, str]:
     """{ISIN: reason} for :func:`select_universe`."""
     return {e.isin: e.reason for e in exclusions}
+
+
+# ---------------------------------------------------------------- D41 eligibility (rule 2), committed
+
+@dataclass(frozen=True)
+class D41Status:
+    ticker: str
+    isin: str
+    verified_start: str | None
+    valid_sessions: int
+    after_warmup: int
+    eligible: bool
+    reason: str          # '' if eligible, else a predefined EXCLUSION_REASONS value
+    note: str
+
+
+def load_d41_eligibility(path: Path | str, research_isins: Iterable[str]) -> list[D41Status]:
+    """Load ``config/d41_eligibility.yaml``. It must list EVERY research-universe stock exactly once
+    (so the declared universe and its denominators never change silently); ineligible stocks carry a
+    predefined reason and stay listed."""
+    p = Path(path)
+    raw = yaml.safe_load(p.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict) or "stocks" not in raw or "rule" not in raw:
+        raise UniverseOrderError(f"{p}: expected keys 'rule' and 'stocks'")
+    warm, minimum = int(raw["rule"]["indicator_warmup_sessions"]), int(raw["rule"]["min_valid_sessions"])
+    out = []
+    for e in raw["stocks"]:
+        st = D41Status(str(e["ticker"]), str(e["isin"]), e.get("verified_start"), int(e["valid_sessions"]),
+                       int(e["after_warmup"]), bool(e["eligible"]), str(e.get("reason") or ""), str(e.get("note") or ""))
+        if st.after_warmup != max(0, st.valid_sessions - warm):
+            raise UniverseOrderError(f"{p}: {st.ticker}: after_warmup inconsistent with valid_sessions")
+        if st.eligible != (st.after_warmup >= minimum):
+            raise UniverseOrderError(f"{p}: {st.ticker}: eligible flag inconsistent with the D41 rule")
+        if not st.eligible and st.reason != "insufficient_valid_sessions":
+            raise UniverseOrderError(f"{p}: {st.ticker}: ineligible stock needs reason 'insufficient_valid_sessions'")
+        if st.eligible and st.reason:
+            raise UniverseOrderError(f"{p}: {st.ticker}: eligible stock must not carry a reason")
+        out.append(st)
+    listed = [s.isin for s in out]
+    if len(set(listed)) != len(listed) or set(listed) != set(research_isins):
+        raise UniverseOrderError(f"{p}: must list every research-universe stock exactly once")
+    return out
+
+
+def d41_exclusion_map(statuses: Iterable[D41Status]) -> dict[str, str]:
+    """{ISIN: 'insufficient_valid_sessions'} for D41-ineligible stocks (for :func:`select_universe`)."""
+    return {s.isin: s.reason for s in statuses if not s.eligible}

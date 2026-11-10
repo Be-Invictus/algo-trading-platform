@@ -1077,7 +1077,7 @@ Each is a short review of a one-page summary within that day's session. Within a
 | ~~Universe-reduction fallback rule (audit C3)~~ | — | **Resolved by D41 (2026-11-10)**, decided before the full download |
 | ~~Unrecorded Yahoo adjustments (M1d finding)~~ | — | **Resolved by D43 (2026-11-11)**; remaining items below |
 | ~~D43 follow-ups: BAJFINANCE/BAJAJFINSV ratio corrections; ADANIENT 2025-11-17 rights event~~ | — | **Approved individually and applied 2026-11-11** (`config/corporate_action_overrides.yaml`; ADANIENT event recorded) |
-| **ADANIENT partial Yahoo rights adjustment** (found 2026-11-11): Yahoo adjusted only a recent stretch before 2025-11-17, so the 2018-09-06..2025-11-16 period is not constant → Option C → ADANIENT fails D41 | Before M3 (Day 7) | Keep Option C (ADANIENT out), or approve a TRENT-like treatment (locate the start of the partial adjustment with ≤ 19 remaining bhavcopy files) |
+| ~~ADANIENT partial Yahoo rights adjustment~~ | — | **Decided 2026-11-11:** kept out under Option C; retained in the 49-stock research universe but D41-ineligible (`config/d41_eligibility.yaml`); D41-eligible pool = 48 |
 | Inventory of rights issues/demergers that Yahoo did not adjust | Before Milestone A | Not detectable by the level check |
 | H3 qualified-support logic (audit C6) | Before the preregistration commit (Day 9) | "Supported (qualified)" can currently be reached partly from inconclusive comparisons; needs a fix before it's frozen, even though H3 will likely not be evaluated |
 | Buy-and-hold vs `Adj Close` acceptance test (audit C5) | Before Day 7 | `Adj Close` assumes dividend reinvestment, the ledger doesn't; the test needs an independent reconstruction instead of a loose tolerance |
