@@ -6,6 +6,9 @@
 *.bat text eol=crlf
 *.cmd text eol=crlf
 
+# Frozen test fixtures: byte-exact (tests check their SHA-256), so no line-ending conversion
+tests/fixtures/** -text
+
 # Binary files: never normalized or diffed as text
 *.png binary
 *.jpg binary

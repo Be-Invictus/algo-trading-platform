@@ -1,6 +1,6 @@
 # PROJECT_STATUS.md
 
-_Last updated: 2026-11-10 — by: Claude Code (Windows session) — Current phase: **Module 1 in progress — M1a (SQLite schema v1 + D33 triggers, `db.py`, DB-01–DB-16) complete; awaiting student approval before M1b.**_
+_Last updated: 2026-11-10 — by: Claude Code (Windows session) — Current phase: **Module 1 in progress — M1a and M1b (instruments + constituent snapshot, `data/atrp.sqlite` created) complete; awaiting student review before M1c.**_
 **Hard deadline: Wed 25 Nov 2026** · Availability: **2–3 focused h/day (one ~2.5 h session)** · Code freeze: end of 23 Nov session · Reserved: 24–25 Nov
 **Extra capacity approved (2026-11-10):** overrun of ≈ 3.5 h absorbed; **up to 5 additional hours**, used first for Module 1 and the freeze (Days 2–6) · **Banked slack so far:** 0.0 h (updated after every session; the LSTM gate is checked at Milestone A, end of Day 6)
 
@@ -10,8 +10,8 @@ _Last updated: 2026-11-10 — by: Claude Code (Windows session) — Current phas
 |---|---|---|---|---|---|---|---|
 | 0 | Tue 10 Nov | Plan sign-off; D31 research if approved | — | — | In progress | — | v0.5.2 drafted |
 | 1 | Wed 11 Nov | **Phase 0:** setup, Stages A, B, E, skeleton, tests, first commit | 2.5 | Phase 0 go-ahead | **Complete** (run Tue 10 Nov) | student to record | Done a day early. Execution policy resolved by D39 (not changed); long paths still open (Known issue 15). Commit `71de27c` |
-| 2 | Thu 12 Nov | M1a SQLite schema + DB tests; M1b instruments | 2.5 | — | **M1a complete** (run Tue 10 Nov); M1b not started | student to record | Session scoped by the student to the database only, so "M1b start: instruments" moves to Day 3. One approved schema correction (date checks `=` → `IS`) |
-| 3 | Fri 13 Nov | M1b constituent snapshot; M1c provider, adjustment investigation, cache, provenance; full download (unattended) | 2.5 | — | Not started | | |
+| 2 | Thu 12 Nov | M1a SQLite schema + DB tests; M1b instruments | 2.5 | — | **M1a complete** (run Tue 10 Nov); M1b done in a later session the same day (see Day 3) | student to record | Session scoped by the student to the database only, so "M1b start: instruments" moves to Day 3. One approved schema correction (date checks `=` → `IS`) |
+| 3 | Fri 13 Nov | M1b constituent snapshot; M1c provider, adjustment investigation, cache, provenance; full download (unattended) | 2.5 | — | **M1b complete** (run Tue 10 Nov evening); M1c not started | student to record | Live file fetched, validated (50) and loaded: snapshot 1, 50 members + `^NSEI`; `data/atrp.sqlite` created. 160 tests pass |
 | 4 | Sat 14 Nov | M1d reconstruction + corporate actions; M1e calendar + validation + anomalies | 2.25 | — | Not started | | |
 | 5 | Sun 15 Nov | M1f news; FinBERT scorer; scoring (unattended) | 2.5 | — | Not started | | |
 | 6 | Mon 16 Nov | Methodology freeze; M2 strategies | 2.25 | **A** + LSTM gate check | Not started | | |
@@ -32,7 +32,7 @@ Status values: Not started · In progress · Blocked · Awaiting approval · Com
 
 | Module | Tier | Status | Tests (Windows) | Notes |
 |---|---|---|---|---|
-| M1 Data Layer | Must-have | In progress — M1a done | 61 DB tests pass (2026-11-10) | incl. SQLite metadata store (D32; design in `docs/database_design.md`); D33 triggers **implemented** (schema v1, DB-15/16 pass); D34 deferred; calendar per D35; one historical news source; demerger periods excluded by default |
+| M1 Data Layer | Must-have | In progress — M1a, M1b done | 61 DB + 53 constituent tests pass (2026-11-10) | incl. SQLite metadata store (D32; design in `docs/database_design.md`); D33 triggers **implemented** (schema v1, DB-15/16 pass); D34 deferred; calendar per D35; one historical news source; demerger periods excluded by default |
 | M2 Strategy Engine | Must-have | Not started | — | |
 | M3 Backtesting Engine | Must-have | Not started | — | Schedule A (Zerodha reference); Schedule B = Should-have |
 | M4 Risk & Regime | Must-have | Not started | — | primary regimes; robustness = Should-have |
@@ -65,6 +65,9 @@ _Only results actually executed on Windows 11 in PowerShell are recorded here._
 | 2026-11-10 | `python -m pytest` (Windows 11 build 26300, Python 3.11.9, pytest 9.2.0) | 46 | 0 | 0 | `tests/unit/test_config.py`: config loader. Output: "46 passed in 1.25s" |
 | 2026-11-10 | `.\.venv\Scripts\python.exe -m pytest tests\unit\test_db.py -v` (first run) | 52 | 3 | 0 | DB-09: invalid dates accepted by the approved `date(x) = x` checks (NULL CHECK result passes). Schema correction approved; not weakened |
 | 2026-11-10 | `.\.venv\Scripts\python.exe -m pytest -v -p no:cacheprovider` (after the approved fix) | 107 | 0 | 0 | 46 config + 61 DB (DB-01–DB-16 + transaction/rollback/surface checks). Output: "107 passed in 1.88s" |
+| 2026-11-10 | `.\.venv\Scripts\python.exe -m pytest -q` (M1b, first run) | 159 | 1 | 0 | Test bug, not a code bug: the "wrong ISIN" used was Infosys's real ISIN, so UNIQUE(isin) fired first. Test corrected; the ISIN-collision case (renamed symbol) added as its own test |
+| 2026-11-10 | `.\.venv\Scripts\python.exe -m pytest -q` (M1b, after fix) | 160 | 0 | 0 | 46 config + 61 DB + 53 constituents (`tests/unit/test_constituents.py`: ISIN check digit, ticker mapping, 49/51 rejected, every problem reported, fetch fallback/no-overwrite/IST, atomic load, idempotent reload, no silent instrument update). Output: "160 passed in 2.01s" |
+| 2026-11-10 | `.\.venv\Scripts\python.exe scripts\fetch_constituents.py` (real run) | pass | — | — | niftyindices.com HTTP OK; SHA-256 `f5ba4027…44b3` (same as fixture); 50 validated; `data/atrp.sqlite` created (v1, `integrity_check` ok, `foreign_key_check` empty); snapshot 1 = 50 members; instruments equity 50 + index 1 |
 | 2026-11-10 | Integration check: `init_db` on a scratch file via the installed package | pass | — | — | 9 tables, 5 indexes, 2 views, 10 triggers; `user_version` 1; `foreign_keys` 1; `integrity_check` ok; `foreign_key_check` empty; `data/` untouched |
 | 2026-11-10 | `python scripts\smoke\smoke_stage_a.py` | Stage A pass | — | — | Imports, Parquet round trip, scipy Wilcoxon, real RELIANCE.NS + ^NSEI download (26 rows each, 0 missing) — `docs/environment.md` §3 |
 | 2026-11-10 | `python scripts\smoke\smoke_stage_b.py` (run twice) | Stage B pass | — | — | FinBERT loads on CPU; 3 fixed sentences → positive 0.9438 / negative 0.9720 / neutral 0.9215; identical on re-run |
@@ -115,7 +118,7 @@ _Only results actually executed on Windows 11 in PowerShell are recorded here._
 - Cost Schedule A (Zerodha reference): _not frozen (Day 6)_ · Schedule B: _Should-have_
 - Risk-free value: _not computed (Day 6)_
 - `docs/preregistration.md`: _not committed (Day 9)_
-- Database schema v1: **implemented** in `src/atrp/data/schema.sql` (+ `seed_v1.sql`), incl. D33 triggers and the approved `date(x) IS x` correction (2026-11-10); the production database `data/atrp.sqlite` is **not yet created** (first created by M1b); D34 deferred
+- Database schema v1: **implemented** in `src/atrp/data/schema.sql` (+ `seed_v1.sql`), incl. D33 triggers and the approved `date(x) IS x` correction (2026-11-10); the production database `data/atrp.sqlite` was **created by M1b on 2026-11-10** (holds snapshot 1); D34 deferred
 - Power simulation: _only if the LSTM gate passes_
 
 ## Slips and fallbacks used
@@ -147,14 +150,11 @@ _Known planning risk: without D31, D35 (b), D36 and D37 the schedule is ≈ 3 h 
 | — | — | — | — | — | — | None yet |
 
 ## Next recommended task
-**Next session — M1b: instruments and constituent snapshot** (student chose to stop for today, Tue 10 Nov):
-- Source per **D40**: script fetches NSE Indices `ind_nifty50list.csv` into `data/raw/`, recording URL, IST time and SHA-256.
-- Loader + validation: exactly 50, from `universe.expected_constituents`; Series `EQ`; ISIN format; `.NS` ticker mapping.
-- Inserts the `data_source` row (kind `constituents`), the 50 equities + `^NSEI`, and the snapshot through `db.insert_*`.
-- First real `init_db` creates `data/atrp.sqlite`.
-- Unit tests use a frozen fixture (no network).
+**M1b is done and awaits student review. The next session is M1c:** yfinance provider, investigation of the installed version's adjustment behaviour, Parquet cache, and download provenance (`download` rows), then the unattended full download of 50 + `^NSEI`.
 
-Then M1c (provider, cache, download provenance). Before the Day 3 full download: the **universe-reduction fallback rule** (Known issue 11) must be decided.
+**Decide before the full download: the universe-reduction fallback rule** (Known issue 11). It is now concrete, because several current members are expected to have no history from 2015-01-01. This is unmeasured: M1c will measure it, but listing history suggests JIOFIN, ETERNAL (ex-ZOMATO), MAXHEALTH, SBILIFE, HDFCLIFE, BSE and INDIGO.
+
+**Symbol history:** `TMPV.NS` keeps the old Tata Motors ISIN (`INE155A01022`) after the demerger. Whether Yahoo serves pre-rename history under `TMPV.NS` must be checked in M1c, not assumed (PLANNING §8 symbol-history check).
 Still open: D35 (by Day 4), D36/D37 confirmation, revised D28 gate, unattended PC runs (R6).
 Student actions: decide whether to enable long paths (admin); record the actual Phase 0 time in the schedule tracker.
 
@@ -210,10 +210,23 @@ Student actions: decide whether to enable long paths (admin); record the actual 
 - 2026-11-10 — Backup: the student created a private GitHub repo; `origin` added and `main` pushed (`6db0ece`).
   - History scanned before the push: no `.env` or key-like files, no API-key patterns. Only `.env.example` (no values).
   - Remote HEAD matches local; the repo is confirmed private (anonymous HTTP 404).
+- 2026-11-10 — **M1b: instruments and constituent snapshot (D40)**. Started by the student ("Start the next session: M1b").
+  - New files:
+    - `src/atrp/data/constituents.py`: fetch (primary, then fallback URL; raw bytes saved, never overwritten; URL, IST time and SHA-256 recorded), strict validation (exact header, `EQ`, Indian ISIN with Luhn check digit, no duplicates, exactly `universe.expected_constituents`, every problem reported), the `.NS` mapping, and `load_snapshot` (one transaction; identical reload writes nothing; an existing instrument or source that disagrees raises, never silently updated).
+    - `scripts/fetch_constituents.py`: CLI.
+    - `tests/unit/test_constituents.py`: 53 tests.
+    - `tests/fixtures/ind_nifty50list_20261110.csv`: the frozen probe file; `.gitattributes` marks `tests/fixtures/**` as `-text` so its SHA-256 stays stable.
+  - `db.py`: read-only lookups `find_data_source`, `find_instrument`, `find_snapshot` were added. No update or delete helpers; the schema is unchanged.
+  - Design notes:
+    - Each URL is its own `data_source` row, so the snapshot's `source_id` records which URL actually served the file.
+    - The source URLs are module constants citing D40 (provenance facts, not tunable parameters).
+    - A renamed symbol with the same ISIN (e.g. ZOMATO → ETERNAL) is rejected by UNIQUE(isin) and rolled back; mapping it is a symbol-history decision, not a loader guess.
+  - Real run: snapshot 1 (NIFTY 50, as_of 2026-11-10, 50 members) and 51 instruments in the new `data/atrp.sqlite`. Raw file: `data/raw/constituents/ind_nifty50list_20261110T223614IST.csv`. Results: 160 passed.
 
 ## Report evidence log
 | Date | Evidence | Location | Presentation | Status |
 |---|---|---|---|---|
+| 2026-11-10 | Constituent snapshot provenance: official NSE Indices file, URL + IST time + SHA-256, validation (ISIN check digit, exactly 50), real load output; survivorship limitation (D2) stated in the source note | `src/atrp/data/constituents.py`, `tests/unit/test_constituents.py`, PROJECT_STATUS test table | 3 (Data) / 4 (Implementation) | Real output |
 | 2026-11-10 | Database implementation: schema v1 with D33 triggers; DB-01–DB-16 test output (61 DB tests); NULL-CHECK defect found by testing and corrected with approval (good "testing finds design bugs" example) | `src/atrp/data/schema.sql`, `tests/unit/test_db.py`, `docs/database_design.md` §4 | 3 (Design) / 4 (Implementation) | Real output |
 | 2026-11-10 | Windows environment record: toolchain versions, Stage A/B/E smoke-test output, real RELIANCE.NS / ^NSEI download, SQLite 3.45.1 | `docs/environment.md`, `requirements-lock.txt` | 2 (Setup) | Real output |
 | 2026-11-10 | Database design: ER diagram, table definitions, normalization (1NF–BCNF, nullable-unique note), partial/full dependency examples, redundancy management, planned DB tests | `docs/database_design.md`, `docs/report_evidence/er_diagram.png` | 3 (Design) | Design — implemented in M1a (see the implementation row above) |

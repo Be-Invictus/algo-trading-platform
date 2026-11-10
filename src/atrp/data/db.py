@@ -249,6 +249,29 @@ def insert_anomaly(conn: sqlite3.Connection, *, run_id: int, code: str, session_
     return int(cur.lastrowid)
 
 
+# ---------------------------------------------------------------- read helpers
+
+def find_data_source(conn: sqlite3.Connection, name: str) -> sqlite3.Row | None:
+    """Return the ``data_source`` row with this exact name, or None."""
+    return conn.execute("SELECT * FROM data_source WHERE name = ?", (name,)).fetchone()
+
+
+def find_instrument(conn: sqlite3.Connection, yahoo_ticker: str) -> sqlite3.Row | None:
+    """Return the ``instrument`` row with this exact Yahoo ticker, or None."""
+    return conn.execute("SELECT * FROM instrument WHERE yahoo_ticker = ?", (yahoo_ticker,)).fetchone()
+
+
+def find_snapshot(conn: sqlite3.Connection, *, index_name: str, as_of_date: str,
+                  file_sha256: str) -> sqlite3.Row | None:
+    """Return the snapshot with this natural key (index, date, file hash) and its size, or None."""
+    return conn.execute(
+        "SELECT s.*, v.n_members FROM constituent_snapshot AS s"
+        " JOIN v_snapshot_size AS v USING (snapshot_id)"
+        " WHERE s.index_name = ? AND s.as_of_date = ? AND s.file_sha256 = ?",
+        (index_name, as_of_date, file_sha256),
+    ).fetchone()
+
+
 def current_download(conn: sqlite3.Connection, instrument_id: int,
                      bar_interval: str = "1d") -> sqlite3.Row | None:
     """Return the latest successful download for an instrument (``v_current_download``), or None."""
