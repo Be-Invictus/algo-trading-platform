@@ -191,6 +191,7 @@ Student actions: decide whether to enable long paths (admin); record the actual 
   - Results: 107 passed (`pytest -v`); integration check on a scratch database passed. Production `data/atrp.sqlite` not created.
   - Note: the deferred D34 proposal DDL (`dataset_file`, §9.2) still uses `= x` date checks. Fix it if D34 is ever revived.
   - Time spent: not measured by Claude; student to record.
+  - **Commit issue found and fixed:** commit `77a70f9` left out `src/atrp/data/` (`db.py`, `schema.sql`, `seed_v1.sql`, `__init__.py`). The Phase 0 `.gitignore` pattern `data/` was unanchored and matched the package directory too. Fixed by anchoring it to `/data/` (root `data/` and `*.sqlite` remain ignored, verified with `git check-ignore`). The files were added in a follow-up commit, and the suite was re-run from a fresh clone to prove the commit is complete.
 
 ## Report evidence log
 | Date | Evidence | Location | Presentation | Status |

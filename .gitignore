@@ -7,7 +7,8 @@ venv/
 .streamlit/secrets.toml
 
 # --- Data (git-ignored per PLANNING §2; includes data/atrp.sqlite, Parquet cache, manifests)
-data/
+# Anchored to the repo root: an unanchored "data/" also ignored the src/atrp/data/ package.
+/data/
 *.sqlite
 *.sqlite-journal
 *.sqlite-wal
