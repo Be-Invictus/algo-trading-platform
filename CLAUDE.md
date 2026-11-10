@@ -71,6 +71,13 @@ Read files, create and edit implementation files and tests within the approved p
 - **Hypotheses (PLANNING §6.6):** outcomes are supported / supported (qualified) / contradicted / inconclusive (plus "not evaluated (time)"). A non-significant result is **inconclusive**, never support. **Every directional claim needs both** the Holm-corrected Wilcoxon test (estimand: pseudo-median of per-stock differences) and the stationary date-block bootstrap bound (estimand: cross-stock mean; §6.6.7: identical circular blocks across stocks, NaNs never filled). Report both estimates. H3 uses δ = 0.20 (frozen) and the aggregation rule in §6.6.5a. Regime results are point estimates — say "overall LSTM superiority with positive point estimates across sufficiently sampled regimes", never "superior in every regime". If the pre-registered power sufficiency rule fails (lower 95% Monte Carlo limit < 0.80, N = 1,000 datasets), H3 is pre-declared inconclusive — never change δ.
 - Hypothesis criteria are frozen in `docs/preregistration.md` before experiments. Never change them after seeing results; amendments are dated and the original-criteria outcome is still reported.
 - Robustness analyses never change a primary outcome.
+- **Universe (D41):**
+  - **Default:** keep all 50 constituents.
+  - **Exclusion:** a stock is excluded only if the provider has no usable data for it, or it has < 252 valid sessions after the 200-session indicator warm-up. Excluded corporate-action periods are not valid sessions.
+  - **Late listings:** later-listed stocks enter from their first valid session.
+  - **Runtime reduction:** only on a measured runtime estimate, in steps 50 → 40 → 30 → 20 (never below 20). It takes the first N non-excluded stocks of the frozen order in `config/universe_order.yaml`. Never edit that file, and never select stocks by performance or any result.
+  - **Consistency:** the same universe for every strategy and hypothesis.
+  - **Reporting:** every reduction is a recorded deviation (reason, selected and excluded stocks, runtime estimate). Report the number of eligible stocks per hypothesis and test.
 - **Storage (D32):** metadata and provenance go in SQLite through `src/atrp/data/db.py` only — plain `sqlite3`, parameterized SQL, no ORM, `PRAGMA foreign_keys = ON` on every connection. Price time series go in Parquet only, never in SQLite. Provenance rows (downloads, constituent snapshots and members, validation runs, anomalies) are append-only. `db.py` must expose no UPDATE or DELETE operations for them. **D33 (approved and implemented 2026-11-10, M1a):** SQLite triggers in schema v1 block UPDATE and DELETE on the five provenance tables (`download`, `constituent_snapshot`, `snapshot_member`, `validation_run`, `anomaly`); tests DB-15 and DB-16 pass. A rejected snapshot is rolled back, never deleted. The news/risk-free provenance table (D34) is **deferred**: do not add it, or any other schema change, without explicit approval. Any approved schema change goes into `schema.sql`; once a database exists, it becomes a new numbered migration that raises `user_version`. Design: `docs/database_design.md`.
 - Every experiment writes `results/<run_id>/manifest.json` (git commit, config hash, data hash, seeds, versions).
 - **Never fabricate data, results, metrics or test outcomes.** If data is missing or a result is negative, report it.
@@ -97,6 +104,7 @@ API keys only in `.env` (git-ignored). `.env.example` lists variable names with 
 Concise milestone updates: what was implemented, key decisions, problems, real test results, and decisions needed. No command-by-command narration.
 
 ## Document history
+- 2026-11-10 — v0.5.6: D41 recorded (universe-reduction fallback rule; `universe_reduction` config + frozen `config/universe_order.yaml`).
 - 2026-11-10 — Aligned with PLANNING v0.5: deadline and 2–3 h/day rules, LSTM gate, GenAI rules, methodology corrections.
 - 2026-11-10 — v0.5.1: D32 hybrid storage rules (SQLite metadata via `sqlite3`, Parquet time series, append-only provenance, schema changes need approval).
 - 2026-11-10 — v0.5.3: D31 findings (news timestamps, feasibility test, cost sources), missing news is not neutral (D38), JSON manifests (D34 deferred).

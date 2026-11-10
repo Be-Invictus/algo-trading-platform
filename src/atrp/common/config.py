@@ -50,6 +50,15 @@ class Universe:
 
 
 @dataclass(frozen=True)
+class UniverseReduction:
+    """D41: pre-declared rule for studying fewer stocks (values are frozen by the decision)."""
+    indicator_warmup_sessions: int
+    min_valid_sessions: int
+    steps: tuple[int, ...]
+    order_file: Path
+
+
+@dataclass(frozen=True)
 class Market:
     timezone: str
     session_close: time
@@ -79,6 +88,7 @@ class Settings:
     project_name: str
     study_period: StudyPeriod
     universe: Universe
+    universe_reduction: UniverseReduction
     market: Market
     portfolio: Portfolio
     paths: Paths
@@ -204,7 +214,13 @@ def _rel_path(value: Any, name: str, root: Path) -> Path:
 
 # ---------------------------------------------------------------- public API
 
-_TOP_KEYS = {"project_name", "study_period", "universe", "market", "portfolio", "paths", "seeds"}
+_TOP_KEYS = {"project_name", "study_period", "universe", "universe_reduction", "market", "portfolio",
+             "paths", "seeds"}
+
+# D41 (approved 2026-11-10): frozen values; changing them requires a dated amendment.
+D41_WARMUP_SESSIONS = 200
+D41_MIN_VALID_SESSIONS = 252
+D41_STEPS = (50, 40, 30, 20)
 
 
 def load_settings(path: Path | str | None = None, root: Path | str | None = None) -> Settings:
@@ -251,6 +267,27 @@ def load_settings(path: Path | str | None = None, root: Path | str | None = None
     if not universe.benchmark.startswith("^"):
         raise ConfigError("universe.benchmark must be a Yahoo index ticker starting with '^'")
 
+    ur = _section(raw, "universe_reduction",
+                  {"indicator_warmup_sessions", "min_valid_sessions", "steps", "order_file"})
+    steps_raw = ur["steps"]
+    if not isinstance(steps_raw, list) or not steps_raw:
+        raise ConfigError("'universe_reduction.steps' must be a non-empty list of integers")
+    reduction = UniverseReduction(
+        indicator_warmup_sessions=_int(ur["indicator_warmup_sessions"],
+                                       "universe_reduction.indicator_warmup_sessions", minimum=0),
+        min_valid_sessions=_int(ur["min_valid_sessions"], "universe_reduction.min_valid_sessions", minimum=1),
+        steps=tuple(_int(s, "universe_reduction.steps[]", minimum=1) for s in steps_raw),
+        order_file=_rel_path(ur["order_file"], "universe_reduction.order_file", root_path),
+    )
+    if reduction.indicator_warmup_sessions != D41_WARMUP_SESSIONS:
+        raise ConfigError(f"universe_reduction.indicator_warmup_sessions must be {D41_WARMUP_SESSIONS} (D41)")
+    if reduction.min_valid_sessions != D41_MIN_VALID_SESSIONS:
+        raise ConfigError(f"universe_reduction.min_valid_sessions must be {D41_MIN_VALID_SESSIONS} (D41)")
+    if reduction.steps != D41_STEPS:
+        raise ConfigError(f"universe_reduction.steps must be {list(D41_STEPS)} (D41: fixed steps, never below 20)")
+    if reduction.steps[0] != universe.expected_constituents:
+        raise ConfigError("universe_reduction.steps must start at universe.expected_constituents")
+
     mk = _section(raw, "market", {"timezone", "session_close", "sessions_per_year"})
     market = Market(
         timezone=_str(mk["timezone"], "market.timezone"),
@@ -293,6 +330,7 @@ def load_settings(path: Path | str | None = None, root: Path | str | None = None
         project_name=_str(raw["project_name"], "project_name"),
         study_period=study,
         universe=universe,
+        universe_reduction=reduction,
         market=market,
         portfolio=portfolio,
         paths=paths,

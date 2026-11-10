@@ -1,6 +1,7 @@
 # Planning Document v0.5.3 — AI-Augmented Algorithmic Trading Research Platform
 
 Status: **In execution.** Phase 0 and M1a are complete on Windows (see PROJECT_STATUS.md for real test results); later sections remain the approved plan.
+**v0.5.6 (2026-11-10):** D41 recorded (universe-reduction fallback rule, §0, §6.6.1); closes the audit-C3 open item.
 **v0.5.5 (2026-11-10):** D33 marked implemented (M1a); D40 recorded (constituent-list source). Documentation only.
 **v0.5.4 (2026-11-10):** records D33 approval (append-only triggers, folded into schema v1, tests DB-15/DB-16; not yet implemented) and D39 (venv interpreter used directly; execution policy unchanged). Documentation only.
 **v0.5.3 (2026-11-10):** records D30 approval, D34 deferral, the D31 research findings (§8.1), the NSE charge rule, and opens D38 (missing news is not neutral). Documentation only.
@@ -61,7 +62,8 @@ Labels:
 | D36 | GenAI initial tool set of **4 tools**: backtest summary, strategy comparison (incl. H1/H2 outcomes), regime analysis, sentiment. Market data, signals and screener tools move to Should-have. The Research Assistant and Reports pages are built inside the protected GenAI sessions | **Planned scope (2026-11-10) — awaiting explicit confirmation** |
 | D37 | Dashboard reduced to **5 core pages**: Overview (incl. M5 screener table), Stock & Backtest, Strategy & Regime Comparison (incl. sentiment, H1/H2, LSTM status), Research Assistant, Reports | **Planned scope (2026-11-10) — awaiting explicit confirmation** |
 | D39 | **Python environment:** every command uses the venv interpreter directly (`.\.venv\Scripts\python.exe`, e.g. `-m pytest`, `-m pip`). The PowerShell execution policy is **not** changed; `Activate.ps1` is not relied on. Replaces §4 step 3 | **Approved (2026-11-10)** |
-| D40 | **Nifty 50 constituent-list source (M1b):** NSE Indices' official `ind_nifty50list.csv` (`https://niftyindices.com/IndexConstituent/ind_nifty50list.csv`). The `nsearchives.nseindia.com` copy is recorded as the fallback URL. Fetched by script into `data/raw/`, with URL, IST retrieval time and SHA-256 recorded. The file carries no effective date, so the snapshot's `as_of_date` = retrieval date (IST), documented as such. Feasibility probe 2026-11-10: both URLs HTTP 200, identical SHA-256, 50 rows (Company Name, Industry, Symbol, Series, ISIN Code) | **Approved (2026-11-10)** — implementation in M1b |
+| D40 | **Nifty 50 constituent-list source (M1b):** NSE Indices' official `ind_nifty50list.csv` (`https://niftyindices.com/IndexConstituent/ind_nifty50list.csv`). The `nsearchives.nseindia.com` copy is recorded as the fallback URL. Fetched by script into `data/raw/`, with URL, IST retrieval time and SHA-256 recorded. The file carries no effective date, so the snapshot's `as_of_date` = retrieval date (IST), documented as such. Feasibility probe 2026-11-10: both URLs HTTP 200, identical SHA-256, 50 rows (Company Name, Industry, Symbol, Series, ISIN Code) | **Approved (2026-11-10)** — implemented in M1b |
+| D41 | **Universe-reduction fallback rule (audit C3):** (1) all 50 constituents are kept by default. (2) A stock is excluded only if the provider has no usable data for it, or it has < 252 valid sessions after the 200-session indicator warm-up; excluded corporate-action periods don't count as valid. (3) Later-listed stocks enter from their first valid session; identical date coverage is not required (pre-listing sessions stay `NaN`, §6.6.7). (4) Runtime reduction only when a **measured runtime estimate** shows the full universe can't reasonably be processed in the available time. (5) Fixed steps 50 → 40 → 30 → 20, never below 20. (6) Selection order fixed now: sorted ISINs of snapshot 1, ordered by SHA-256(`"20261111:<ISIN>"`) (seed = `seeds.global`), frozen in `config/universe_order.yaml`. The selected universe is the first N stocks of that order not excluded by (2). Never selected by performance, Sharpe or any other result. (7) The same selected universe for every strategy and hypothesis. (8) Every reduction is a methodological deviation (§9.7) recording the reason, selected and excluded stocks, and the runtime estimate. (9) The number of eligible stocks is reported separately for each hypothesis and test; if eligibility isn't met, the outcome is inconclusive (§6.6.1). Values in `config/settings.yaml` → `universe_reduction`, enforced by the config loader | **Approved (2026-11-10)** — config, frozen order and tests implemented; data-rule check (2) applied in Module 1 validation once data exists |
 
 ---
 
@@ -496,7 +498,8 @@ Each headline keeps both `published_at` and `effective_session`; tests assert th
 - **Primary runs:** cost Schedule A at 1×, primary regime labels, ₹10 lakh capital, `rf` from §6.3.
 - **Statistic:** annualized Sharpe of daily excess returns from one continuous backtest per (stock, strategy), sliced by regime label.
 - **Eligibility of a (stock, regime) cell:** at least 60 sessions in that regime; for H1/H2 also news coverage ≥ X% of those sessions (X fixed at the end of Phase 0 from coverage data alone).
-- **Minimum sample:** if fewer than 10 stocks are eligible for a test, that test's outcome is **inconclusive**, and no p-value interpretation is made.
+- **Universe (D41):** all 50 snapshot-1 constituents by default. A stock is excluded only if the provider has no usable data for it, or it has < 252 valid sessions after the 200-session indicator warm-up (excluded corporate-action periods are not valid sessions). Later-listed stocks enter from their first valid session. A runtime reduction is allowed only on a measured runtime estimate, in the steps 50 → 40 → 30 → 20 (never below 20), taking the first N non-excluded stocks of the frozen order in `config/universe_order.yaml`. The same universe is used for every strategy and hypothesis, and any reduction is reported as a deviation with its reason, selected and excluded stocks, and runtime estimate. The full rule is copied into `preregistration.md`.
+- **Minimum sample:** if fewer than 10 stocks are eligible for a test, that test's outcome is **inconclusive**, and no p-value interpretation is made. The number of eligible stocks is reported separately for every hypothesis and test (D41).
 - **Inference — both conditions are required for any directional claim** (superiority, contradiction or non-superiority). If only one condition holds, the comparison is **inconclusive**:
   1. **Stock-level paired test:** one-sided Wilcoxon signed-rank across eligible stocks on the per-stock Sharpe differences, Holm-corrected across the 3 technical-strategy comparisons within each hypothesis (family-wise α = 0.05).
   2. **Dependence-robust confidence bound:** the stationary date-block bootstrap of §6.6.7, giving a one-sided bound for the cross-stock mean Sharpe difference at the Bonferroni-adjusted level 1 − 0.05/3.
@@ -1056,13 +1059,14 @@ Each is a short review of a one-page summary within that day's session. Within a
 | D37 | **Planned scope — awaiting explicit confirmation** — 5 core dashboard pages |
 | D39 | **Approved (2026-11-10)** — venv interpreter used directly; execution policy unchanged |
 | D40 | **Approved (2026-11-10)** — constituent list from NSE Indices official CSV, scripted fetch; `as_of_date` = retrieval date |
+| D41 | **Approved (2026-11-10)** — universe-reduction fallback: keep all 50; exclude only for no usable data or < 252 valid post-warm-up sessions; runtime reduction 50/40/30/20 by a frozen seeded order, only on a measured runtime estimate |
 
 ### 10.2 Unresolved — need information or a decision
 
 | Item | Needed by | Notes |
 |---|---|---|
 | D31, D34, D35, D36, D37, D30, revised D28 (D33 approved 2026-11-10) | **Before Phase 0 (Day 1)** — D31 must be today to help | See register |
-| Universe-reduction fallback rule (audit C3) | Before Day 3 (full download) | Pre-declared rule for using fewer stocks if data or compute force it; must not be chosen after seeing data |
+| ~~Universe-reduction fallback rule (audit C3)~~ | — | **Resolved by D41 (2026-11-10)**, decided before the full download |
 | H3 qualified-support logic (audit C6) | Before the preregistration commit (Day 9) | "Supported (qualified)" can currently be reached partly from inconclusive comparisons; needs a fix before it's frozen, even though H3 will likely not be evaluated |
 | Buy-and-hold vs `Adj Close` acceptance test (audit C5) | Before Day 7 | `Adj Close` assumes dividend reinvestment, the ledger doesn't; the test needs an independent reconstruction instead of a loose tolerance |
 | **D38 — handling of sessions with no news** (missing news is not neutral) | Before the preregistration commit (Day 9) | Options (a)/(b)/(c) in §6.6.1; (a) recommended |
@@ -1129,3 +1133,4 @@ Each is a short review of a one-page summary within that day's session. Within a
   - D33 status changed to implemented (M1a; DB-15/DB-16 pass).
   - Header status line updated: execution has started.
   - **D40 approved (new):** constituent-list source and acquisition method for M1b (§0).
+- **v0.5.6 (2026-11-10)** — **D41 approved (new):** the universe-reduction fallback rule (audit C3), decided before the full price download and before any results (§0, §6.6.1, §10). The `universe_reduction` section was added to `config/settings.yaml`, and the selection order was frozen in `config/universe_order.yaml`. No other methodology changed.

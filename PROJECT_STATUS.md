@@ -1,6 +1,6 @@
 # PROJECT_STATUS.md
 
-_Last updated: 2026-11-10 — by: Claude Code (Windows session) — Current phase: **Module 1 in progress — M1a and M1b (instruments + constituent snapshot, `data/atrp.sqlite` created) complete and **approved by the student (2026-11-10)**; universe-reduction fallback rule proposed, awaiting decision before M1c's full download.**_
+_Last updated: 2026-11-10 — by: Claude Code (Windows session) — Current phase: **Module 1 in progress — M1a and M1b (instruments + constituent snapshot, `data/atrp.sqlite` created) complete and **approved by the student (2026-11-10)**; universe-reduction fallback rule approved as **D41** and implemented (config + frozen order). **M1c not started — waits for the student's explicit approval.**_
 **Hard deadline: Wed 25 Nov 2026** · Availability: **2–3 focused h/day (one ~2.5 h session)** · Code freeze: end of 23 Nov session · Reserved: 24–25 Nov
 **Extra capacity approved (2026-11-10):** overrun of ≈ 3.5 h absorbed; **up to 5 additional hours**, used first for Module 1 and the freeze (Days 2–6) · **Banked slack so far:** 0.0 h (updated after every session; the LSTM gate is checked at Milestone A, end of Day 6)
 
@@ -68,6 +68,8 @@ _Only results actually executed on Windows 11 in PowerShell are recorded here._
 | 2026-11-10 | `.\.venv\Scripts\python.exe -m pytest -q` (M1b, first run) | 159 | 1 | 0 | Test bug, not a code bug: the "wrong ISIN" used was Infosys's real ISIN, so UNIQUE(isin) fired first. Test corrected; the ISIN-collision case (renamed symbol) added as its own test |
 | 2026-11-10 | `.\.venv\Scripts\python.exe -m pytest -q` (M1b, after fix) | 160 | 0 | 0 | 46 config + 61 DB + 53 constituents (`tests/unit/test_constituents.py`: ISIN check digit, ticker mapping, 49/51 rejected, every problem reported, fetch fallback/no-overwrite/IST, atomic load, idempotent reload, no silent instrument update). Output: "160 passed in 2.01s" |
 | 2026-11-10 | `.\.venv\Scripts\python.exe scripts\fetch_constituents.py` (real run) | pass | — | — | niftyindices.com HTTP OK; SHA-256 `f5ba4027…44b3` (same as fixture); 50 validated; `data/atrp.sqlite` created (v1, `integrity_check` ok, `foreign_key_check` empty); snapshot 1 = 50 members; instruments equity 50 + index 1 |
+| 2026-11-10 | `.\.venv\Scripts\python.exe scripts\freeze_universe_order.py --snapshot-id 1` | pass | — | — | D41: `config/universe_order.yaml` written from snapshot 1 (50 ISINs, seed 20261111), verified on reload |
+| 2026-11-10 | `.\.venv\Scripts\python.exe -m pytest -q` (D41) | 197 | 0 | 0 | +37 in `tests/unit/test_universe.py`: frozen D41 config values, order reproducible/hand-checkable/seed-dependent, fixed steps and floor 20, exclusions skipped, nested subsets, hand-edit detection, committed order = recomputation from the fixture. Output: "197 passed in 3.27s" |
 | 2026-11-10 | Integration check: `init_db` on a scratch file via the installed package | pass | — | — | 9 tables, 5 indexes, 2 views, 10 triggers; `user_version` 1; `foreign_keys` 1; `integrity_check` ok; `foreign_key_check` empty; `data/` untouched |
 | 2026-11-10 | `python scripts\smoke\smoke_stage_a.py` | Stage A pass | — | — | Imports, Parquet round trip, scipy Wilcoxon, real RELIANCE.NS + ^NSEI download (26 rows each, 0 missing) — `docs/environment.md` §3 |
 | 2026-11-10 | `python scripts\smoke\smoke_stage_b.py` (run twice) | Stage B pass | — | — | FinBERT loads on CPU; 3 fixed sentences → positive 0.9438 / negative 0.9720 / neutral 0.9215; identical on re-run |
@@ -111,7 +113,15 @@ _Only results actually executed on Windows 11 in PowerShell are recorded here._
 | D36 | 4 initial GenAI tools | Planned scope — awaiting explicit confirmation |
 | D37 | 5 core dashboard pages | Planned scope — awaiting explicit confirmation |
 | D39 | Python environment: use `.venv\Scripts\python.exe` directly; do not change the PowerShell execution policy | **Approved 2026-11-10** |
-| D40 | Nifty 50 constituent source: NSE Indices official `ind_nifty50list.csv` (nsearchives copy as fallback URL); scripted fetch into `data/raw/` with URL, IST time, SHA-256; `as_of_date` = retrieval date (file has no effective date) | **Approved 2026-11-10** — M1b |
+| D40 | Nifty 50 constituent source: NSE Indices official `ind_nifty50list.csv` (nsearchives copy as fallback URL); scripted fetch into `data/raw/` with URL, IST time, SHA-256; `as_of_date` = retrieval date (file has no effective date) | **Approved 2026-11-10** — implemented in M1b |
+| D41 | Universe-reduction fallback:
+  - keep all 50;
+  - exclude only for no usable data or < 252 valid sessions after the 200-session warm-up (excluded corporate-action periods don't count);
+  - later listings enter from their first valid session;
+  - runtime reduction only on a measured runtime estimate, steps 50/40/30/20 (never < 20), first N non-excluded stocks of the frozen order `config/universe_order.yaml` (sorted ISINs, SHA-256 with seed 20261111);
+  - same universe for all strategies and hypotheses;
+  - each reduction is a recorded deviation;
+  - eligible-stock counts are reported per hypothesis and test. | **Approved 2026-11-10** — config, order and tests done; check (2) applied in Module 1 validation |
 
 ## Frozen methodology (changes require approval + dated amendment)
 - Regime thresholds: _not frozen (Day 6)_
@@ -119,6 +129,7 @@ _Only results actually executed on Windows 11 in PowerShell are recorded here._
 - Risk-free value: _not computed (Day 6)_
 - `docs/preregistration.md`: _not committed (Day 9)_
 - Database schema v1: **implemented** in `src/atrp/data/schema.sql` (+ `seed_v1.sql`), incl. D33 triggers and the approved `date(x) IS x` correction (2026-11-10); the production database `data/atrp.sqlite` was **created by M1b on 2026-11-10** (holds snapshot 1); D34 deferred
+- Universe-reduction rule (D41): **fixed 2026-11-10** in `config/settings.yaml` (`universe_reduction`) and `config/universe_order.yaml` (frozen; never hand-edited); copied into `preregistration.md` on Day 9
 - Power simulation: _only if the LSTM gate passes_
 
 ## Slips and fallbacks used
@@ -137,7 +148,7 @@ _Known planning risk: without D31, D35 (b), D36 and D37 the schedule is ≈ 3 h 
 8. **R8** Dashboard compressed into Day 13.
 9. H3 expected "not evaluated (time)" — a stated research gap.
 10. Survivorship bias (D2) — documented limitation; investigation deferred.
-11. Open methodology items: universe-reduction fallback (before Day 3), buy-and-hold test design (before Day 7), H3 qualified-support logic and **D38 no-news handling** (before Day 9). The NSE charge rule is resolved (official NSE rate on the freeze date).
+11. Open methodology items: ~~universe-reduction fallback~~ (resolved by D41, 2026-11-10), buy-and-hold test design (before Day 7), H3 qualified-support logic and **D38 no-news handling** (before Day 9). The NSE charge rule is resolved (official NSE rate on the freeze date).
 13. **News feasibility unknown:** GDELT India/constituent coverage, availability of headline text for FinBERT, and the timestamp field are unmeasured until the Day 5 feasibility test. If titles aren't available, H1/H2 need another text source or become "inconclusive (sample)".
 12. College presentation dates and written-report requirement unknown; report-writing time not scheduled.
 14. ~~**Execution policy (Phase 0)**~~ — **Resolved by D39 (2026-11-10):** the policy stays unchanged; all commands call `.\.venv\Scripts\python.exe` directly, so `Activate.ps1` is not needed.
@@ -152,7 +163,7 @@ _Known planning risk: without D31, D35 (b), D36 and D37 the schedule is ≈ 3 h 
 ## Next recommended task
 **M1b is approved (2026-11-10). The next session is M1c:** yfinance provider, investigation of the installed version's adjustment behaviour, Parquet cache, and download provenance (`download` rows), then the unattended full download of 50 + `^NSEI`.
 
-**Decide before the full download: the universe-reduction fallback rule** (Known issue 11). It is now concrete, because several current members are expected to have no history from 2015-01-01. This is unmeasured: M1c will measure it, but listing history suggests JIOFIN, ETERNAL (ex-ZOMATO), MAXHEALTH, SBILIFE, HDFCLIFE, BSE and INDIGO.
+**M1c starts only on the student's explicit approval.** The universe-reduction fallback rule is decided (**D41**). M1c measures each stock's actual history start (JIOFIN, ETERNAL, MAXHEALTH, SBILIFE, HDFCLIFE, BSE and INDIGO are expected to start after 2015, which is unmeasured). D41 rule (2) is applied in Module 1 validation once valid sessions can be counted.
 
 **Symbol history:** `TMPV.NS` keeps the old Tata Motors ISIN (`INE155A01022`) after the demerger. Whether Yahoo serves pre-rename history under `TMPV.NS` must be checked in M1c, not assumed (PLANNING §8 symbol-history check).
 Still open: D35 (by Day 4), D36/D37 confirmation, revised D28 gate, unattended PC runs (R6).
@@ -222,6 +233,18 @@ Student actions: decide whether to enable long paths (admin); record the actual 
     - The source URLs are module constants citing D40 (provenance facts, not tunable parameters).
     - A renamed symbol with the same ISIN (e.g. ZOMATO → ETERNAL) is rejected by UNIQUE(isin) and rolled back; mapping it is a symbol-history decision, not a loader guess.
   - Real run: snapshot 1 (NIFTY 50, as_of 2026-11-10, 50 members) and 51 instruments in the new `data/atrp.sqlite`. Raw file: `data/raw/constituents/ind_nifty50list_20261110T223614IST.csv`. Results: 160 passed.
+
+- 2026-11-10 — The student approved M1b and asked for options for the fallback rule. Options were A (keep 50 with a minimal-data exclusion), B (balanced panel) and C (≥ 756-session threshold), plus a compute clause. **Approved: A plus the compute clause, as D41**, with nine conditions (PLANNING §0).
+  - Files:
+    - `config/settings.yaml`: new `universe_reduction` section; the loader enforces 200 / 252 / [50, 40, 30, 20].
+    - `src/atrp/data/universe.py`: order and selection.
+    - `scripts/freeze_universe_order.py`: run once; refuses to overwrite.
+    - `config/universe_order.yaml`: frozen from snapshot 1.
+    - `tests/unit/test_universe.py`: 37 tests.
+  - Docs: PLANNING v0.5.6 (§0, §6.6.1 preregistration draft, §10.1, §10.2) and CLAUDE.md. No other methodology changed.
+  - Implementation choice: the seeded order uses SHA-256(`"<seed>:<ISIN>"`) over the sorted ISINs rather than `random.shuffle`. The result depends only on the seed and the ISIN set (not on Python or NumPy versions) and can be recomputed by hand. The committed file is the authority.
+  - Interpretation: with a reduction, stocks excluded by the data rule are skipped and the next stock in the order is taken.
+  - Results: 197 passed. M1c not started.
 
 ## Report evidence log
 | Date | Evidence | Location | Presentation | Status |

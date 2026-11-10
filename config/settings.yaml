@@ -14,6 +14,13 @@ universe:
   benchmark: "^NSEI"
   expected_constituents: 50
 
+universe_reduction:               # D41 (approved 2026-11-10); copied into preregistration.md on Day 9
+  indicator_warmup_sessions: 200  # a stock's first 200 valid sessions are indicator warm-up (200-DMA)
+  min_valid_sessions: 252         # exclude a stock with < 252 valid sessions after the warm-up
+                                  # (excluded corporate-action periods don't count as valid)
+  steps: [50, 40, 30, 20]         # runtime reduction only on a measured runtime estimate; never < 20
+  order_file: "config/universe_order.yaml"   # frozen selection order (sorted ISINs + seeds.global)
+
 market:
   timezone: "Asia/Kolkata"
   session_close: "15:30"     # §6.4 news cut-off (IST). Must be quoted: unquoted 15:30 is parsed by YAML 1.1 as 930

@@ -1,0 +1,61 @@
+# D41 universe selection order (approved 2026-11-10). FROZEN: generated once by
+# scripts/freeze_universe_order.py before the study's price download (M1c) and before any results.
+# Used only if a measured runtime estimate forces a reduction (50 -> 40 -> 30 -> 20, never < 20):
+# take the first N stocks in this order that are not excluded by the D41 data rule.
+# Never edit by hand; a change is a dated preregistration amendment.
+seed: 20261111
+snapshot_id: 1
+snapshot_as_of_date: "2026-11-10"
+snapshot_file_sha256: "f5ba4027d935ae72879d5c24bbebf0e8439ec8ed504ffdf4175fde69206244b3"
+method: "sort ISINs ascending; then order by sha256('<seed>:<ISIN>') hex digest ascending"
+order:
+  - {rank: 1, isin: "INE795G01014", ticker: "HDFCLIFE.NS"}
+  - {rank: 2, isin: "INE263A01024", ticker: "BEL.NS"}
+  - {rank: 3, isin: "INE918I01026", ticker: "BAJAJFINSV.NS"}
+  - {rank: 4, isin: "INE742F01042", ticker: "ADANIPORTS.NS"}
+  - {rank: 5, isin: "INE752E01010", ticker: "POWERGRID.NS"}
+  - {rank: 6, isin: "INE044A01036", ticker: "SUNPHARMA.NS"}
+  - {rank: 7, isin: "INE081A01020", ticker: "TATASTEEL.NS"}
+  - {rank: 8, isin: "INE047A01021", ticker: "GRASIM.NS"}
+  - {rank: 9, isin: "INE090A01021", ticker: "ICICIBANK.NS"}
+  - {rank: 10, isin: "INE059A01026", ticker: "CIPLA.NS"}
+  - {rank: 11, isin: "INE009A01021", ticker: "INFY.NS"}
+  - {rank: 12, isin: "INE123W01016", ticker: "SBILIFE.NS"}
+  - {rank: 13, isin: "INE040A01034", ticker: "HDFCBANK.NS"}
+  - {rank: 14, isin: "INE021A01026", ticker: "ASIANPAINT.NS"}
+  - {rank: 15, isin: "INE239A01024", ticker: "NESTLEIND.NS"}
+  - {rank: 16, isin: "INE280A01028", ticker: "TITAN.NS"}
+  - {rank: 17, isin: "INE296A01032", ticker: "BAJFINANCE.NS"}
+  - {rank: 18, isin: "INE467B01029", ticker: "TCS.NS"}
+  - {rank: 19, isin: "INE030A01027", ticker: "HINDUNILVR.NS"}
+  - {rank: 20, isin: "INE860A01027", ticker: "HCLTECH.NS"}
+  - {rank: 21, isin: "INE917I01010", ticker: "BAJAJ-AUTO.NS"}
+  - {rank: 22, isin: "INE213A01029", ticker: "ONGC.NS"}
+  - {rank: 23, isin: "INE721A01047", ticker: "SHRIRAMFIN.NS"}
+  - {rank: 24, isin: "INE062A01020", ticker: "SBIN.NS"}
+  - {rank: 25, isin: "INE038A01020", ticker: "HINDALCO.NS"}
+  - {rank: 26, isin: "INE669C01036", ticker: "TECHM.NS"}
+  - {rank: 27, isin: "INE118H01025", ticker: "BSE.NS"}
+  - {rank: 28, isin: "INE238A01034", ticker: "AXISBANK.NS"}
+  - {rank: 29, isin: "INE733E01010", ticker: "NTPC.NS"}
+  - {rank: 30, isin: "INE423A01024", ticker: "ADANIENT.NS"}
+  - {rank: 31, isin: "INE018A01030", ticker: "LT.NS"}
+  - {rank: 32, isin: "INE002A01018", ticker: "RELIANCE.NS"}
+  - {rank: 33, isin: "INE437A01024", ticker: "APOLLOHOSP.NS"}
+  - {rank: 34, isin: "INE522F01014", ticker: "COALINDIA.NS"}
+  - {rank: 35, isin: "INE397D01024", ticker: "BHARTIARTL.NS"}
+  - {rank: 36, isin: "INE154A01025", ticker: "ITC.NS"}
+  - {rank: 37, isin: "INE849A01020", ticker: "TRENT.NS"}
+  - {rank: 38, isin: "INE585B01010", ticker: "MARUTI.NS"}
+  - {rank: 39, isin: "INE646L01027", ticker: "INDIGO.NS"}
+  - {rank: 40, isin: "INE089A01031", ticker: "DRREDDY.NS"}
+  - {rank: 41, isin: "INE192A01025", ticker: "TATACONSUM.NS"}
+  - {rank: 42, isin: "INE155A01022", ticker: "TMPV.NS"}
+  - {rank: 43, isin: "INE027H01010", ticker: "MAXHEALTH.NS"}
+  - {rank: 44, isin: "INE237A01036", ticker: "KOTAKBANK.NS"}
+  - {rank: 45, isin: "INE758E01017", ticker: "JIOFIN.NS"}
+  - {rank: 46, isin: "INE101A01026", ticker: "M&M.NS"}
+  - {rank: 47, isin: "INE758T01015", ticker: "ETERNAL.NS"}
+  - {rank: 48, isin: "INE019A01038", ticker: "JSWSTEEL.NS"}
+  - {rank: 49, isin: "INE066A01021", ticker: "EICHERMOT.NS"}
+  - {rank: 50, isin: "INE481G01011", ticker: "ULTRACEMCO.NS"}
