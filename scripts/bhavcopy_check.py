@@ -21,7 +21,7 @@ from pathlib import Path
 import pandas as pd
 
 from atrp.common.config import PROJECT_ROOT, load_settings
-from atrp.data.bhavcopy import (CLOSE_REL_TOL, BhavcopyError, candidate_urls, compare, match_row,
+from atrp.data.bhavcopy import (CLOSE_REL_TOL, BhavcopyError, compare, fetch_bhavcopy, match_row,
                                 parse_bhavcopy)
 from atrp.data.cache import sha256_file
 from atrp.data.calendar import TradingCalendar, load_reconciliation, xbom_sessions
@@ -49,28 +49,8 @@ UA = {"User-Agent": "Mozilla/5.0 (research client)", "Accept": "*/*"}
 
 
 def fetch(d: date, raw_dir: Path) -> dict:
-    """Return {'date', 'path', 'url', 'sha256', 'retrieved_at' | 'error'}; never overwrites."""
-    day_dir = raw_dir / d.strftime("%Y%m%d")
-    existing = sorted(day_dir.glob("*.zip")) if day_dir.exists() else []
-    if existing:
-        p = existing[0]
-        return {"date": str(d), "path": p.relative_to(PROJECT_ROOT).as_posix(), "url": None,
-                "sha256": sha256_file(p), "retrieved_at": None, "reused": True}
-    errors = []
-    for url in candidate_urls(d):
-        try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:  # noqa: S310
-                body = r.read()
-        except Exception as exc:  # noqa: BLE001 — recorded
-            errors.append(f"{url}: {type(exc).__name__}: {exc}")
-            continue
-        day_dir.mkdir(parents=True, exist_ok=True)
-        p = day_dir / url.rsplit("/", 1)[1]
-        with open(p, "xb") as fh:
-            fh.write(body)
-        return {"date": str(d), "path": p.relative_to(PROJECT_ROOT).as_posix(), "url": url,
-                "sha256": sha256_file(p), "retrieved_at": ist_now().isoformat(timespec="seconds"), "reused": False}
-    return {"date": str(d), "error": " | ".join(errors)}
+    """Thin wrapper over :func:`atrp.data.bhavcopy.fetch_bhavcopy` (never overwrites)."""
+    return fetch_bhavcopy(d, raw_dir, PROJECT_ROOT, ist_now)
 
 
 def main() -> int:

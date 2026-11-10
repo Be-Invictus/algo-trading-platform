@@ -11,11 +11,15 @@ Comparison reports close-price and volume differences separately; nothing is adj
 from __future__ import annotations
 
 import csv
+import hashlib
 import io
 import math
+import urllib.request
 import zipfile
+from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
+from pathlib import Path
 
 BASE = "https://nsearchives.nseindia.com/content"
 UDIFF_FROM = date(2024, 7, 8)   # first date tried in UDiFF format; the other format is the fallback
@@ -86,6 +90,37 @@ def parse_bhavcopy(data: bytes) -> dict[str, BhavRow]:
         out[isin] = BhavRow(rec[cols["symbol"]].strip(), "EQ", isin,
                             *(float(rec[cols[c]]) for c in ("open", "high", "low", "close", "volume")))
     return out
+
+
+_UA = {"User-Agent": "Mozilla/5.0 (research client)", "Accept": "*/*"}
+
+
+def fetch_bhavcopy(d: date, raw_dir: Path, project_root: Path, now: Callable[[], datetime]) -> dict:
+    """Fetch the bhavcopy for ``d`` into ``raw_dir/<YYYYMMDD>/`` (never overwritten; an existing file
+    for the date is reused). Returns provenance: date, path, url, sha256, retrieved_at, reused — or
+    {'date', 'error'} when every URL failed."""
+    day_dir = raw_dir / d.strftime("%Y%m%d")
+    existing = sorted(day_dir.glob("*.zip")) if day_dir.exists() else []
+    if existing:
+        p = existing[0]
+        return {"date": str(d), "path": p.resolve().relative_to(project_root.resolve()).as_posix(), "url": None,
+                "sha256": hashlib.sha256(p.read_bytes()).hexdigest(), "retrieved_at": None, "reused": True}
+    errors = []
+    for url in candidate_urls(d):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=_UA), timeout=30) as r:  # noqa: S310
+                body = r.read()
+        except Exception as exc:  # noqa: BLE001 — recorded, next URL tried
+            errors.append(f"{url}: {type(exc).__name__}: {exc}")
+            continue
+        day_dir.mkdir(parents=True, exist_ok=True)
+        p = day_dir / url.rsplit("/", 1)[1]
+        with open(p, "xb") as fh:
+            fh.write(body)
+        return {"date": str(d), "path": p.resolve().relative_to(project_root.resolve()).as_posix(), "url": url,
+                "sha256": hashlib.sha256(body).hexdigest(),
+                "retrieved_at": now().isoformat(timespec="seconds"), "reused": False}
+    return {"date": str(d), "error": " | ".join(errors)}
 
 
 def match_row(rows: dict[str, BhavRow], isin: str | None, symbol: str) -> tuple[BhavRow | None, str]:

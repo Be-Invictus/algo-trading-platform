@@ -222,3 +222,85 @@ Nothing has been corrected. Any change needs NSE primary evidence and your appro
 - **Treatment:**
   - TMPV is excluded from the research universe through `config/universe_exclusions.yaml` (reason `corporate_action_excluded`), so the research universe has **49 stocks**.
   - No combined Tata Motors history is attributed to TMPV, and no synthetic series is built.
+
+## 5. Verified execution prices (D43: Option B with Option C fallback)
+
+### 5.1 Boundary search (bhavcopy)
+- **Method:** g = official close ÷ M1d rebuilt close. g is constant between Yahoo's hidden adjustments, to about 1e-5. Each boundary was located by binary search over D35 sessions until it fell between two consecutive sessions.
+- **Rule:** every probe had to equal the constant on one side or the other.
+- **Files:** **96 new NSE files** (cap 120), 124 in total. Manifests: `data/manifests/d43_boundaries_20261111T005826IST.json` and `…T005902IST.json`.
+- **ADANIENT:** its 2017–2020 bracket contained two boundaries (an intermediate g = 1.5586), which a follow-up search separated.
+- **Located boundaries:**
+
+| Stock | Boundary (first session after) |
+|---|---|
+| RELIANCE | 2020-05-13, 2023-07-20 |
+| ITC | 2025-01-06 |
+| BHARTIARTL | 2019-04-23, 2021-09-27 |
+| ADANIENT | 2015-06-03, 2018-04-05, 2018-09-06 |
+| GRASIM | 2017-07-19, 2024-01-10 |
+| TATASTEEL | 2018-01-31 |
+| TECHM | 2015-03-19 |
+| BAJFINANCE | 2016-09-08, 2025-06-16 |
+| BAJAJFINSV | 2022-09-13 |
+| TRENT | 2026-01-01 (Yahoo error) |
+
+- **TRENT's recorded bonus:** the real bonus on 2026-06-04 is confirmed by the official step 4,257.60 → 2,837.60.
+
+### 5.2 NSE evidence (time box 75 min; clock 00:59:17–01:04:33 IST)
+**Verified** (NSE primary circular; ex-date equals the boundary):
+
+| Boundary | Event | Source | Factor check |
+|---|---|---|---|
+| RELIANCE 2023-07-20 | Demerger | NSE/FAOP/57525 | — |
+| ITC 2025-01-06 | Demerger | NSE/FAOP/65846 | — |
+| BHARTIARTL 2019-04-23 | Rights | NSE/FAOP/40799 | NSE factor 0.918179 = measured 1/1.08912 |
+| BHARTIARTL 2021-09-27 | Rights | NSE/FAOP/49720 | 0.981571 = measured |
+| TATASTEEL 2018-01-31 | Rights | NSE/FAOP/36811 | NSE's example factor uses an indicative price, so not comparable |
+| GRASIM 2024-01-10 | Rights | NSE/FAOP/60154 | 0.995989 ≈ measured 0.996036 |
+| TRENT 2026-01-01 | Yahoo data error | Official prices continuous; real bonus NSE/FAOP/74527 (1:2, factor 1.5, ex 2026-06-04) | — |
+
+**Ratio corrections with NSE primary evidence, awaiting individual approval** (D42 rule 5):
+- BAJFINANCE 2025-06-16: k = 10 (NSE/FAOP/68462: 2:1 split + 4:1 bonus); Yahoo has 2.
+- BAJAJFINSV 2022-09-13: k = 10 (NSE/FAOP/53548: 5:1 split + 1:1 bonus); Yahoo has 5.
+
+**Not verified → Option C:**
+- RELIANCE 2020-05-13: a rights issue confirmed by NSE/CML/44409, but the ex-date comes only from an MSEI circular.
+- ADANIENT 2015-06-03, 2018-04-05 and 2018-09-06. NSE/FAOP/37426 confirms a corporate-action ex-date on 2018-04-05 but not its type.
+- GRASIM 2017-07-19.
+- TECHM 2015-03-19: press reports a bonus plus split, i.e. k = 4.
+- BAJFINANCE 2016-09-08: k = 10 implied.
+
+### 5.3 Results (`config/price_level_reconciliation.yaml`; build manifest `d43_execution_20261111T010656IST.json`)
+- **Periods:** 65 periods for 49 research stocks; 56 verified, 7 excluded as unverified, 2 excluded pending approval. Every period's g is constant within 0.05% across all of its observations.
+- **Outputs** under `data/processed/execution/` (new files):
+  - `signal_*`: Yahoo split-adjusted prices, or for TRENT the execution price ÷ F;
+  - `exec_*`: official-level prices, NaN outside verified data;
+  - `stock_return`: NaN outside verified data and on window ex-dates.
+- **Exclusion windows (7):**
+  - BHARTIARTL 2019-04-23 and 2021-09-27 (rights);
+  - TATASTEEL 2018-01-31 (rights);
+  - GRASIM 2024-01-10 (rights);
+  - RELIANCE 2023-07-20 (demerger);
+  - ITC 2025-01-06 (demerger);
+  - TRENT 2026-01-01 (Yahoo error).
+
+  The window table's SHA-256 is in the manifest (D43 decision 8).
+- **Verified start dates, which restart warm-up:**
+  - RELIANCE 2020-05-13;
+  - ADANIENT 2018-09-06;
+  - GRASIM 2017-07-19;
+  - TECHM 2015-03-19;
+  - BAJAJFINSV 2022-09-13 (pending approval);
+  - BAJFINANCE 2025-06-16 (pending approval);
+  - all others from their first data date.
+- **D41 preview:** 48 of 49 research stocks have at least 252 valid sessions after a 200-session warm-up. **BAJFINANCE fails (148)** while its ratio correction is pending. With approval it would be verified from 2016-09-08.
+- **Checks:**
+  - **T6:** execution closes equal official closes (within 1e-4) on ≥ 100 out-of-sample stock-dates.
+  - **Preserved:** raw downloads (52/52) and M1d outputs (51/51 plus the corporate-action table) are unchanged.
+
+### 5.4 Open items
+1. **Approvals needed:** BAJFINANCE k = 10 on 2025-06-16 and BAJAJFINSV k = 10 on 2022-09-13.
+2. **Newly found, not added:** an ADANIENT rights issue on 2025-11-17 (NSE/FAOP/71284, seen in a search result only). Yahoo did **not** adjust it (g = 1 on both sides), so it can't be seen by the level check. Adding it to the window table needs the circular read in full and your approval.
+3. **Coverage gap:** rights issues and demergers that Yahoo did not adjust are not detected by this method. A complete inventory for the 49 stocks has not been made.
+4. **Unverified events:** these could be verified later if NSE primary circulars are found: RELIANCE 2020, GRASIM 2017, ADANIENT 2015/2018, TECHM 2015, BAJFINANCE 2016.

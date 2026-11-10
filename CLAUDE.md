@@ -75,7 +75,12 @@ Read files, create and edit implementation files and tests within the approved p
   - **Research universe:** 49 stocks. TMPV is excluded (`config/universe_exclusions.yaml`). Every universe and eligibility calculation uses `load_exclusions` with `select_universe`.
   - **Unadjusted prices:** come only from `atrp.data.corporate_actions`, in float64 with no rounding. Raw downloads are never modified; outputs go to new processed files with a manifest.
   - **Changing events:** a corporate action is added or changed only with an NSE primary source **and** your approval. Otherwise it is flagged.
-  - **Known gap:** unrecorded Yahoo adjustments affect 11 instruments (`docs/data_sources.md` §4.4). Don't use their unadjusted prices for fills until that decision is made.
+  - **Known gap — resolved by D43:**
+    - Fills and the ledger use only `exec_*` from `data/processed/execution/` (official-level prices, NaN where unverified). Indicators use only `signal_*`.
+    - Unverified stock-periods are never used, not even for warm-up.
+    - Verified demergers, rights issues and TRENT 2026-01-01 get the D43 exclusion window: target forced to 0 at close E−2, exit at open E−1, stock-level return on E is NaN. Equity always comes from actual fills.
+    - Every indicator must pass the scale-invariance and no-look-ahead harness in `atrp.data.signal_integrity`.
+    - Ratio corrections and new events need your individual approval.
 - **Trading calendar (D35):** `atrp.data.calendar.TradingCalendar` = XBOM (`exchange_calendars==4.13.2`) plus `config/calendar_reconciliation.yaml`. Only an entry with an NSE primary source may add or remove a session; `xbom_confirmed`/`unresolved` keep XBOM. Never override calendar dates silently or substitute the data-derived consensus for the calendar. Re-run `scripts/reconcile_calendar.py` after any data or calendar change.
 - **Universe (D41):**
   - **Default:** keep all 50 constituents.
@@ -110,6 +115,7 @@ API keys only in `.env` (git-ignored). `.env.example` lists variable names with 
 Concise milestone updates: what was implemented, key decisions, problems, real test results, and decisions needed. No command-by-command narration.
 
 ## Document history
+- 2026-11-11 — v0.5.9: D43 recorded (verified execution prices, exclusion windows, D30 extended to rights issues, signal/execution separation).
 - 2026-11-11 — v0.5.8: D42 recorded (M1d corporate actions; TMPV excluded, option C; unrecorded Yahoo adjustments flagged, decision pending).
 - 2026-11-10 — v0.5.7: D35 recorded (calendar = `exchange_calendars==4.13.2` XBOM + NSE cross-check; `config/calendar_reconciliation.yaml`; only NSE primary evidence changes the calendar).
 - 2026-11-10 — v0.5.6: D41 recorded (universe-reduction fallback rule; `universe_reduction` config + frozen `config/universe_order.yaml`).
