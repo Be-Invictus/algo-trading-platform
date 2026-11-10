@@ -123,7 +123,7 @@ A rendered copy is saved as `docs/report_evidence/er_diagram.png` for Presentati
 
 ## 4. Table definitions (DDL specification)
 
-Conventions: dates are ISO text `YYYY-MM-DD` (checked with `date(x) = x`); timestamps are ISO-8601 IST with seconds precision and explicit offset, e.g. `2026-11-12T19:05:31+05:30` (checked with a `LIKE` pattern, so they sort correctly as text).
+Conventions: dates are ISO text `YYYY-MM-DD` (checked with `date(x) IS x`); timestamps are ISO-8601 IST with seconds precision and explicit offset, e.g. `2026-11-12T19:05:31+05:30` (checked with a `LIKE` pattern, so they sort correctly as text).
 
 ```sql
 -- schema version 1 — src/atrp/data/schema.sql
@@ -149,7 +149,7 @@ CREATE TABLE constituent_snapshot (
     snapshot_id   INTEGER PRIMARY KEY,
     source_id     INTEGER NOT NULL REFERENCES data_source(source_id) ON DELETE RESTRICT,
     index_name    TEXT NOT NULL,
-    as_of_date    TEXT NOT NULL CHECK (date(as_of_date) = as_of_date),
+    as_of_date    TEXT NOT NULL CHECK (date(as_of_date) IS as_of_date),
     retrieved_at  TEXT NOT NULL CHECK (retrieved_at LIKE '____-__-__T__:__:__+05:30'),
     file_sha256   TEXT NOT NULL CHECK (length(file_sha256) = 64),
     UNIQUE (index_name, as_of_date, file_sha256)
@@ -166,15 +166,15 @@ CREATE TABLE download (
     instrument_id    INTEGER NOT NULL REFERENCES instrument(instrument_id) ON DELETE RESTRICT,
     source_id        INTEGER NOT NULL REFERENCES data_source(source_id) ON DELETE RESTRICT,
     bar_interval     TEXT NOT NULL CHECK (bar_interval = '1d'),
-    requested_start  TEXT NOT NULL CHECK (date(requested_start) = requested_start),
-    requested_end    TEXT NOT NULL CHECK (date(requested_end) = requested_end),
+    requested_start  TEXT NOT NULL CHECK (date(requested_start) IS requested_start),
+    requested_end    TEXT NOT NULL CHECK (date(requested_end) IS requested_end),
     auto_adjust      INTEGER NOT NULL CHECK (auto_adjust IN (0, 1)),
     actions          INTEGER NOT NULL CHECK (actions IN (0, 1)),
     library_version  TEXT NOT NULL,
     retrieved_at     TEXT NOT NULL CHECK (retrieved_at LIKE '____-__-__T__:__:__+05:30'),
     status           TEXT NOT NULL CHECK (status IN ('ok', 'empty', 'error')),
-    returned_start   TEXT CHECK (returned_start IS NULL OR date(returned_start) = returned_start),
-    returned_end     TEXT CHECK (returned_end IS NULL OR date(returned_end) = returned_end),
+    returned_start   TEXT CHECK (returned_start IS NULL OR date(returned_start) IS returned_start),
+    returned_end     TEXT CHECK (returned_end IS NULL OR date(returned_end) IS returned_end),
     row_count        INTEGER NOT NULL DEFAULT 0 CHECK (row_count >= 0),
     parquet_path     TEXT UNIQUE,
     content_sha256   TEXT CHECK (content_sha256 IS NULL OR length(content_sha256) = 64),
@@ -207,7 +207,7 @@ CREATE TABLE anomaly (
     anomaly_id      INTEGER PRIMARY KEY,
     run_id          INTEGER NOT NULL REFERENCES validation_run(run_id) ON DELETE RESTRICT,
     code            TEXT NOT NULL REFERENCES anomaly_type(code) ON DELETE RESTRICT,
-    session_date    TEXT CHECK (session_date IS NULL OR date(session_date) = session_date),
+    session_date    TEXT CHECK (session_date IS NULL OR date(session_date) IS session_date),
     field           TEXT CHECK (field IS NULL OR field IN
                         ('open', 'high', 'low', 'close', 'adj_close', 'volume', 'date', 'ticker', 'timezone')),
     observed_value  TEXT,
@@ -218,7 +218,7 @@ CREATE TABLE anomaly (
 -- Only if calendar option (a) — committed NSE holiday list — is chosen.
 CREATE TABLE market_holiday (
     segment       TEXT NOT NULL DEFAULT 'CM' CHECK (segment = 'CM'),
-    holiday_date  TEXT NOT NULL CHECK (date(holiday_date) = holiday_date),
+    holiday_date  TEXT NOT NULL CHECK (date(holiday_date) IS holiday_date),
     description   TEXT NOT NULL,
     source_id     INTEGER NOT NULL REFERENCES data_source(source_id) ON DELETE RESTRICT,
     PRIMARY KEY (segment, holiday_date)
@@ -256,6 +256,10 @@ PRAGMA user_version = 1;
 **Seed data** (inserted by the initializer in the same transaction):
 - `anomaly_type`: `DUPLICATE_SESSION`, `MISSING_VALUE`, `INVALID_OHLC`, `NONPOSITIVE_PRICE`, `INVALID_VOLUME`, `ZERO_VOLUME`, `MISSING_EXPECTED_SESSION`, `UNEXPECTED_SESSION` (data on a non-trading day), `SPECIAL_SESSION` (e.g. Muhurat trading), `FREQUENCY_MISMATCH`, `TICKER_FORMAT`, `TIMEZONE_INCONSISTENT`, `LARGE_UNEXPLAINED_JUMP`, each with a description and severity.
 - `data_source`: Yahoo Finance via yfinance (`price`), the constituent-list source (`constituents`), the chosen calendar source (`calendar`).
+
+**Correction approved 2026-11-10 (found by DB-09 on Windows, before any database existed):** the date checks originally read `date(x) = x`. For an invalid string, `date(x)` returns NULL, `NULL = x` evaluates to NULL, and SQLite treats a NULL CHECK result as **passing**, so `'2015-13-01'`, `'2015/01/01'` and `'not a date'` were accepted. All seven date checks now use `date(x) IS x`, which is false in that case. Valid dates and NULLs (where allowed) behave as before. Applied directly to schema v1, because no database existed. The `LIKE` timestamp checks were reviewed and left unchanged by decision: they check the shape, not that every character is a digit.
+
+**Seed data, as implemented (approved 2026-11-10):** only the price source (Yahoo Finance via yfinance) is seeded. The constituent-list source and the calendar source (D35) are inserted when they're chosen, so no provenance is invented. Descriptions and severities for the 13 anomaly codes are in `src/atrp/data/seed_v1.sql`.
 
 **Notes on choices**
 - `requested_end`: yfinance treats `end` as **exclusive**; the column stores exactly what was requested, and the provenance note in `docs/data_sources.md` explains this.

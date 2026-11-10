@@ -1,6 +1,6 @@
 # PROJECT_STATUS.md
 
-_Last updated: 2026-11-10 — by: Claude Code (Windows session) — Current phase: **Phase 0 complete (commit `71de27c`), run on Tue 10 Nov, one day ahead of plan. Module 1 not started.**_
+_Last updated: 2026-11-10 — by: Claude Code (Windows session) — Current phase: **Module 1 in progress — M1a (SQLite schema v1 + D33 triggers, `db.py`, DB-01–DB-16) complete; awaiting student approval before M1b.**_
 **Hard deadline: Wed 25 Nov 2026** · Availability: **2–3 focused h/day (one ~2.5 h session)** · Code freeze: end of 23 Nov session · Reserved: 24–25 Nov
 **Extra capacity approved (2026-11-10):** overrun of ≈ 3.5 h absorbed; **up to 5 additional hours**, used first for Module 1 and the freeze (Days 2–6) · **Banked slack so far:** 0.0 h (updated after every session; the LSTM gate is checked at Milestone A, end of Day 6)
 
@@ -10,7 +10,7 @@ _Last updated: 2026-11-10 — by: Claude Code (Windows session) — Current phas
 |---|---|---|---|---|---|---|---|
 | 0 | Tue 10 Nov | Plan sign-off; D31 research if approved | — | — | In progress | — | v0.5.2 drafted |
 | 1 | Wed 11 Nov | **Phase 0:** setup, Stages A, B, E, skeleton, tests, first commit | 2.5 | Phase 0 go-ahead | **Complete** (run Tue 10 Nov) | student to record | Done a day early. Execution policy resolved by D39 (not changed); long paths still open (Known issue 15). Commit `71de27c` |
-| 2 | Thu 12 Nov | M1a SQLite schema + DB tests; M1b instruments | 2.5 | — | Not started | | |
+| 2 | Thu 12 Nov | M1a SQLite schema + DB tests; M1b instruments | 2.5 | — | **M1a complete** (run Tue 10 Nov); M1b not started | student to record | Session scoped by the student to the database only, so "M1b start: instruments" moves to Day 3. One approved schema correction (date checks `=` → `IS`) |
 | 3 | Fri 13 Nov | M1b constituent snapshot; M1c provider, adjustment investigation, cache, provenance; full download (unattended) | 2.5 | — | Not started | | |
 | 4 | Sat 14 Nov | M1d reconstruction + corporate actions; M1e calendar + validation + anomalies | 2.25 | — | Not started | | |
 | 5 | Sun 15 Nov | M1f news; FinBERT scorer; scoring (unattended) | 2.5 | — | Not started | | |
@@ -32,7 +32,7 @@ Status values: Not started · In progress · Blocked · Awaiting approval · Com
 
 | Module | Tier | Status | Tests (Windows) | Notes |
 |---|---|---|---|---|
-| M1 Data Layer | Must-have | Not started | — | incl. SQLite metadata store (D32; design in `docs/database_design.md`); D33 triggers approved (schema v1, DB-15/16; not yet implemented); D34 deferred; calendar per D35; one historical news source; demerger periods excluded by default |
+| M1 Data Layer | Must-have | In progress — M1a done | 61 DB tests pass (2026-11-10) | incl. SQLite metadata store (D32; design in `docs/database_design.md`); D33 triggers **implemented** (schema v1, DB-15/16 pass); D34 deferred; calendar per D35; one historical news source; demerger periods excluded by default |
 | M2 Strategy Engine | Must-have | Not started | — | |
 | M3 Backtesting Engine | Must-have | Not started | — | Schedule A (Zerodha reference); Schedule B = Should-have |
 | M4 Risk & Regime | Must-have | Not started | — | primary regimes; robustness = Should-have |
@@ -63,6 +63,9 @@ _Only results actually executed on Windows 11 in PowerShell are recorded here._
 | Date | Command | Passed | Failed | Skipped | Notes |
 |---|---|---|---|---|---|
 | 2026-11-10 | `python -m pytest` (Windows 11 build 26300, Python 3.11.9, pytest 9.2.0) | 46 | 0 | 0 | `tests/unit/test_config.py`: config loader. Output: "46 passed in 1.25s" |
+| 2026-11-10 | `.\.venv\Scripts\python.exe -m pytest tests\unit\test_db.py -v` (first run) | 52 | 3 | 0 | DB-09: invalid dates accepted by the approved `date(x) = x` checks (NULL CHECK result passes). Schema correction approved; not weakened |
+| 2026-11-10 | `.\.venv\Scripts\python.exe -m pytest -v -p no:cacheprovider` (after the approved fix) | 107 | 0 | 0 | 46 config + 61 DB (DB-01–DB-16 + transaction/rollback/surface checks). Output: "107 passed in 1.88s" |
+| 2026-11-10 | Integration check: `init_db` on a scratch file via the installed package | pass | — | — | 9 tables, 5 indexes, 2 views, 10 triggers; `user_version` 1; `foreign_keys` 1; `integrity_check` ok; `foreign_key_check` empty; `data/` untouched |
 | 2026-11-10 | `python scripts\smoke\smoke_stage_a.py` | Stage A pass | — | — | Imports, Parquet round trip, scipy Wilcoxon, real RELIANCE.NS + ^NSEI download (26 rows each, 0 missing) — `docs/environment.md` §3 |
 | 2026-11-10 | `python scripts\smoke\smoke_stage_b.py` (run twice) | Stage B pass | — | — | FinBERT loads on CPU; 3 fixed sentences → positive 0.9438 / negative 0.9720 / neutral 0.9215; identical on re-run |
 | 2026-11-10 | streamlit headless start + `/_stcore/health` | Stage E pass | — | — | HTTP 200 "ok"; root page HTTP 200; process stopped |
@@ -110,11 +113,12 @@ _Only results actually executed on Windows 11 in PowerShell are recorded here._
 - Cost Schedule A (Zerodha reference): _not frozen (Day 6)_ · Schedule B: _Should-have_
 - Risk-free value: _not computed (Day 6)_
 - `docs/preregistration.md`: _not committed (Day 9)_
-- Database schema v1: _specified (incl. approved D33 triggers), not implemented; no database created; D34 deferred_
+- Database schema v1: **implemented** in `src/atrp/data/schema.sql` (+ `seed_v1.sql`), incl. D33 triggers and the approved `date(x) IS x` correction (2026-11-10); the production database `data/atrp.sqlite` is **not yet created** (first created by M1b); D34 deferred
 - Power simulation: _only if the LSTM gate passes_
 
 ## Slips and fallbacks used
-_None yet. Every use of the slip protocol (PLANNING §9.6) is recorded here with date, reason and effect._
+_Every use of the slip protocol (PLANNING §9.6) is recorded here with date, reason and effect._
+- 2026-11-10 — Not a slip, a scope note: the Day 2 session was limited by the student to the database portion. "M1b start: instruments" moves to Day 3 (Day 3 already holds the M1b finish). Phase 0 and M1a were both done on 10 Nov, ahead of their planned days.
 _Known planning risk: without D31, D35 (b), D36 and D37 the schedule is ≈ 3 h over budget (PLANNING §9.3.1)._
 
 ## Known issues / risks (PLANNING §9.8)
@@ -141,7 +145,7 @@ _Known planning risk: without D31, D35 (b), D36 and D37 the schedule is ≈ 3 h 
 | — | — | — | — | — | — | None yet |
 
 ## Next recommended task
-**Day 2 — M1a** (when the student authorises implementation): `schema.sql` v1 including the approved D33 triggers, `db.py`, DB-01–DB-16; start M1b (instruments). Phase 0 finished on 10 Nov, so this can start in the Wed 11 Nov session. Doing so banks the Day 1 allocation (up to 2.5 h) as slack.
+**M1b — instruments and constituent snapshot** (with the student's approval): loader, validation (exactly 50, from `universe.expected_constituents`), provenance, using `db.insert_instrument` / `db.insert_constituent_snapshot`. The constituent-list `data_source` row is inserted once that source is chosen. The production database is created here (first real `init_db`). Phase 0 and M1a are both done (10 Nov), ahead of plan.
 Still open: D35 (by Day 4), D36/D37 confirmation, revised D28 gate, unattended PC runs (R6).
 Student actions: decide whether to enable long paths (admin); record the actual Phase 0 time in the schedule tracker.
 
@@ -174,10 +178,24 @@ Student actions: decide whether to enable long paths (admin); record the actual 
   - **D33 approved:** append-only triggers on the five provenance tables, folded into schema v1, with DB-15/DB-16.
   - **D39 approved (new):** use `.venv\Scripts\python.exe` directly; the execution policy is not changed. Known issue 14 resolved.
   - Registers updated in PLANNING.md (v0.5.4), CLAUDE.md and here; status lines updated in `docs/database_design.md`.
+- 2026-11-10 — **M1a complete** (Claude Code, Windows 11, PowerShell, `.venv\Scripts\python.exe` per D39; no installs).
+  - New files:
+    - `src/atrp/data/schema.sql`: the §4 DDL + 10 D33 triggers + `user_version = 1`.
+    - `src/atrp/data/seed_v1.sql`.
+    - `src/atrp/data/db.py`: `connect`, `transaction`, `init_db`, `user_version`, insert-only helpers, `current_download`.
+    - `src/atrp/data/__init__.py`, `tests/unit/test_db.py`.
+  - `pyproject.toml`: `package-data` for the `.sql` files.
+  - **Schema correction (approved by the student):** the first test run had 52 passed and 3 failed. DB-09 found that `CHECK (date(x) = x)` accepts invalid dates, because SQLite passes a NULL CHECK result. All 7 date checks changed to `date(x) IS x` in `schema.sql` and the §4 DDL in `docs/database_design.md`, recorded with a date. The `LIKE` timestamp checks were left unchanged by decision.
+  - **Seed data (approved):** only the yfinance price source; 13 anomaly types with proposed descriptions and severities.
+  - **`init_db` design detail:** it also refuses a `user_version = 0` file that already contains objects.
+  - Results: 107 passed (`pytest -v`); integration check on a scratch database passed. Production `data/atrp.sqlite` not created.
+  - Note: the deferred D34 proposal DDL (`dataset_file`, §9.2) still uses `= x` date checks. Fix it if D34 is ever revived.
+  - Time spent: not measured by Claude; student to record.
 
 ## Report evidence log
 | Date | Evidence | Location | Presentation | Status |
 |---|---|---|---|---|
+| 2026-11-10 | Database implementation: schema v1 with D33 triggers; DB-01–DB-16 test output (61 DB tests); NULL-CHECK defect found by testing and corrected with approval (good "testing finds design bugs" example) | `src/atrp/data/schema.sql`, `tests/unit/test_db.py`, `docs/database_design.md` §4 | 3 (Design) / 4 (Implementation) | Real output |
 | 2026-11-10 | Windows environment record: toolchain versions, Stage A/B/E smoke-test output, real RELIANCE.NS / ^NSEI download, SQLite 3.45.1 | `docs/environment.md`, `requirements-lock.txt` | 2 (Setup) | Real output |
 | 2026-11-10 | Database design: ER diagram, table definitions, normalization (1NF–BCNF, nullable-unique note), partial/full dependency examples, redundancy management, planned DB tests | `docs/database_design.md`, `docs/report_evidence/er_diagram.png` | 3 (Design) | Design only — implementation pending |
 | 2026-11-10 | Deviation record: M7 LSTM / H3 likely not evaluated (time); dashboard reduced; GenAI tool set reduced (if D36/D37 approved) | `docs/PLANNING.md` §9.7 | 5 (Evaluation) | Planned deviation — to be confirmed |
