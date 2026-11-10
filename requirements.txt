@@ -1,0 +1,22 @@
+# Approved direct dependencies (PLANNING §5, D5, D18). Exact resolved versions: requirements-lock.txt
+# Python 3.11 64-bit, Windows 11. TensorFlow (Stages C-D) and exchange_calendars (D35 b) are NOT included.
+
+# Stage A — core
+pandas
+numpy
+pyarrow
+pyyaml
+python-dotenv
+pytest
+scikit-learn
+yfinance
+matplotlib
+plotly
+
+# Stage B — FinBERT (install torch from the CPU index:
+#   python -m pip install torch --index-url https://download.pytorch.org/whl/cpu)
+torch
+transformers
+
+# Stage E — UI
+streamlit

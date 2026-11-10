@@ -1,0 +1,148 @@
+# PROJECT_STATUS.md
+
+_Last updated: 2026-11-10 — by: Claude (planning session) — Current phase: **Planning v0.5.3; Phase 0 approved, to be run in Claude Code on the student's Windows machine. Nothing implemented, installed or tested.**_
+**Hard deadline: Wed 25 Nov 2026** · Availability: **2–3 focused h/day (one ~2.5 h session)** · Code freeze: end of 23 Nov session · Reserved: 24–25 Nov
+**Extra capacity approved (2026-11-10):** overrun of ≈ 3.5 h absorbed; **up to 5 additional hours**, used first for Module 1 and the freeze (Days 2–6) · **Banked slack so far:** 0.0 h (updated after every session; the LSTM gate is checked at Milestone A, end of Day 6)
+
+## Schedule tracker (PLANNING §9.3.2 — minimum viable path; assumes D31, D35 (b), D36, D37 approved)
+
+| Day | Date | Session task | Planned h | Milestone | Status | Hours used | Notes / slip |
+|---|---|---|---|---|---|---|---|
+| 0 | Tue 10 Nov | Plan sign-off; D31 research if approved | — | — | In progress | — | v0.5.2 drafted |
+| 1 | Wed 11 Nov | **Phase 0:** setup, Stages A, B, E, skeleton, tests, first commit | 2.5 | Phase 0 go-ahead | Not started | | |
+| 2 | Thu 12 Nov | M1a SQLite schema + DB tests; M1b instruments | 2.5 | — | Not started | | |
+| 3 | Fri 13 Nov | M1b constituent snapshot; M1c provider, adjustment investigation, cache, provenance; full download (unattended) | 2.5 | — | Not started | | |
+| 4 | Sat 14 Nov | M1d reconstruction + corporate actions; M1e calendar + validation + anomalies | 2.25 | — | Not started | | |
+| 5 | Sun 15 Nov | M1f news; FinBERT scorer; scoring (unattended) | 2.5 | — | Not started | | |
+| 6 | Mon 16 Nov | Methodology freeze; M2 strategies | 2.25 | **A** + LSTM gate check | Not started | | |
+| 7 | Tue 17 Nov | M3 ledger, sizing, costs, fills, corporate actions | 2.5 | — | Not started | | |
+| 8 | Wed 18 Nov | M4 metrics, regime slicing, one-stock backtest, statistics | 2.5 | — | Not started | | |
+| 9 | Thu 19 Nov | Statistics finish; hybrid; experiment scripts + dry run; **preregistration commit**; pipeline (unattended); **D29 decided** | 2.0 (+0.5) | **B** | Not started | | |
+| 10 | Fri 20 Nov | **GenAI 1 (protected):** LLM layer, mock, adapter (if D29), tools | 2.5 | — | Not started | | |
+| 11 | Sat 21 Nov | **GenAI 2 (protected):** agent, consistency checker + tests, Research Assistant page | 2.5 | — | Not started | | |
+| 12 | Sun 22 Nov | **GenAI 3 (protected):** LLM report, Reports page, 10-question evaluation | 2.5 | **E** | Not started | | |
+| 13 | Mon 23 Nov | H1/H2 outcome review; dashboard core pages + M5; end-to-end; **code freeze** | 2.5 | **C+F** | Not started | | |
+| 14 | Tue 24 Nov | Reserved: tests, fixes, documentation | — | — | Not started | | |
+| 15 | Wed 25 Nov | Reserved: presentation, demo, **submission** | — | — | Not started | | |
+| L1–L3 | Days 7–9 only | M7 LSTM — only if all work through Day 9 is done by end of Day 6 | 7.5 | — | Expected not to run | | |
+
+Status values: Not started · In progress · Blocked · Awaiting approval · Complete · Slipped (see notes) · Not run (gate failed).
+
+## Modules and scope tiers (PLANNING §9.2)
+
+| Module | Tier | Status | Tests (Windows) | Notes |
+|---|---|---|---|---|
+| M1 Data Layer | Must-have | Not started | — | incl. SQLite metadata store (D32; design in `docs/database_design.md`); D33/D34 only if approved; calendar per D35; one historical news source; demerger periods excluded by default |
+| M2 Strategy Engine | Must-have | Not started | — | |
+| M3 Backtesting Engine | Must-have | Not started | — | Schedule A (Zerodha reference); Schedule B = Should-have |
+| M4 Risk & Regime | Must-have | Not started | — | primary regimes; robustness = Should-have |
+| M5 Screener | Must-have | Not started | — | table on the Overview page if D37 is approved |
+| M6 Sentiment + Hybrid | Must-have | Not started | — | H1/H2 via the unattended pipeline launched on Day 9 |
+| M7 LSTM Predictor | Should-have, gated | Not started | — | treated as unavailable; H3 = "not evaluated (time)" unless the gate passes |
+| M8 GenAI Research Assistant | Must-have — core | Not started | — | protected Days 10–12; 4 tools if D36 is approved; mock acceptance if D29 is unresolved |
+| M9 Dashboard + LLM Reports | Must-have — core | Not started | — | 5 core pages if D37 is approved |
+
+### Should-have queue (from banked slack only, in order)
+1. M7 LSTM + power simulation + H3 (gate) · 2. Regime threshold sensitivity · 3. Cost Schedule B · 4. Real dividend payment dates · 5. Block-length sensitivity; time-varying rf · 6. Retrospective smoothing · 7. Live news · 8. Bhavcopy / holiday-list checks · 9. Extended agent evaluation · 10. Extra GenAI tools (if D36)
+
+### Deferred (future work)
+Point-in-time constituents · multi-agent · deployment · hand-modelled demergers · hybrid sensitivity grid · PPT future-scope items.
+
+## Hypothesis status
+| H | Status | Outcome | Run ID |
+|---|---|---|---|
+| H1 | Not evaluated | — | — |
+| H2 | Not evaluated | — | — |
+| H3 | Not evaluated — expected "not evaluated (time)" (LSTM gate) | — | — |
+
+Allowed outcomes: supported · supported (qualified) · contradicted · inconclusive · inconclusive (sample) · pre-declared inconclusive (power) · not evaluated (time).
+
+## Test status
+_Only results actually executed on Windows 11 in PowerShell are recorded here._
+
+| Date | Command | Passed | Failed | Skipped | Notes |
+|---|---|---|---|---|---|
+| — | — | — | — | — | No tests run yet |
+
+## Environment
+| Item | Value | Verified on |
+|---|---|---|
+| Windows build | — | — |
+| Python | 3.11 64-bit (mandatory; not yet verified) | — |
+| Stages verified | none (A, B, E planned for Day 1; C–D only if the LSTM gate passes) | — |
+| SQLite version (bundled with Python) | — | — |
+| LLM provider | not chosen (D29, by Day 9; mock acceptance otherwise) | — |
+| Unattended runs possible | unconfirmed | — |
+
+## Decision register (full detail: `docs/PLANNING.md` §0, §10)
+| ID | Decision | Status |
+|---|---|---|
+| D1–D16, D12-impl | Scope, data, positions, runtimes, LLM interface, agent evaluation, execution, regimes, criteria principle, deadline, Windows-only workflow, cost schedules, ledger, risk-free rate, regimes | Approved |
+| D17 | Both tests; δ = 0.20; H3 aggregation; regime wording; power sufficiency rule | Conditional; H3 qualified-support logic open |
+| D18, D19, D20, D22, D25, D26, D27 | Dependencies; packaging; 0% cash interest; δ; time-varying rf (Should-have); GenAI core; milestone gates | Approved |
+| D21 | Dividend receivable model; splits; 30-day modelling assumption | Conditional; buy-and-hold test design open |
+| D23 | Schedule B substitution reporting | Approved with conditions |
+| D24 | Stationary bootstrap; power simulation | Conditional |
+| D28 | Pooled walk-forward LSTM | Design conditional; **revised gate awaiting approval** |
+| D29 | LLM provider and budget | **Unresolved** — by Day 9 |
+| D30 | Scope tiers and schedule (revised v0.5.2); overrun absorbed; up to +5 h | **Approved 2026-11-10** |
+| D31 | Pre-implementation research | **Completed** — findings in PLANNING §8.1; coverage not yet measured |
+| D38 | No-news handling (missing news ≠ neutral) | **Open** — decide before Day 9; options in PLANNING §6.6.1 |
+| D32 | Hybrid storage (SQLite metadata + Parquet) | Approved (architecture) |
+| D33 | Append-only triggers (schema change) | Proposed — awaiting approval |
+| D34 | `dataset_file` provenance table (schema change) | **Deferred** — JSON manifests first; no schema change |
+| D35 | Calendar source (a) / (b) | Awaiting decision — no `exchange_calendars` install without approval; by Day 4 |
+| D36 | 4 initial GenAI tools | Planned scope — awaiting explicit confirmation |
+| D37 | 5 core dashboard pages | Planned scope — awaiting explicit confirmation |
+
+## Frozen methodology (changes require approval + dated amendment)
+- Regime thresholds: _not frozen (Day 6)_
+- Cost Schedule A (Zerodha reference): _not frozen (Day 6)_ · Schedule B: _Should-have_
+- Risk-free value: _not computed (Day 6)_
+- `docs/preregistration.md`: _not committed (Day 9)_
+- Database schema v1: _specified, not implemented; D33/D34 pending_
+- Power simulation: _only if the LSTM gate passes_
+
+## Slips and fallbacks used
+_None yet. Every use of the slip protocol (PLANNING §9.6) is recorded here with date, reason and effect._
+_Known planning risk: without D31, D35 (b), D36 and D37 the schedule is ≈ 3 h over budget (PLANNING §9.3.1)._
+
+## Known issues / risks (PLANNING §9.8)
+1. **R1** Free historical news coverage unverified — main risk to H1/H2.
+2. **R2** Ledger logic may overrun Day 7. **R2b** Module 1 may overrun Days 2–5. **R2c** The overnight H1/H2 pipeline may fail.
+3. **R3** About 1 h of slack in total: any lost day cuts Should-haves, then dashboard scope.
+4. **R4** LLM provider not chosen (D29).
+5. **R5** torch install on Windows unverified.
+6. **R6** Unattended PC runs unconfirmed.
+7. **R7** Milestone reviews consume session time.
+8. **R8** Dashboard compressed into Day 13.
+9. H3 expected "not evaluated (time)" — a stated research gap.
+10. Survivorship bias (D2) — documented limitation; investigation deferred.
+11. Open methodology items: universe-reduction fallback (before Day 3), buy-and-hold test design (before Day 7), H3 qualified-support logic and **D38 no-news handling** (before Day 9). The NSE charge rule is resolved (official NSE rate on the freeze date).
+13. **News feasibility unknown:** GDELT India/constituent coverage, availability of headline text for FinBERT, and the timestamp field are unmeasured until the Day 5 feasibility test. If titles aren't available, H1/H2 need another text source or become "inconclusive (sample)".
+12. College presentation dates and written-report requirement unknown; report-writing time not scheduled.
+
+## Experiments run
+| Run ID | Experiment | Cost schedule / scale | Regime variant | Config hash | Data hash | Result location |
+|---|---|---|---|---|---|---|
+| — | — | — | — | — | — | None yet |
+
+## Next recommended task
+Student decides D31 (today), D33, D34, D35, D36, D37, D30 and the revised D28 gate, and confirms unattended PC runs. Then, with an explicit go-ahead: **Day 1 (Wed 11 Nov) — Phase 0** in Claude Code on the student's Windows machine.
+
+## Change log
+- 2026-11-10 — Planning v0.1 drafted.
+- 2026-11-10 — Architecture Review: D1–D12 approved; v0.2 with CLAUDE.md and PROJECT_STATUS.md.
+- 2026-11-10 — Final Methodology Review: D12-impl, D13–D16 approved, D17 in principle; v0.3.
+- 2026-11-10 — Deadline (25 Nov) and GenAI-core requirement; v0.4 with 15-day plan.
+- 2026-11-10 — Availability corrected to 2–3 h/day; v0.5 (tiers, LSTM gate, slip protocol, methodology corrections; D18–D20, D22, D25–D27 approved; D30, D31 new).
+- 2026-11-10 — v0.5.1: D32 approved (SQLite metadata store + Parquet). `docs/database_design.md` and `docs/report_evidence/er_diagram.png` created; DDL parsed without errors in the planning environment only — **not** a Windows test.
+- 2026-11-10 — v0.5.3: D31 research findings recorded (GDELT primary candidate with feasibility test; IIT Roorkee supplementary; IN-FINews pending verification; official NSE cost sources; RBI auction-wise yield); JSON manifest format specified; NSE charge rule resolved; D38 opened (missing news ≠ neutral). No install, schema change or implementation.
+- 2026-11-10 — Decisions recorded: D30 approved (overrun absorbed, up to +5 h); D34 deferred (JSON manifests first); D33 and D35 still awaiting approval; D36/D37 planned scope, awaiting explicit confirmation. Phase 0 approved by the student but **not yet started**: it must run in Claude Code on the student's Windows machine.
+- 2026-11-10 — v0.5.2: Module 1 re-estimated (≈ 3.4–4.2 sessions) and schedule rebuilt (minimum viable path, ≈ 1 h slack); milestones A Day 6, B Day 9, E Day 12, C+F Day 13; LSTM gate corrected to three free sessions by end of Day 6 (M7 treated as unavailable); live-provider tests only if configured; normalization claims corrected; append-only claim corrected; D33–D37 recorded as proposals; missing PLANNING sections restored. No approved architecture, schema or frozen methodology changed.
+
+## Report evidence log
+| Date | Evidence | Location | Presentation | Status |
+|---|---|---|---|---|
+| 2026-11-10 | Database design: ER diagram, table definitions, normalization (1NF–BCNF, nullable-unique note), partial/full dependency examples, redundancy management, planned DB tests | `docs/database_design.md`, `docs/report_evidence/er_diagram.png` | 3 (Design) | Design only — implementation pending |
+| 2026-11-10 | Deviation record: M7 LSTM / H3 likely not evaluated (time); dashboard reduced; GenAI tool set reduced (if D36/D37 approved) | `docs/PLANNING.md` §9.7 | 5 (Evaluation) | Planned deviation — to be confirmed |

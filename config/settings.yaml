@@ -1,0 +1,37 @@
+# ATRP global settings (PLANNING §2). Loaded and validated by atrp.common.config.load_settings().
+# Unknown, missing or duplicate keys are errors. Paths are relative to the project root.
+# Frozen methodology (costs, regimes, risk-free, strategies) lives in its own files, not here.
+
+project_name: "AI-Augmented Algorithmic Trading Research Platform"
+
+study_period:
+  start: 2015-01-01          # D1
+  end: null                  # D1: latest available data (resolved at download time, recorded in provenance)
+  warmup_start: 2014-01-01   # §6.5 / §8: 200-DMA and R126 warm-up so regime labels start on 2015-01-01
+
+universe:
+  index_name: "NIFTY 50"     # D1, D2: current constituents (snapshot loaded in Module 1)
+  benchmark: "^NSEI"
+  expected_constituents: 50
+
+market:
+  timezone: "Asia/Kolkata"
+  session_close: "15:30"     # §6.4 news cut-off (IST). Must be quoted: unquoted 15:30 is parsed by YAML 1.1 as 930
+  sessions_per_year: 252     # §6.3: 252 sessions/year everywhere
+
+portfolio:
+  initial_capital_inr: 1000000.0   # D14: ₹10,00,000
+  allow_fractional: false          # D14: integer shares only
+  allow_leverage: false            # D14
+  cash_interest_rate: 0.0          # D20: idle cash earns 0%
+
+paths:
+  data_dir: "data"
+  raw_dir: "data/raw"
+  processed_dir: "data/processed"
+  manifests_dir: "data/manifests"
+  metadata_db: "data/atrp.sqlite"  # D32
+  results_dir: "results"
+
+seeds:
+  global: 20261111

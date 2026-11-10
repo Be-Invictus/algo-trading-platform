@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "atrp"
+version = "0.1.0"
+description = "AI-Augmented Algorithmic Trading Research Platform — B.Tech research project (research and education only; no real-money execution)"
+readme = "CLAUDE.md"
+requires-python = ">=3.11,<3.12"
+# Dependencies are managed in requirements.txt (approved list) and requirements-lock.txt (exact versions).
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
