@@ -1,0 +1,133 @@
+# M1f symbol history (student-approved storage, 2026-11-11). Loaded by atrp.data.symbol_history.load_symbol_history.
+# Hand-curated evidence record. Do not change a listing without NSE primary evidence and the student's approval.
+#
+# Rules (enforced by the loader and tests):
+# - Listing ranges are explicit, inclusive CALENDAR dates [from, to]; the next 'from' is the day after the previous
+#   'to' (no overlaps, no silent gaps); only the last listing is open-ended (to: null).
+# - A 'verified' listing names BOTH the NSE symbol and the ISIN, and cites NSE primary evidence only
+#   (NSE/... or NCL/... circulars, or 'NSE bhavcopy ...' official files). A stretch that cannot be established
+#   is an explicit 'unresolved' listing with no symbol/ISIN, and is never matched.
+# - Matching an official row on date d requires the row's symbol AND ISIN to equal the listing valid on d.
+# - Secondary evidence is listed under 'secondary_evidence' and never establishes a listing or a match.
+# - The first 'from' is 2014-01-01 (study warm-up start, settings.study_period.warmup_start); a listing that began
+#   earlier is only asserted from that date (or from the instrument's first official row).
+#
+# Circular PDFs: data/raw/nse_circulars/ (SHA-256 below). Official daily files: data/raw/bhavcopy/<YYYYMMDD>/.
+# Circular texts were extracted locally from the PDFs; CML57423 uses an obfuscated font (letters decoded, digits not).
+
+instruments:
+- ticker: SHRIRAMFIN.NS
+  listings:
+  - from: '2014-01-01'
+    to: '2022-12-19'
+    status: verified
+    nse_symbol: SRTRANSFIN
+    isin: INE721A01013
+    evidence:
+    - 'NSE/CML/54812 (2022-12-14, Ref 1504/2022, sha256 c3de7db5...): name and symbol of Shriram Transport Finance Company Limited changed w.e.f. December 20, 2022; existing symbol SRTRANSFIN, new symbol SHRIRAMFIN, new name Shriram Finance Limited'
+    - 'NSE bhavcopy 2014-01-02 .. 2022-10-25 (96 cached files) and 2022-11-28, 2022-11-29, 2022-12-19: EQ row SRTRANSFIN / INE721A01013'
+    - 'NSE bhavcopy 2022-12-20: no SRTRANSFIN row; INE721A01013 carried by SHRIRAMFIN'
+    note: Shriram Transport Finance Company Limited. Listing predates 2014; asserted from the study warm-up start.
+  - from: '2022-12-20'
+    to: '2025-01-09'
+    status: verified
+    nse_symbol: SHRIRAMFIN
+    isin: INE721A01013
+    evidence:
+    - 'NSE/CML/54812 (2022-12-14): new symbol SHRIRAMFIN w.e.f. December 20, 2022'
+    - 'NSE/CML/65934 (2025-01-01, Ref 0006/2025, sha256 ca3af8a3...): ISIN of SHRIRAMFIN changed to INE721A01047 (sub-division Rs 10 -> Rs 2), effective for all trades on and from the ex-date January 10, 2025'
+    - 'NSE bhavcopy 2022-12-20, 2023-01-02, 2023-04-03, 2023-07-12 .. 2025-01-06 (cached), 2025-01-09: EQ row SHRIRAMFIN / INE721A01013'
+  - from: '2025-01-10'
+    to: null
+    status: verified
+    nse_symbol: SHRIRAMFIN
+    isin: INE721A01047
+    evidence:
+    - 'NSE/CML/65934 (2025-01-01): new ISIN INE721A01047 effective from the ex-date January 10, 2025'
+    - 'NSE bhavcopy 2025-01-10 .. 2026-11-09: EQ row SHRIRAMFIN / INE721A01047'
+  events:
+  - date: '2022-11-29'
+    type: amalgamation_acquirer
+    detail: >-
+      Shriram City Union Finance (SHRIRAMCIT, INE722A01011) amalgamated into Shriram Transport Finance (the
+      surviving entity, renamed Shriram Finance). Official files: last SHRIRAMCIT EQ row 2022-11-28; none on
+      2022-11-29. SRTRANSFIN closes 1264.75 (2022-11-28) and 1270.30 (2022-11-29): no level step. Acquirer side:
+      no adjustment under D43 decision 3. The NSE suspension circular and the swap ratio were not found as NSE
+      primary documents (secondary only, below).
+  - date: '2025-01-10'
+    type: split
+    detail: Sub-division Rs 10 -> Rs 2 (k = 5), already recorded in M1d (served by Yahoo, automatic checks pass).
+  secondary_evidence:
+  - 'Zerodha bulletin 2022-12-19: SRTRANSFIN renamed SHRIRAMFIN w.e.f. 2022-12-20 (consistent with NSE/CML/54812)'
+  - 'Press/broker reports: SHRIRAMCIT trading suspended w.e.f. 2022-11-29 on account of the scheme of amalgamation; 155 STFC shares per 100 SCUF shares; NCLT order 2022-05-11'
+  - 'MSEI circular MSE/LIST/16557/2025 (2025-01-02): ISIN INE721A01013 -> INE721A01047'
+
+- ticker: ETERNAL.NS
+  listings:
+  - from: '2014-01-01'
+    to: '2021-07-22'
+    status: unresolved
+    note: Not listed. First official EQ row is 2021-07-23 (NSE bhavcopy 2021-07-22 has no ZOMATO / INE758T01015 row). The Yahoo series also starts 2021-07-23 (late listing, D41).
+  - from: '2021-07-23'
+    to: '2025-04-08'
+    status: verified
+    nse_symbol: ZOMATO
+    isin: INE758T01015
+    evidence:
+    - 'NSE bhavcopy 2021-07-22: no row; 2021-07-23: first EQ row ZOMATO / INE758T01015 (close 126.00)'
+    - 'NSE/CML/67420 (2025-04-03, Ref 0518/2025, sha256 f0ee1ddf...): name and symbol of Zomato Limited changed w.e.f. April 09, 2025; existing symbol ZOMATO, new symbol ETERNAL, new name ETERNAL LIMITED'
+    - 'NSE bhavcopy 2021-09-23 .. 2025-01-06 (32 cached files) and 2025-04-08: EQ row ZOMATO / INE758T01015'
+  - from: '2025-04-09'
+    to: null
+    status: verified
+    nse_symbol: ETERNAL
+    isin: INE758T01015
+    evidence:
+    - 'NSE/CML/67420 (2025-04-03): new symbol ETERNAL w.e.f. April 09, 2025'
+    - 'NCL/CMPT/67495 (NSE Clearing, 2025-04-08, Ref 031/2025, sha256 eb2a7843...): SLB symbol ZOMATO -> ETERNAL w.e.f. April 09, 2025, citing NSE/CML/67420'
+    - 'NSE bhavcopy 2025-04-09 .. 2026-11-09: EQ row ETERNAL / INE758T01015 (ISIN unchanged)'
+  events:
+  - date: '2025-04-09'
+    type: rename
+    detail: Symbol and name change only; ISIN unchanged; no corporate action affecting price (D43 decision 3).
+  secondary_evidence:
+  - 'Company filing (nsearchives corporate/ZOMATO_20032025...): ROC approved the name change Zomato Limited -> Eternal Limited w.e.f. 2025-03-20 (legal name; the NSE symbol changed on 2025-04-09)'
+
+- ticker: HDFCBANK.NS
+  listings:
+  - from: '2014-01-01'
+    to: '2019-09-19'
+    status: verified
+    nse_symbol: HDFCBANK
+    isin: INE040A01026
+    evidence:
+    - 'NSE bhavcopy 2014-01-02 .. 2019-07-19 (cached), 2019-09-18 and 2019-09-19: EQ row HDFCBANK / INE040A01026'
+    - 'NSE/CML/42099 (2019-09-11, Ref 0782/2019, sha256 e524eb57...): ISIN of HDFCBANK changed to INE040A01034 (sub-division Rs 2 -> Re 1); header "w.e.f. September 20, 2019"; body "effective for all trades done on and from the Ex-Date i.e. September 19, 2019"'
+    note: >-
+      The circular states two dates. The official file for the ex-date 2019-09-19 already shows the post-split
+      price (close 1101.05 vs 2187.75 on 2019-09-18) but still the OLD ISIN; the new ISIN first appears on
+      2019-09-20. The listing boundary follows the official files (and the circular header). The split ex-date
+      2019-09-19 (price) is unchanged and already recorded in M1d.
+  - from: '2019-09-20'
+    to: null
+    status: verified
+    nse_symbol: HDFCBANK
+    isin: INE040A01034
+    evidence:
+    - 'NSE/CML/42099 (2019-09-11): new ISIN INE040A01034, header w.e.f. September 20, 2019'
+    - 'NSE bhavcopy 2019-09-20 .. 2026-11-09: EQ row HDFCBANK / INE040A01034, including 2023-07-12, 2023-07-13 and 2023-07-17 around the HDFC Ltd amalgamation'
+    - 'NSE/CML/57584 (2023-07-14, Ref 0888/2023, sha256 e4d29453...): listing of further issue of HDFC Bank Limited, symbol HDFCBANK, series EQ, ISIN INE040A01034, 3,110,396,492 shares allotted 2023-07-14 under the Composite Scheme of Amalgamation, admitted w.e.f. July 17, 2023'
+  events:
+  - date: '2023-07-13'
+    type: amalgamation_acquirer
+    detail: >-
+      HDFC Ltd (HDFC, INE001A01036) amalgamated into HDFC Bank. NSE/CML/57423 (sha256 d3726de5...): suspension of
+      trading in equity shares of Housing Development Finance Corporation Limited, symbol HDFC, series EQ, reason
+      Scheme of Amalgamation (the day digits are not machine-readable in the PDF). Official files: last HDFC EQ
+      row 2023-07-12; none on 2023-07-13. HDFCBANK symbol and ISIN unchanged; acquirer side, no adjustment
+      (D43 decision 3). HDFC Ltd is not a research stock; no HDFC history is attributed to HDFCBANK.
+  - date: '2019-09-19'
+    type: split
+    detail: Sub-division Rs 2 -> Re 1 (k = 2), recorded in M1d.
+  secondary_evidence:
+  - 'HDFC Bank / HDFC Ltd filings and press: merger effective 2023-07-01, record date 2023-07-13, 42 HDFC Bank shares per 25 HDFC shares; HDFC shares not available for trading w.e.f. 2023-07-13'

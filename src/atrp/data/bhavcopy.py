@@ -123,9 +123,17 @@ def fetch_bhavcopy(d: date, raw_dir: Path, project_root: Path, now: Callable[[],
     return {"date": str(d), "error": " | ".join(errors)}
 
 
-def match_row(rows: dict[str, BhavRow], isin: str | None, symbol: str) -> tuple[BhavRow | None, str]:
+def match_row(rows: dict[str, BhavRow], isin: str | None, symbol: str, *,
+              require_symbol_and_isin: bool = False) -> tuple[BhavRow | None, str]:
     """Find an instrument's EQ row: by ISIN first; else by NSE symbol (needed because a face-value
-    split changes the ISIN, so pre-split files carry the old ISIN). Returns (row, method)."""
+    split changes the ISIN, so pre-split files carry the old ISIN). Returns (row, method).
+
+    With ``require_symbol_and_isin=True`` (M1f, date-aware matching via ``atrp.data.symbol_history``),
+    the row must carry exactly this ISIN AND this symbol — the pair valid on the file's date — and no
+    fallback is tried: returns (row, 'symbol+isin') or (None, 'none'). The default is unchanged."""
+    if require_symbol_and_isin:
+        row = rows.get(isin) if isin else None
+        return (row, "symbol+isin") if row is not None and row.symbol == symbol else (None, "none")
     if isin and isin in rows:
         return rows[isin], "isin"
     hits = [r for r in rows.values() if r.symbol == symbol]

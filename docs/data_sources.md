@@ -401,3 +401,45 @@ Otherwise the period is excluded (Option C). The test confirms that every verifi
 - JSWSTEEL 2022-09-12 −0.058%: a D43 precision-monitor observation (§5.6), reported only, with no new anomaly code.
 - Symbol history (ETERNAL, SHRIRAMFIN, HDFCBANK): not examined.
 - Engine treatment (M3) of missing sessions, non-session rows and Muhurat sessions.
+
+## 7. Symbol history: ETERNAL, SHRIRAMFIN, HDFCBANK (M1f, 2026-11-11)
+
+**Scope and labels.** The student labelled this investigation **M1f** (2026-11-11). PLANNING §9.3 also uses "M1f" for the Day 5 news module, whose work is unchanged and not started.
+
+**Method** (`config/symbol_history.yaml`, `src/atrp/data/symbol_history.py`, `scripts/check_symbol_history.py`):
+- **Listings.** Each instrument has explicit, inclusive calendar-date listing ranges. They are contiguous, with no overlaps and no silent gaps; anything unknown is an explicit `unresolved` listing.
+- **Verified listings** name both the NSE symbol and the ISIN, and cite NSE primary evidence only: circulars (`NSE/…`, `NCL/…`) or official bhavcopy files.
+- **Secondary evidence** is kept in a separate list and never establishes a listing or a match.
+- **Matching** an official row on date d requires the symbol **and** ISIN valid on d. The optional strict mode is `bhavcopy.match_row(..., require_symbol_and_isin=True)`; the default behaviour is unchanged.
+- **Measure.** g = official close / M1d reconstructed close, using the reconstruction with approved overrides (SHA-256 verified).
+- **Files.** 129 cached official files, plus 20 new ones (cap 20; manifests `m1f_bhavcopy_fetch_20261111T095707IST.json` and `…T095930IST.json`), so 149 in total. Existing files were reused and never overwritten.
+- **Circulars.** PDFs are kept in `data/raw/nse_circulars/` (git-ignored). Their text was extracted locally. CML57423 uses an obfuscated font: its letters were decoded but its digits weren't readable.
+- **Evidence time box.** 45 min allowed; clock 09:49:59–09:55:32 IST (plus the rights-issue search afterwards).
+- **Final run.** Check manifest `m1f_symbol_history_check_20261111T095933IST.json`.
+
+| Ticker | Listings (inclusive calendar dates) | Primary evidence | Official files matched | g = official / reconstructed |
+|---|---|---|---:|---|
+| **ETERNAL** | unresolved (not listed) 2014-01-01..2021-07-22 · ZOMATO / INE758T01015 2021-07-23..2025-04-08 · ETERNAL / INE758T01015 from 2025-04-09 | NSE/CML/67420 (2025-04-03; w.e.f. 2025-04-09), NCL/CMPT/67495; bhavcopy: no row 2021-07-22, first row 2021-07-23 | 64 (2021-07-23..2026-11-09) | 1.0000000 (±5e-8) on every file; **ISIN unchanged across the rename** |
+| **HDFCBANK** | HDFCBANK / INE040A01026 2014-01-01..2019-09-19 · HDFCBANK / INE040A01034 from 2019-09-20 | NSE/CML/42099 (ISIN change, sub-division); NSE/CML/57584 (amalgamation shares listed 2023-07-17, same ISIN); NSE/CML/57423 (HDFC Ltd EQ suspended, Scheme of Amalgamation) | 149 (2014-01-02..2026-11-09) | 1.0000000 on every file, including 2023-07-12/13/17 around the amalgamation |
+| **SHRIRAMFIN** | SRTRANSFIN / INE721A01013 2014-01-01..2022-12-19 · SHRIRAMFIN / INE721A01013 2022-12-20..2025-01-09 · SHRIRAMFIN / INE721A01047 from 2025-01-10 | NSE/CML/54812 (rename w.e.f. 2022-12-20); NSE/CML/65934 (ISIN change from the split ex-date 2025-01-10); bhavcopy on both sides of each boundary | 149 (2014-01-02..2026-11-09) | **1.026322 on 80 dates 2014-01-02..2020-07-08; 1.000000 on 69 dates 2020-07-09..2026-11-09** |
+
+**Findings:**
+- **HDFCBANK 2019 ISIN date.** NSE/CML/42099 states two dates: the header says "w.e.f. September 20, 2019", and the body says the change applies to "trades … on and from the Ex-Date i.e. September 19, 2019". The official file for 2019-09-19 already shows the post-split price (1101.05; it was 2187.75 on 2019-09-18) but still the **old** ISIN. The new ISIN first appears on 2019-09-20. The listing boundary follows the official files. The split ex-date used for prices (2019-09-19, M1d) is unchanged.
+- **Amalgamations (acquirer side).**
+  - *Shriram City Union Finance → Shriram Transport Finance.* The last SHRIRAMCIT official row is 2022-11-28. SRTRANSFIN closed at 1264.75 on 2022-11-28 and 1270.30 on 2022-11-29: no step.
+  - *HDFC Ltd → HDFC Bank.* The last HDFC row is 2023-07-12, and HDFCBANK is unchanged.
+
+  Under D43 decision 3, acquirer-side mergers need no action. No HDFC Ltd or SCUF history is attributed to any research stock.
+- **SHRIRAMFIN outcome C2: a level change.** It is an unrecorded Yahoo adjustment for the **rights issue 3:26 at ₹570, ex-date 2020-07-09** (NSE/FAOP/44945, 2020-07-07; NCL/CMPT/44947). It meets every part of the approved D43 verification rule:
+  1. The boundary lies between the consecutive sessions 2020-07-08 (g 1.02632197) and 2020-07-09 (g 1.00000001).
+  2. NSE primary evidence states exactly that ex-date.
+  3. g is constant on 80 dates before (spread 1.0e-7) and 69 after (spread 1.1e-7).
+  4. The theoretical factor from the official cum-rights close of 757.90 is (26 × 757.90 + 3 × 570) / (29 × 757.90) = 0.974353, so 1/factor = 1.026322, which equals the measured step.
+- **Why D43 missed it.** D43 matched official rows by the *current* ISIN (INE721A01047, which exists only from 2025) and then by the current symbol (SHRIRAMFIN, which exists only from 2022-12-20). So it had no official sample before 2023-07-19, and the period from 2014 was "verified" on post-2023 samples only. This is the coverage gap noted on 2026-11-11. The student deferred any change to the D43 rule.
+- **Consequence while uncorrected.** The current D43 execution prices for SHRIRAMFIN before 2020-07-09 are 2.63% below the official prices. There is also no exclusion window for the 2020-07-09 rights ex-date, which D43 requires for rights issues. **Nothing has been changed**; the proposed D43 changes await the student's separate approval (PROJECT_STATUS).
+
+**Open gaps:**
+- **Shriram merger documents.** No NSE primary document was found for the SCUF suspension or the 155:100 swap ratio (secondary only). The official files show the last SHRIRAMCIT row.
+- **CML57423 date.** The suspension date's digits can't be read in the PDF. The last HDFC row (2023-07-12) comes from the official files.
+- **ETERNAL listing circular.** The listing date (2021-07-23) comes from the official files, not from a listing circular.
+- **Other stocks.** Only these three instruments are in `symbol_history.yaml`. Every other research stock's D43 samples start within a year of its period start (checked 2026-11-11).
