@@ -143,6 +143,7 @@ _Only results actually executed on Windows 11 in PowerShell are recorded here._
 | D40 | Nifty 50 constituent source: NSE Indices official `ind_nifty50list.csv` (nsearchives copy as fallback URL); scripted fetch into `data/raw/` with URL, IST time, SHA-256; `as_of_date` = retrieval date (file has no effective date) | **Approved 2026-11-10** — implemented in M1b |
 | D41 | Universe-reduction fallback: keep all 50; exclude only for no usable data or < 252 valid sessions after the 200-session warm-up (excluded corporate-action periods don't count); later listings enter from their first valid session; runtime reduction only on a measured runtime estimate, steps 50/40/30/20 (never < 20), first N non-excluded stocks of the frozen order `config/universe_order.yaml` (sorted ISINs, SHA-256 with seed 20261111), skipped stocks recorded with rank and predefined reason; same universe for all strategies and hypotheses; each reduction is a recorded deviation; eligible-stock counts reported per hypothesis and test | **Approved 2026-11-10** — config, order and tests done; check (2) applied in Module 1 validation |
 | D43 | Yahoo hidden adjustments: Option B (bhavcopy boundary search ≤ 120 files, NSE primary evidence, 4-part verification rule, 75-min time box) with automatic Option C fallback; exclusion windows (E−2 forced target 0 → exit at open E−1; own target at E−1; stock return on E NaN; equity from actual fills); D30 extended to rights issues; signal/execution separation with scale-invariance + no-look-ahead tests; TRENT 2026-01-01 invalid; benchmark labelled "buy-and-hold with mandatory corporate-action exclusion windows"; window-table SHA-256 in run manifests | **Approved 2026-11-11** — implemented; 2 ratio corrections + 1 new event await individual approval |
+| D44 | M3 engine decisions: **M3-1** portfolio returns only from the equity ledger (never position × `stock_return`); **M3-2** T9–T12 defined (re-entry on own target at E−1 with finite ledger return on E; no re-entry if target 0; forced exit doesn't alter targets/signals; identical windows, no position across close E−1 → open E); **M3-3** option B: execution open/close rounded to the nearest paisa at point of use, stored files unchanged, error if `abs(stored_price − rounded_price) ≥ ₹0.005` (absolute residual), 6 TATACONSUM prices checked against official files in M3; **M3-4** no-bar sessions: deferred fill to the first subsequent valid open, **at most one outstanding deferred order per instrument, executed once, no duplication or silent replacement**; stale mark at the last valid close (0% return); previous target held; indicators skip missing rows; counts reported; **M3-5** engine reads D35 sessions only (non-session rows excluded from view, never deleted); **M3-6** option A: special sessions incl. Muhurat are normal, fill counts reported; **M3-7** buy-and-hold vs `Adj Close`: independent reconstruction **starting from one share, share quantity adjusted for splits/bonuses on ex-dates**, exact price + dividend components, `Adj Close` diagnostic only, separate windowed-stock test | **Approved 2026-11-11** — recorded only; implemented in M3 (Day 7) |
 | D42 | M1d: processed Parquet + manifests + `config/corporate_actions_review.yaml` (no schema change); bhavcopy sample with 0.5% close tolerance, close and volume reported separately; **TMPV excluded (option C)** via `config/universe_exclusions.yaml` → research universe 49; investigation downloads TATAMOTORS.NS (not served) and TMCV.NS; corporate-action changes only with NSE primary source + approval; dividend split-basis assumption, internal check vs Adj Close, external check sample-only | **Approved 2026-11-10** — implemented in M1d |
 
 ## Frozen methodology (changes require approval + dated amendment)
@@ -170,7 +171,7 @@ _Known planning risk: without D31, D35 (b), D36 and D37 the schedule is ≈ 3 h 
 8. **R8** Dashboard compressed into Day 13.
 9. H3 expected "not evaluated (time)" — a stated research gap.
 10. Survivorship bias (D2) — documented limitation; investigation deferred.
-11. Open methodology items: ~~universe-reduction fallback~~ (resolved by D41, 2026-11-10), buy-and-hold test design (before Day 7), H3 qualified-support logic and **D38 no-news handling** (before Day 9). The NSE charge rule is resolved (official NSE rate on the freeze date).
+11. Open methodology items: ~~universe-reduction fallback~~ (resolved by D41, 2026-11-10), ~~buy-and-hold test design~~ (decided as D44 M3-7, 2026-11-11), H3 qualified-support logic and **D38 no-news handling** (before Day 9). The NSE charge rule is resolved (official NSE rate on the freeze date).
 13. **News feasibility unknown:** GDELT India/constituent coverage, availability of headline text for FinBERT, and the timestamp field are unmeasured until the Day 5 feasibility test. If titles aren't available, H1/H2 need another text source or become "inconclusive (sample)".
 12. College presentation dates and written-report requirement unknown; report-writing time not scheduled.
 14. ~~**Execution policy (Phase 0)**~~ — **Resolved by D39 (2026-11-10):** the policy stays unchanged; all commands call `.\.venv\Scripts\python.exe` directly, so `Activate.ps1` is not needed.
@@ -191,10 +192,7 @@ _Known planning risk: without D31, D35 (b), D36 and D37 the schedule is ≈ 3 h 
 
 **D43 state now:** `config/price_level_reconciliation.yaml` 67 periods (59 verified, 8 excluded_unverified); build `d43_execution_20261111T105517IST.json` (previous build `…T012018IST` kept); **8 windows** incl. SHRIRAMFIN 2020-07-07 / 07-08 / 07-09; `config/d41_eligibility.yaml`: research 49, eligible 48 (SHRIRAMFIN 3,170 valid sessions).
 
-**Not approved yet (M3 decisions, recorded only):**
-- T9–T12 engine-test specifications: T9 re-entry at open E on the strategy's own target at close E−1, with a finite, ledger-based portfolio return on E that includes the open-to-close move and costs, and no strategy-return code reading `stock_return`; T10 no re-entry if the own target is 0; T11 forced exits don't change targets or signals; T12 identical windows for all strategies and the benchmark.
-- Rule: portfolio returns always come from the equity ledger, never `position[t-1] × stock_return[t]` (accepted in principle by the student 2026-11-11; to be tested in M3).
-- Whether fill prices are rounded to the paisa (D42 currently says float64, no rounding).
+**M3 decisions: approved 2026-11-11 as D44 (M3-1…M3-7), recorded only — not implemented** (PLANNING §0 D44; nothing in code, schema, data or execution outputs changed).
 
 **First steps next session:**
 1. Re-read CLAUDE.md, this file and PLANNING §9.3.
@@ -204,10 +202,7 @@ _Known planning risk: without D31, D35 (b), D36 and D37 the schedule is ≈ 3 h 
 **Re-validation:** the validation tables are append-only. A new validation (after any data or calendar change) needs a new validator version (code version or `config/validation.yaml`); the script refuses to write a second run for the same version.
 
 **Decisions still open:**
-- **Before M3 (Day 7):**
-  - how the engine treats an expected session with no bar for any stock, and rows on non-session dates (M1e records them; nothing excluded);
-  - whether 1-hour Muhurat sessions count as normal sessions;
-  - engine tests T9–T12 (D43).
+- **Before M3 (Day 7):** no engine decision left open — no-bar sessions, non-session rows, Muhurat sessions, T9–T12, paisa rounding and the buy-and-hold test were decided as D44 (2026-11-11). Prerequisites still open: Schedule A rates and cost rounding (Day 6 freeze); the M2 indicator interface (M2 needs separate approval).
 - **Before Milestone A (Day 6):**
   - D35 open calendar dates;
   - an inventory of rights issues and demergers that Yahoo did not adjust;
@@ -452,6 +447,8 @@ Student actions: decide whether to enable long paths (admin); record the actual 
   - **Step 4:** D43 integration tests updated (same strict matching, 8 windows, a new SHRIRAMFIN test); docs `data_sources.md` §5.7, PLANNING D43 row.
   - **Results:** 484 pass. SHA-256: only the two approved config files changed.
   - **Not done:** M3 decisions (T9–T12, paisa rounding) and M2.
+
+- 2026-11-11 — **D44 recorded.** The student approved the seven M3 decisions with two additions: at most one outstanding deferred order per instrument, executed once at the first subsequent valid open, with no duplication or silent replacement (M3-4); and the M3-7 price test starts from one share with the share quantity adjusted for splits and bonuses. PLANNING v0.5.10 (§0, §6.2.2/§6.2.3, §10.1, D21 note, §10.2) and this file. Documentation only: no code, schema, data or execution output changed; M2 and M3 not started.
 
 ## Report evidence log
 | Date | Evidence | Location | Presentation | Status |
