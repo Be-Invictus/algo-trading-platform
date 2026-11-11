@@ -1,6 +1,6 @@
 # PROJECT_STATUS.md
 
-_Last updated: 2026-11-10 — by: Claude Code (Windows session) — Current phase: **Module 1 in progress — M1a and M1b (instruments + constituent snapshot, `data/atrp.sqlite` created) complete and **approved by the student (2026-11-10)**; universe-reduction fallback rule approved as **D41** and implemented (config + frozen order). **M1c complete (2026-11-10): provider, Parquet cache, provenance, full download 51/51 ok, adjustment investigation. **Approved by the student (2026-11-10).** **D35 approved (option d) and implemented: XBOM + NSE cross-check, 57 calendar tests pass. **M1d complete (2026-11-11):** unadjusted reconstruction, corporate-action table, bhavcopy check (28/28 files), TMPV excluded (option C, D42); 334 tests pass. **M1d approved by the student (2026-11-11).** **D43 (Yahoo hidden adjustments: Option B with C fallback) implemented 2026-11-11:** The 3 individual approvals (BAJFINANCE and BAJAJFINSV k = 10, ADANIENT 2025-11-17 rights) were applied 2026-11-11: 58/66 periods verified, 7 windows, D41 48/49, 395 tests pass. ADANIENT: student decided 2026-11-11 to keep it out under Option C. It stays in the 49-stock research universe, D41-ineligible (`config/d41_eligibility.yaml`): **D41-eligible pool = 48**. Verification-rule consistency re-checked on all 66 stock-periods; 404 tests pass. **Awaiting the student's review; M1e not started.**_
+_Last updated: 2026-11-11 — by: Claude Code (Windows session) — Current phase: **Module 1 in progress — M1a and M1b (instruments + constituent snapshot, `data/atrp.sqlite` created) complete and **approved by the student (2026-11-10)**; universe-reduction fallback rule approved as **D41** and implemented (config + frozen order). **M1c complete (2026-11-10): provider, Parquet cache, provenance, full download 51/51 ok, adjustment investigation. **Approved by the student (2026-11-10).** **D35 approved (option d) and implemented: XBOM + NSE cross-check, 57 calendar tests pass. **M1d complete (2026-11-11):** unadjusted reconstruction, corporate-action table, bhavcopy check (28/28 files), TMPV excluded (option C, D42); 334 tests pass. **M1d approved by the student (2026-11-11).** **D43 (Yahoo hidden adjustments: Option B with C fallback) implemented 2026-11-11:** The 3 individual approvals (BAJFINANCE and BAJAJFINSV k = 10, ADANIENT 2025-11-17 rights) were applied 2026-11-11: 58/66 periods verified, 7 windows, D41 48/49, 395 tests pass. ADANIENT: student decided 2026-11-11 to keep it out under Option C. It stays in the 49-stock research universe, D41-ineligible (`config/d41_eligibility.yaml`): **D41-eligible pool = 48**. Verification-rule consistency re-checked on all 66 stock-periods; 404 tests pass. **M1e complete (2026-11-11):** 51 validation runs + 1,086 anomalies recorded in SQLite after a dry run and the student's approval; `docs/validation_report.md`; 456 tests pass. **Awaiting the student's review of M1e; M1f and M2 need separate approval.**_
 **Hard deadline: Wed 25 Nov 2026** · Availability: **2–3 focused h/day (one ~2.5 h session)** · Code freeze: end of 23 Nov session · Reserved: 24–25 Nov
 **Extra capacity approved (2026-11-10):** overrun of ≈ 3.5 h absorbed; **up to 5 additional hours**, used first for Module 1 and the freeze (Days 2–6) · **Banked slack so far:** 0.0 h (updated after every session; the LSTM gate is checked at Milestone A, end of Day 6)
 
@@ -12,7 +12,7 @@ _Last updated: 2026-11-10 — by: Claude Code (Windows session) — Current phas
 | 1 | Wed 11 Nov | **Phase 0:** setup, Stages A, B, E, skeleton, tests, first commit | 2.5 | Phase 0 go-ahead | **Complete** (run Tue 10 Nov) | student to record | Done a day early. Execution policy resolved by D39 (not changed); long paths still open (Known issue 15). Commit `71de27c` |
 | 2 | Thu 12 Nov | M1a SQLite schema + DB tests; M1b instruments | 2.5 | — | **M1a complete** (run Tue 10 Nov); M1b done in a later session the same day (see Day 3) | student to record | Session scoped by the student to the database only, so "M1b start: instruments" moves to Day 3. One approved schema correction (date checks `=` → `IS`) |
 | 3 | Fri 13 Nov | M1b constituent snapshot; M1c provider, adjustment investigation, cache, provenance; full download (unattended) | 2.5 | — | **Complete** (M1b + M1c run Tue 10 Nov evening) | student to record | M1b: snapshot 1 (50 + `^NSEI`), `data/atrp.sqlite` created. D41 recorded. M1c: full download 51/51 ok (2014-01-01 → 2026-11-09); adjustment investigation in `docs/data_sources.md`. 226 tests pass |
-| 4 | Sat 14 Nov | M1d reconstruction + corporate actions; M1e calendar + validation + anomalies | 2.25 | — | **M1d complete** (run Tue 10 – Wed 11 Nov); M1e not started | student to record | 43 events, 0 check issues; bhavcopy 1,207/1,326 within 0.5% (39/49 research stocks exact on all sampled dates); unrecorded Yahoo adjustments in 11 instruments (decision pending); TMPV excluded |
+| 4 | Sat 14 Nov | M1d reconstruction + corporate actions; M1e calendar + validation + anomalies | 2.25 | — | **Complete** — M1d (Tue 10 – Wed 11 Nov), M1e (Wed 11 Nov) | student to record | M1e: 51 runs, 1,086 anomalies (holiday / missing session / missing value distinguished), report `docs/validation_report.md`. M1d: 43 events, 0 check issues; bhavcopy 1,207/1,326 within 0.5% (39/49 research stocks exact on all sampled dates); unrecorded Yahoo adjustments in 11 instruments (decision pending); TMPV excluded |
 | 5 | Sun 15 Nov | M1f news; FinBERT scorer; scoring (unattended) | 2.5 | — | Not started | | |
 | 6 | Mon 16 Nov | Methodology freeze; M2 strategies | 2.25 | **A** + LSTM gate check | Not started | | |
 | 7 | Tue 17 Nov | M3 ledger, sizing, costs, fills, corporate actions | 2.5 | — | Not started | | |
@@ -32,7 +32,7 @@ Status values: Not started · In progress · Blocked · Awaiting approval · Com
 
 | Module | Tier | Status | Tests (Windows) | Notes |
 |---|---|---|---|---|
-| M1 Data Layer | Must-have | In progress — M1a, M1b, M1c, D35, M1d done | 334 tests pass (2026-11-11) | incl. SQLite metadata store (D32; design in `docs/database_design.md`); D33 triggers **implemented** (schema v1, DB-15/16 pass); D34 deferred; calendar per D35 (implemented); corporate actions per D42 (TMPV excluded); one historical news source; demerger periods excluded by default |
+| M1 Data Layer | Must-have | In progress — M1a, M1b, M1c, D35, M1d, D43, M1e done; M1f (news) next | 456 tests pass (2026-11-11) | incl. SQLite metadata store (D32; design in `docs/database_design.md`); D33 triggers **implemented** (schema v1, DB-15/16 pass); D34 deferred; calendar per D35 (implemented); corporate actions per D42 (TMPV excluded); one historical news source; demerger periods excluded by default |
 | M2 Strategy Engine | Must-have | Not started | — | |
 | M3 Backtesting Engine | Must-have | Not started | — | Schedule A (Zerodha reference); Schedule B = Should-have |
 | M4 Risk & Regime | Must-have | Not started | — | primary regimes; robustness = Should-have |
@@ -77,6 +77,8 @@ _Only results actually executed on Windows 11 in PowerShell are recorded here._
 | 2026-11-10 | D35 smoke: `pip install exchange_calendars==4.13.2` + XBOM probe on pandas 3.1.1 | pass | — | — | 3,161 XBOM sessions 2014-01-01..2026-11-09; weekends/holidays closed; XBOM has no special sessions (Muhurat/Budget/DR Saturdays all closed) — limitation handled by reconciliation; one library-internal `Pandas4Warning` |
 | 2026-11-10 | `scripts\reconcile_calendar.py` | pass (exit 0) | — | — | 14 disagreements, all reconciled; 8 NSE-check findings; calendar 3,173 sessions (3,161 + 12 evidenced special); 6 open items; calendar registered as `data_source` id 3 |
 | 2026-11-10 | `.\.venv\Scripts\python.exe -m pytest -q` (D35) | 283 | 0 | 0 | +57 `tests/unit/test_calendar.py` (weekends, NSE holidays from circulars, Muhurat + special sessions, closures, open items unchanged, reconciliation rules: evidence required, only NSE primary changes the calendar, XBOM-status consistency, consensus cross-check). First run: all passed. Output: "283 passed in 4.89s" |
+| 2026-11-11 | `.\.venv\Scripts\python.exe -m pytest -q` (M1e, after `--write`) | 456 | 0 | 0 | +44 `tests/unit/test_validation.py` (holiday vs missing session vs missing value, placeholder/weekend/open-item reasons, late listings, special sessions, field checks, duplicates, timezone, ticker, frequency, jumps incl. NaN gaps and explanations, config loader, atomic recording, append-only) + 8 `tests/integration/test_m1e_real_data.py` (every documented M1c/D35 observation; data unchanged; recorded anomalies = recomputation). Before the write: 455 passed, 1 skipped (the recorded-run test). Fix cycles: 2, both in my test code (tuple `**kwargs` helper; download fixture missing `returned_*`; one wrong test expectation). Output: "456 passed in 49.01s" |
+| 2026-11-11 | `scriptsalidate_prices.py --report docsalidation_report.md --write` | pass | — | — | Runs 1–51, 1,086 anomalies (error 45, warning 596, info 445), all `flagged`; integrity ok, FK check empty; manifest `m1e_validation_20261111T093535IST.json`. Before: dry run + scratch-copy checks (atomic rollback at injected failure 30/51 → 0 rows; second write refused; 436 data files unchanged). After: same 436 SHA-256s; a second `--write` on the real DB was refused (exit 1), counts unchanged. One script bug found by the scratch check and fixed before the real write: the manifest was built after the DB commit and crashed for a report path outside the project |
 | 2026-11-11 | `.\.venv\Scripts\python.exe -m pytest -q` (ADANIENT decision + rule consistency) | 404 | 0 | 0 | +5 D41-eligibility unit tests (lists every stock, threshold 252 boundary, reason/flag consistency, coverage), +4 integration (T6 now the approved 0.5% rule only; separate precision monitor with exact-set equality; independent re-check of the verification rule on all 66 stock-periods from raw NSE files; eligibility file = build recount, declared counts 50/1/49 and 48 eligible). First run: all passed. Output: "404 passed in 11.22s"; integration 13/13 ran (none skipped) |
 | 2026-11-11 | `scripts\write_d41_eligibility.py` | pass | — | — | `config/d41_eligibility.yaml`: source 50, excluded by decision 1, research 49, D41-eligible 48, ineligible 1 (ADANIENT 243 / 43) |
 | 2026-11-11 | `.\.venv\Scripts\python.exe -m pytest -q` (D43 follow-up) | 395 | 0 | 0 | +4 override unit tests (served-ratio match required, no new events, factor change before ex-date only, evidence + approval required), +1 integration test (approved overrides, Option C outcomes). First run: 1 failed — T6's extra "exact within 0.01%" check (stricter than the approved 0.5%) caught JSWSTEEL 2022-09-12 (−0.058%); handled by listing it explicitly as a known deviation rather than loosening the check (fix 1/3). Output: "395 passed in 11.17s" |
@@ -178,53 +180,39 @@ _Known planning risk: without D31, D35 (b), D36 and D37 the schedule is ≈ 3 h 
 
 ## Next recommended task
 
-### ▶ RESUME HERE (paused by the student on 2026-11-11, after commit `b14fc6a`)
+### ▶ RESUME HERE (M1e complete 2026-11-11; awaiting the student's review)
 **Where we are:**
-- Phase 0, M1a, M1b, M1c, D35 (calendar), M1d and D43 (verified execution prices) are done and approved, ahead of the Day 4 plan.
-- 404 tests pass on Windows. The tree is clean and pushed to the private GitHub `origin`.
-- The student will start **M1e** in a later session; it starts only on their explicit go-ahead.
+- Phase 0, M1a, M1b, M1c, D35 (calendar), M1d, D43 (verified execution prices) and **M1e (validation + anomalies)** are done. M1e awaits the student's review.
+- 456 tests pass on Windows.
+- **M1f (news) and M2 (strategies) start only with the student's separate approval.**
+
+**M1e result:** validation runs 1–51 and 1,086 anomalies in `data/atrp.sqlite` (error 45 = `^NSEI` missing values only; warning 596; info 445 = special sessions). Report `docs/validation_report.md`; method and findings `docs/data_sources.md` §6. 15 unexplained jumps are warnings only (14 in research stocks, 8 of them ADANIENT, which is D41-ineligible). Holiday rows carry only `UNEXPECTED_SESSION`; JSWSTEEL −0.058% stays a report-only D43 precision observation (student decisions, 2026-11-11).
 
 **First steps next session:**
-1. Re-read CLAUDE.md, this file and PLANNING §9.3 (Day 4 row).
-2. Check that `git status` is clean, then run `.\.venv\Scripts\python.exe -m pytest -q` and expect **404 passed**.
-3. State the M1e goal and acceptance criterion, and wait for the go-ahead.
+1. Re-read CLAUDE.md, this file and PLANNING §9.3 (Day 5 row: M1f GDELT feasibility test, entity mapping, `effective_session`, FinBERT scorer).
+2. Check `git status` is clean and `.\.venv\Scripts\python.exe -m pytest -q` gives **456 passed**.
+3. State the M1f goal and acceptance criterion; wait for the go-ahead.
 
-**M1e scope (PLANNING §7, Day 4 row):** validation against the D35 calendar, validation report, and anomalies in SQLite. Acceptance:
-- every flag recorded as an anomaly; nothing deleted or filled;
-- holiday vs missing session vs missing value distinguished;
-- a validation report for the research stocks.
+**Re-validation:** the validation tables are append-only. A new validation (after any data or calendar change) needs a new validator version (code version or `config/validation.yaml`); the script refuses to write a second run for the same version.
 
-**Inputs ready for M1e:**
-- **Execution and signal prices:** `data/processed/execution/<id>_<ticker>/20261111T012018IST.parquet`, with `exec_*`, `signal_*`, `verified` and `stock_return`. Manifest `data/manifests/d43_execution_20261111T012018IST.json`.
-- **Exclusion windows:** `data/processed/execution/windows_20261111T012018IST.parquet` (7 windows).
-- **Calendar:** `atrp.data.calendar.TradingCalendar` (XBOM plus `config/calendar_reconciliation.yaml`); calendar `data_source` id 3.
-- **Eligibility:** `config/d41_eligibility.yaml`: research 49, D41-eligible 48 (ADANIENT ineligible).
-- **Seeded anomaly codes:** `src/atrp/data/seed_v1.sql`, 13 codes including MISSING_EXPECTED_SESSION, UNEXPECTED_SESSION, SPECIAL_SESSION and ZERO_VOLUME.
-- **Known observations to record as anomalies (never fix):**
-  - rows with NaN prices on 2014-03-22 and 2015-02-28;
-  - 14 `^NSEI` rows with NaN prices;
-  - zero-volume rows;
-  - Yahoo placeholder rows on 2014-04-24, 2014-10-15 and 2026-01-15;
-  - expected sessions with no bars: 2019-02-13, 2019-03-29, 2023-11-12, 2024-03-02 and 2024-05-18;
-  - the JSWSTEEL 2022-09-12 −0.058% close difference.
-
-  Details are in `docs/data_sources.md` §2.4, §3 and §5.
-
-**Decisions still open (not blocking M1e):**
+**Decisions still open:**
 - **Before M3 (Day 7):**
-  - how the engine treats an expected session with no bar for any stock;
+  - how the engine treats an expected session with no bar for any stock, and rows on non-session dates (M1e records them; nothing excluded);
   - whether 1-hour Muhurat sessions count as normal sessions;
   - engine tests T9–T12 (D43).
 - **Before Milestone A (Day 6):**
   - D35 open calendar dates;
   - an inventory of rights issues and demergers that Yahoo did not adjust;
   - external verification of dividend amounts;
+  - symbol history of ETERNAL, SHRIRAMFIN and HDFCBANK (not examined; kept open by the student 2026-11-11);
   - the unverified D43 boundaries (RELIANCE 2020, GRASIM 2017, ADANIENT 2015/2018, TECHM 2015, BAJFINANCE 2016), which can only be revisited with NSE primary circulars and individual approval.
 - **Later:** D36/D37 confirmation, the revised D28 gate, R6 (unattended PC runs), and D29 (LLM provider) by Day 9.
 - **Student actions:** record session hours in the schedule tracker; decide on enabling long paths (admin).
 
 ---
 **History of this section (most recent first):**
+
+**M1e (2026-11-11):** see the summary above and the change log. Previous resume block (paused after `b14fc6a`, M1e inputs and known observations) is superseded; its observations are all accounted for in `docs/data_sources.md` §6.
 
 **D43 was implemented on 2026-11-11 and reviewed by the student; M1e is not started.**
 
@@ -265,7 +253,7 @@ _Known planning risk: without D31, D35 (b), D36 and D37 the schedule is ≈ 3 h 
 - **Sessions with no bars.** Five expected sessions have no Yahoo bars for any stock: 2019-02-13, 2019-03-29, 2023-11-12, 2024-03-02 and 2024-05-18. M1e records them as `MISSING_EXPECTED_SESSION`. How the backtest treats a session with no bar is a design point for M3, and values are never filled.
 - **Muhurat sessions.** Whether 1-hour Muhurat sessions are used as normal sessions for signals and fills is still to be decided.
 
-(M1d and D43 are done; M1e is next. See "RESUME HERE" above.)
+(Historical note from before M1e: M1d and D43 were done and M1e was next. Current state: see "RESUME HERE" above.)
 
 **History measured:** seven stocks start after 2014-01-01: INDIGO 2015-11-10, BSE 2017-02-03, SBILIFE 2017-10-03, HDFCLIFE 2017-11-17, MAXHEALTH 2020-08-21, ETERNAL 2021-07-23, JIOFIN 2023-08-21. They enter from their first valid session (D41).
 
@@ -438,10 +426,18 @@ Student actions: decide whether to enable long paths (admin); record the actual 
   - **Docs:** `docs/data_sources.md` §5.6, PLANNING §10.2, CLAUDE.md.
   - **Unchanged:** schema, methodology, data and downloads. M1e not started.
 - 2026-11-11 — The student paused work; M1e will start in a later session. Added a "RESUME HERE" guide to the next-task section, with state, first steps, M1e inputs and open decisions. No code or data changes.
+- 2026-11-11 — **M1e: price validation and anomalies.** Started by the student ("Start the next session: M1e").
+  - **Code:** `src/atrp/data/validation.py` (pure checks + one-transaction recording through `db.py`), `scripts/validate_prices.py` (dry run by default; `--write` refuses if the validator version already has runs), `config/validation.yaml` (jump threshold 0.20 from PLANNING §8; not frozen methodology). `db.py`: two read-only helpers (`find_validation_runs`, `anomaly_counts`). Schema unchanged; no new anomaly codes.
+  - **Tests:** +44 unit, +8 integration → 456 pass. 2 fix cycles, both test-code mistakes.
+  - **Review gate:** dry run shown; the student asked for the full report, the 15 jump warnings, the 1,086 breakdown and proof of atomicity / duplicate protection / data preservation before the irreversible write. Checked on scratch DB copies; this found a script bug (manifest built after the commit crashed for a report path outside the project), fixed before the real write.
+  - **Student decisions:** record all 51 runs; holiday rows only `UNEXPECTED_SESSION`; JSWSTEEL −0.058% report-only; symbol history and M3 treatment stay open.
+  - **Recorded:** runs 1–51, 1,086 anomalies, manifest `m1e_validation_20261111T093535IST.json`. 436 data files unchanged (SHA-256); real-DB duplicate write refused.
+  - **Docs:** `docs/validation_report.md` (generated), `docs/data_sources.md` §6. M1f and M2 not started (need separate approval).
 
 ## Report evidence log
 | Date | Evidence | Location | Presentation | Status |
 |---|---|---|---|---|
+| 2026-11-11 | M1e validation: 1,086 anomalies in append-only SQLite with holiday vs missing session vs missing value distinguished; dry run → scratch-copy proof of atomic rollback and duplicate-write refusal → approved write; recorded rows = recomputation (test). Good "flag, never fix" and "test the safeguard before the irreversible step" examples | `docs/validation_report.md`, `docs/data_sources.md` §6, `tests/integration/test_m1e_real_data.py` | 3 (Data) / 4 (Implementation) / 5 (Evaluation) | Real output |
 | 2026-11-11 | D43: exact location of Yahoo's hidden adjustments by binary search on official prices; NSE-circular evidence with matching theoretical rights factors (BHARTIARTL, GRASIM); point-in-time proof + tests that back-adjusted signals cannot look ahead; exclusion-window accounting example | `docs/data_sources.md` §5, `config/price_level_reconciliation.yaml`, `tests/unit/test_signal_integrity.py` | 3 (Data) / 4 (Implementation) / 5 (Evaluation) | Real output |
 | 2026-11-11 | Corporate actions verified against official NSE bhavcopy: reconstruction exact for 39/49 stocks, and discovery of unrecorded/misrecorded Yahoo adjustments (strong "never trust one data source" example); TMPV demerger evidence + exclusion decision | `docs/data_sources.md` §4, `config/corporate_actions_review.yaml`, `config/universe_exclusions.yaml` | 3 (Data) / 5 (Evaluation) | Real output |
 | 2026-11-10 | Calendar cross-check: library calendar vs data vs NSE circulars; found XBOM lacks special sessions, Yahoo placeholder rows on holidays, and a blind spot where both sources miss NSE sessions (good "triangulate sources" example) | `docs/data_sources.md` §3, `config/calendar_reconciliation.yaml` | 3 (Data) / 5 (Evaluation) | Real output |

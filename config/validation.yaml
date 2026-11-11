@@ -1,0 +1,6 @@
+# M1e price validation settings (PLANNING §8). Loaded by atrp.data.validation.load_validation_config().
+# Not frozen methodology: validation only flags; it never deletes, fills or changes data.
+# Changing a value changes the validator version recorded in every validation_run row.
+
+jump_threshold: 0.20   # PLANNING §8: |close-to-close return on Yahoo's split-adjusted Close| above this,
+                       # on a date without a recorded corporate action -> LARGE_UNEXPLAINED_JUMP (warning)

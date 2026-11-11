@@ -362,3 +362,42 @@ Otherwise the period is excluded (Option C). The test confirms that every verifi
 - **Full-history stocks:** 37 have 3,171 valid sessions (2,971 after warm-up). The six with windows lose 1–2 ex-date sessions each, e.g. BHARTIARTL 3,169.
 - **Shorter histories (after warm-up):** BAJFINANCE 2,312, BSE 2,212, GRASIM 2,099, HDFCLIFE 2,017, SBILIFE 2,049, INDIGO 2,515, TECHM 2,675, RELIANCE 1,409, MAXHEALTH 1,339, ETERNAL 1,110, JIOFIN 595 (lowest eligible).
 - **Denominators:** reports must state 49 research stocks and 48 D41-eligible, and list ADANIENT with its reason (D41 condition 9). The eligible pool for every test starts at 48.
+
+## 6. Price validation and anomalies (M1e, 2026-11-11)
+
+**Method** (`src/atrp/data/validation.py`, `scripts/validate_prices.py`, `config/validation.yaml`; validator version `atrp.data.validation 1.0 (jump_threshold=0.2)`):
+- All 51 current downloads (50 snapshot-1 constituents + `^NSEI`) are checked against the D35 calendar (XBOM + `config/calendar_reconciliation.yaml`, `data_source` id 3) with every PLANNING §8 price check.
+- Validation only **flags**. Every flag is one `anomaly` row with `action = 'flagged'`; nothing was deleted, filled or changed. How flagged data is used by the engine is an M3 decision.
+- **Holiday vs missing session vs missing value** (approved treatment, student 2026-11-11):
+  - a row on a date that is not a calendar session → `UNEXPECTED_SESSION`, one per row, with the calendar reason (weekend, XBOM holiday, confirmed holiday, open item) and the row content (all NaN, placeholder, values). Field checks are not run on these rows, so they get no additional `MISSING_VALUE` flags;
+  - a calendar session (from the instrument's first row) without a row → `MISSING_EXPECTED_SESSION`;
+  - a calendar session with a NaN field → `MISSING_VALUE` per field.
+- Special sessions with a row → `SPECIAL_SESSION` (severity **info**), then checked like any session.
+- **Jumps:** |close-to-close return| > 20% on Yahoo's split-adjusted close between consecutive session rows with a valid close (NaN closes are skipped, never filled). A jump on a date with a recorded corporate action — split/bonus in the download, a located D43 level boundary, or a D42 demerger confirmed by an NSE primary source — is *explained* and listed in the report only.
+
+**Recorded 2026-11-11 09:35 IST** (after a dry run and the student's approval): validation runs **1–51** (one per download), **1,086 anomalies**. Manifest `data/manifests/m1e_validation_20261111T093535IST.json`; report `docs/validation_report.md` (generated; not edited by hand).
+
+| Code | Severity | All 51 | 49 research stocks |
+|---|---|---:|---:|
+| `MISSING_VALUE` | error | 45 | 0 |
+| `LARGE_UNEXPLAINED_JUMP` | warning | 15 | 14 |
+| `MISSING_EXPECTED_SESSION` | warning | 249 | 239 |
+| `UNEXPECTED_SESSION` | warning | 227 | 217 |
+| `ZERO_VOLUME` | warning | 105 | 67 |
+| `SPECIAL_SESSION` | info | 445 | 427 |
+| All other codes (duplicates, OHLC order, price ≤ 0, volume, ticker, frequency, timezone) | error | 0 | 0 |
+
+**Findings (all match §2.4 and §3):**
+- Non-session rows on exactly 5 dates: 2014-03-22, 2014-04-24, 2014-10-15, 2015-02-28, 2026-01-15.
+- Missing sessions are exactly the 5 sessions on which no stock has a bar: 2019-02-13, 2019-03-29, 2023-11-12, 2024-03-02, 2024-05-18.
+- `MISSING_VALUE` only in `^NSEI`: 9 sessions × 5 price fields. The other 5 of its 14 NaN rows are non-session rows. The research stocks have no missing values on any session.
+- `^NSEI` zero volume: 37 sessions + 5 non-session rows = the 42 counted in M1c.
+- **15 unexplained large jumps** (warnings, not exclusions): ADANIENT ×8 (2014-04-10, 2017-04-26, 2019-05-20, 2020-08-25, 2023-02-01, 2023-02-02, 2023-02-08, 2024-11-21), ADANIPORTS 2024-06-04, AXISBANK / BAJAJFINSV / BAJFINANCE / SHRIRAMFIN 2020-03-23, SBIN 2017-10-25, TMPV 2021-10-13. They coincide with known market events (COVID crash, Feb-2023 Adani sell-off, 2024 election day, 2017 PSU-bank recapitalisation); this attribution is my reading and is not verified.
+- **4 explained jumps:** ADANIENT 2015-06-03 and 2018-09-06 (D43 boundaries), TMPV 2025-10-14 (D42 demerger), TRENT 2026-01-01 (D43 Yahoo data error).
+
+**Safeguards (verified):** one transaction for all 51 runs (a failure injected at run 30 of 51 on a scratch copy rolled back to 0 rows); the script refuses to write if this validator version has already recorded runs (tested on a scratch copy and on the real database after recording); 436 files under `data/` had identical SHA-256 before and after the write; the integration test checks that the recorded anomalies equal a fresh recomputation.
+
+**Kept as open items (student decision 2026-11-11):**
+- JSWSTEEL 2022-09-12 −0.058%: a D43 precision-monitor observation (§5.6), reported only, with no new anomaly code.
+- Symbol history (ETERNAL, SHRIRAMFIN, HDFCBANK): not examined.
+- Engine treatment (M3) of missing sessions, non-session rows and Muhurat sessions.

@@ -282,6 +282,22 @@ def find_ok_download(conn: sqlite3.Connection, *, instrument_id: int, requested_
     ).fetchone()
 
 
+def find_validation_runs(conn: sqlite3.Connection, *, download_id: int,
+                         validator_version: str) -> list[sqlite3.Row]:
+    """Validation runs already recorded for this download by this validator version (re-run guard)."""
+    return conn.execute(
+        "SELECT * FROM validation_run WHERE download_id = ? AND validator_version = ? ORDER BY run_id",
+        (download_id, validator_version),
+    ).fetchall()
+
+
+def anomaly_counts(conn: sqlite3.Connection, run_id: int) -> dict[str, int]:
+    """{anomaly code: count} for one validation run (read-only)."""
+    rows = conn.execute("SELECT code, COUNT(*) AS n FROM anomaly WHERE run_id = ? GROUP BY code ORDER BY code",
+                        (run_id,)).fetchall()
+    return {r["code"]: int(r["n"]) for r in rows}
+
+
 def current_download(conn: sqlite3.Connection, instrument_id: int,
                      bar_interval: str = "1d") -> sqlite3.Row | None:
     """Return the latest successful download for an instrument (``v_current_download``), or None."""
