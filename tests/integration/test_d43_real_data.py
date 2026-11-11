@@ -19,6 +19,7 @@ from atrp.data.bhavcopy import CLOSE_REL_TOL, match_row, parse_bhavcopy
 from atrp.data.cache import sha256_file
 from atrp.data.corporate_actions import load_ratio_overrides
 from atrp.data.price_levels import load_level_reconciliation
+from atrp.data.symbol_history import load_symbol_history, match_historical
 
 S = load_settings()
 MANIFESTS = sorted((S.paths.manifests_dir).glob("d43_execution_*IST.json")) if S.paths.manifests_dir.exists() else []
@@ -62,9 +63,30 @@ def test_window_table_contents(built):
     assert got == {("BHARTIARTL.NS", "2019-04-23", "rights_issue"), ("BHARTIARTL.NS", "2021-09-27", "rights_issue"),
                    ("GRASIM.NS", "2024-01-10", "rights_issue"), ("ITC.NS", "2025-01-06", "demerger"),
                    ("RELIANCE.NS", "2023-07-20", "demerger"), ("TATASTEEL.NS", "2018-01-31", "rights_issue"),
-                   ("TRENT.NS", "2026-01-01", "yahoo_data_error")}
+                   ("TRENT.NS", "2026-01-01", "yahoo_data_error"),
+                   ("SHRIRAMFIN.NS", "2020-07-09", "rights_issue")}     # M1f finding, approved 2026-11-11
     for r in w.itertuples():
         assert r.forced_decision < r.exit_fill < r.ex_date == r.stock_return_nan
+
+
+def test_shriramfin_2020_rights_correction(built, periods):
+    """Approved 2026-11-11 (M1f): two verified periods split at the rights ex-date 2020-07-09; execution prices
+    at the official level on both sides; window E-2/E-1/E = 07-07/07-08/07-09; only E's stock return is NaN;
+    signals are Yahoo split-adjusted and untouched by g."""
+    _, frames, w = built
+    sp = [lp for lp in periods if lp.ticker == "SHRIRAMFIN.NS"]
+    assert [(lp.start, lp.end, lp.status, lp.boundary_event) for lp in sp] == [
+        (None, date(2020, 7, 8), "verified", "rights_issue"), (date(2020, 7, 9), None, "verified", "none")]
+    assert abs(sp[0].g - 1.026322) < 1e-6 and abs(sp[1].g - 1.0) < 1e-6 and "NSE/FAOP/44945" in sp[0].evidence
+    df = frames["SHRIRAMFIN.NS"]
+    for d, o, c in ((date(2020, 7, 8), 730.00, 757.90), (date(2020, 7, 9), 748.00, 721.40)):   # official files
+        assert abs(df.loc[d, "exec_open"] - o) < 1e-4 and abs(df.loc[d, "exec_close"] - c) < 1e-4
+    row = w[w["ticker"] == "SHRIRAMFIN.NS"].iloc[0]
+    assert (str(row.forced_decision), str(row.exit_fill), str(row.ex_date)) == ("2020-07-07", "2020-07-08", "2020-07-09")
+    # E's stock return is NaN; neighbours are finite (the full NaN rule is test_stock_return_nan_only_where_required)
+    assert np.isnan(df.loc[date(2020, 7, 9), "stock_return"])
+    assert np.isfinite(df.loc[date(2020, 7, 8), "stock_return"]) and np.isfinite(df.loc[date(2020, 7, 10), "stock_return"])
+    assert (df["signal_close"] * df["factor_F"]).loc[date(2020, 7, 8)] == pytest.approx(738.4622, abs=1e-3)
 
 
 def test_t8_real_separation_and_unverified_prefix_is_nan(built, periods):
@@ -145,11 +167,19 @@ def official(built):
     return isin, files
 
 
+SYMBOL_HISTORY = load_symbol_history(PROJECT_ROOT / "config" / "symbol_history.yaml")
+
+
 def _official_close(official, t, d):
+    """Instruments in config/symbol_history.yaml (M1f): the (symbol, ISIN) pair valid on d, both required.
+    Every other stock: the original D43 matching (ISIN first, then current symbol)."""
     isin, files = official
     if d not in files:
         return None
-    row, _ = match_row(files[d], isin[t], t.removesuffix(".NS"))
+    if t in SYMBOL_HISTORY:
+        row, _ = match_historical(files[d], SYMBOL_HISTORY[t], d)
+    else:
+        row, _ = match_row(files[d], isin[t], t.removesuffix(".NS"))
     return None if row is None else row.close
 
 

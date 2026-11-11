@@ -48,12 +48,16 @@ BOUNDARIES = {
     ("BAJFINANCE.NS", "2025-06-16"): ("split_or_bonus_ratio", V, "NSE/FAOP/68462 (2025-06-10): split 2:1 + bonus 4:1, ex date 16-Jun-2025, final adjustment factor 10.", "Yahoo served k=2; corrected to 10 in config/corporate_action_overrides.yaml (approved individually by the student 2026-11-11). Share-count event (existing model); no exclusion window."),
     ("BAJAJFINSV.NS", "2022-09-13"): ("split_or_bonus_ratio", V, "NSE/FAOP/53548 (2022-09-05): split 5:1 + bonus 1:1, Ex-Date September 13, 2022, final adjustment factor 10.", "Yahoo served k=5; corrected to 10 in config/corporate_action_overrides.yaml (approved individually by the student 2026-11-11). Share-count event; no exclusion window."),
     ("ADANIENT.NS", "2025-11-17"): ("rights_issue", V, "NSE/FAOP/71284 (2025-11-13): RIGHTS, ratio 3:25, issue price Rs 1800, Ex date & effective date 17-Nov-2025; indicative adjustment factor 0.970366 (read in full).", "Added with the student's individual approval (2026-11-11). Yahoo did NOT adjust this event (g = 1 on both sides), so it is not a level boundary: it only creates the D43 exclusion window. The F&O adjustment factor is not used as a share-count factor and no signal adjustment is applied. Note: the circular's Annexure shows C = 73.34, inconsistent with (2488.20 - 1800) x 3 = 2064.60; its E = 73.7357 matches 2064.60 / 28, so C appears to be a typo (not used)."),
+    ("SHRIRAMFIN.NS", "2020-07-09"): ("rights_issue", V, "NSE/FAOP/44945 (2020-07-07, Ref 64/2020): Shriram Transport Finance (SRTRANSFIN) rights 3:26 at Rs 570, record date 2020-07-10, Ex-date: July 09, 2020; NCL/CMPT/44947 (2020-07-08) F&O adjustment for the rights issue.", "M1f (2026-11-11; approved individually by the student): found by strict symbol-history matching (SRTRANSFIN / INE721A01013, config/symbol_history.yaml). Boundary between consecutive sessions 2020-07-08 (g 1.02632197) and 2020-07-09 (g 1.00000001). Theoretical factor from the official cum-rights close 757.90: (26 x 757.90 + 3 x 570) / (29 x 757.90) = 0.974353 -> 1/0.974353 = 1.026322 = measured step. Rights-issue exclusion window (D43 decision 3); the factor only restates the historical price level, never a share count."),
     ("TRENT.NS", "2026-01-01"): ("yahoo_data_error", V, "No corporate action at 2026-01-01: official closes 4,279.00 (2025-12-31) -> 4,297.40 (2026-01-01) are continuous. The real bonus is NSE/FAOP/74527 (2026-06-03): bonus 1:2, adjustment factor 1.5, ex-date 04-June-2026 - matching Yahoo's recorded k=1.5 on 2026-06-04 and the official step 4,257.60 -> 2,837.60.", "Yahoo applied the 1.5 adjustment only back to 2026-01-01; pre-2026 split-adjusted prices are unadjusted. Execution prices = official (g=2/3 before 2026-01-01). Signal series rebuilt from execution prices / F. 2026-01-01 session invalid (D43 decision 3)."),
 }
 AFFECTED = sorted({t for t, _ in BOUNDARIES})
 
 
 RECON_MANIFEST = "data/manifests/m1d_unadjusted_20261111T011733IST.json"   # reconstruction WITH approved overrides
+SYMBOL_HISTORY = PROJECT_ROOT / "config" / "symbol_history.yaml"            # M1f: strict (symbol, ISIN) matching
+M1F_FETCH_MANIFESTS = ["data/manifests/m1f_bhavcopy_fetch_20261111T095707IST.json",
+                       "data/manifests/m1f_bhavcopy_fetch_20261111T095930IST.json"]
 
 
 def observations() -> pd.DataFrame:
@@ -83,6 +87,12 @@ def observations() -> pd.DataFrame:
         for res in json.loads((PROJECT_ROOT / mp).read_text(encoding="utf-8"))["results"]:
             ds = {d for d, _ in res.get("probes", [])} | {res.get("last_before"), res.get("first_after")}
             probe_dates.setdefault(res["ticker"], set()).update(d for d in ds if d)
+    # M1f targeted files count as probes for the instrument they were fetched for (not out-of-sample)
+    for mp in M1F_FETCH_MANIFESTS:
+        for res in json.loads((PROJECT_ROOT / mp).read_text(encoding="utf-8"))["results"]:
+            probe_dates.setdefault(res["purpose"].split(":")[0] + ".NS", set()).add(res["date"])
+    from atrp.data.symbol_history import load_symbol_history, match_historical
+    hist = load_symbol_history(SYMBOL_HISTORY)
     rows = []
     for day in sorted((s.paths.raw_dir / "bhavcopy").iterdir()):
         files = sorted(day.glob("*.zip"))
@@ -94,7 +104,10 @@ def observations() -> pd.DataFrame:
         for t, rc in recon.items():
             if t.startswith("^") or dd not in rc.index or not np.isfinite(rc.loc[dd]):
                 continue
-            row, _ = match_row(bhav, isin[t], t.removesuffix(".NS"))
+            if t in hist:       # M1f: the (symbol, ISIN) pair valid on this date, both required
+                row, _ = match_historical(bhav, hist[t], dd)
+            else:               # unchanged D43 matching for every other stock
+                row, _ = match_row(bhav, isin[t], t.removesuffix(".NS"))
             if row is None:
                 continue
             src = "boundary_probe" if d in probe_dates.get(t, set()) else ("m1d_sample" if d in m1d_dates else "extra")
@@ -133,10 +146,50 @@ def observations_legacy() -> pd.DataFrame:      # superseded: kept for reference
     return df
 
 
+APPROVED_CHANGE = {"SHRIRAMFIN.NS"}   # student approval 2026-11-11 (M1f finding)
+
+
+def compare_with_existing(periods: list[dict]) -> bool:
+    """Print every difference from the current file. Returns True (stop) if any period is added, removed or
+    changes status for an instrument outside APPROVED_CHANGE."""
+    old = yaml.safe_load(OUT.read_text(encoding="utf-8"))["periods"]
+    key = lambda p: (p["ticker"], str(p["start"]) if p["start"] else None, str(p["end"]) if p["end"] else None)
+    o, n = {key(p): p for p in old}, {key(p): p for p in periods}
+    stop = False
+    print(f"COMPARE with current {OUT.name}: old {len(o)} periods, new {len(n)} periods")
+    for k in sorted(set(o) | set(n), key=lambda k: (k[0], k[1] or "", k[2] or "")):
+        a, b = o.get(k), n.get(k)
+        flag = "" if k[0] in APPROVED_CHANGE else "   <-- OUTSIDE APPROVED CHANGE"
+        if a is None or b is None:
+            print(f"  {'ADDED  ' if a is None else 'REMOVED'} {k} status={(b or a)['status']}{flag}")
+            stop |= k[0] not in APPROVED_CHANGE
+            continue
+        diffs = []
+        if a["status"] != b["status"]:
+            diffs.append(f"STATUS {a['status']} -> {b['status']}")
+            stop |= k[0] not in APPROVED_CHANGE
+        if abs(float(a["g"]) - float(b["g"])) > 0:
+            diffs.append(f"g {a['g']} -> {b['g']}")
+        if len(a["sample_dates"]) != len(b["sample_dates"]) or len(a["out_of_sample_dates"]) != len(b["out_of_sample_dates"]):
+            diffs.append(f"samples {len(a['sample_dates'])} -> {len(b['sample_dates'])}, "
+                         f"oos {len(a['out_of_sample_dates'])} -> {len(b['out_of_sample_dates'])}")
+        for f in ("boundary_event", "evidence", "note"):
+            if (a.get(f) or "") != (b.get(f) or ""):
+                diffs.append(f"{f} changed")
+        if diffs:
+            print(f"  CHANGED {k}: " + "; ".join(diffs) + (flag if any(d.startswith('STATUS') for d in diffs) else ""))
+    n_old = {s: sum(1 for p in old if p["status"] == s) for s in (V, X, P)}
+    n_new = {s: sum(1 for p in periods if p["status"] == s) for s in (V, X, P)}
+    print(f"  status counts old {n_old} -> new {n_new}")
+    return stop
+
+
 def main() -> int:
     replace = "--replace" in sys.argv[1:]
-    if OUT.exists() and not replace:
-        print(f"REFUSED: {OUT} exists; pass --replace only after an approved change (previous version stays in git)")
+    compare_only = "--compare" in sys.argv[1:]
+    if OUT.exists() and not (replace or compare_only):
+        print(f"REFUSED: {OUT} exists; pass --compare to see the differences, and --replace only after an approved "
+              "change (previous version stays in git)")
         return 1
     obs = observations()
     research = sorted(obs["ticker"].unique())
@@ -199,6 +252,14 @@ def main() -> int:
         for p in problems:
             print("  " + p)
         return 1
+    if OUT.exists():
+        stop = compare_with_existing(periods)
+        if compare_only:
+            print("COMPARE ONLY: nothing written")
+            return 0
+        if stop:
+            print("STOPPED: a period status changed outside the approved instrument; nothing written")
+            return 2
     doc = {"about": "D43 price-level reconciliation. g = official NSE close / M1d reconstructed close, measured on "
                     "bhavcopy dates. Periods end the day before a located boundary (end dates are calendar days; only "
                     "sessions matter). 'verified' needs NSE primary evidence for every later boundary, >=3 sample dates "

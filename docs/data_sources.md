@@ -363,6 +363,27 @@ Otherwise the period is excluded (Option C). The test confirms that every verifi
 - **Shorter histories (after warm-up):** BAJFINANCE 2,312, BSE 2,212, GRASIM 2,099, HDFCLIFE 2,017, SBILIFE 2,049, INDIGO 2,515, TECHM 2,675, RELIANCE 1,409, MAXHEALTH 1,339, ETERNAL 1,110, JIOFIN 595 (lowest eligible).
 - **Denominators:** reports must state 49 research stocks and 48 D41-eligible, and list ADANIENT with its reason (D41 condition 9). The eligible pool for every test starts at 48.
 
+### 5.7 SHRIRAMFIN 2020 rights issue: D43 correction (approved 2026-11-11, applied 2026-11-11)
+
+The M1f finding (§7) was approved individually by the student after reviewing the execution treatment (window dates, the stock-level NaN versus the portfolio return, a paisa-exact ledger example). The four approved changes:
+
+1. **Reconciliation.** `scripts/write_level_reconciliation.py` uses strict symbol-history matching (symbol AND ISIN) for the instruments in `config/symbol_history.yaml`; every other stock keeps the original matching. It adds the verified boundary (SHRIRAMFIN, 2020-07-09, rights_issue, NSE/FAOP/44945) and labels the M1f targeted files as probes, so they don't count as out-of-sample.
+   - **Compare mode.** A new `--compare` mode lists every difference first. `--replace` stops if a period status changes for any instrument other than SHRIRAMFIN; **none did**.
+   - **Other stocks.** They only gained samples from the 20 new official files. Two g values moved by 1e-8 through the 8-decimal rounding of the median: BHARTIARTL 2021-09-27.. 1.00000001 → 1.0, and GRASIM 2017-07-19..2024-01-09 1.00397621 → 1.00397622.
+   - **Result:** 67 periods (59 verified, 8 excluded_unverified). SHRIRAMFIN: ..2020-07-08 g 1.026322 (80 samples, 79 out-of-sample); 2020-07-09.. g 1.0 (69 samples, 60 out-of-sample).
+2. **Execution prices.** Build `d43_execution_20261111T105517IST.json` writes new files; the previous build `…T012018IST` is kept.
+   - **Unchanged:** 46 stocks are byte-identical. Signals, `verified` and `factor_F` are identical for all 49.
+   - **SHRIRAMFIN:** execution prices before 2020-07-09 are now at the official level. On 2020-07-08 the open is 730.000024 and the close 757.900022, against official 730.00 and 757.90. Its `stock_return` is newly NaN only on 2020-07-09.
+   - **BHARTIARTL / GRASIM:** execution prices changed by ≤ 1.0e-8 relative; `stock_return` by ≤ 3.3e-16 (floating point).
+   - **Windows:** there are **8** (`windows_20261111T105517IST.parquet`). The new one is SHRIRAMFIN: forced decision 2020-07-07, exit fill 2020-07-08, ex-date and NaN stock return 2020-07-09.
+3. **D41 eligibility.** `config/d41_eligibility.yaml` is regenerated. SHRIRAMFIN's valid sessions go from 3,171 to 3,170 (the window ex-date isn't counted); it stays eligible. Research 49, eligible 48, ADANIENT ineligible: unchanged.
+4. **Tests.** `tests/integration/test_d43_real_data.py`:
+   - its independent official-close lookup uses the same strict symbol-history matching;
+   - the window table has 8 rows;
+   - a new test pins the SHRIRAMFIN periods, official-level prices, window dates, the NaN on E and the untouched signal.
+
+**Execution treatment (confirmed with the student, recorded for M3):** the factor 1.026322 only restates historical price levels; it is never a share count, entitlement or free share. The stock-level `stock_return` on E is NaN, but portfolio returns always come from the equity ledger (fills, cash, shares and costs). So a position re-entered at the open of E on the previous close's own target bears the full open-to-close move. In the worked example that move is 748.00 → 721.40, −3.5554% of equity. Proposals not yet approved (M3): T9–T12 test specifications and paisa rounding of fill prices.
+
 ## 6. Price validation and anomalies (M1e, 2026-11-11)
 
 **Method** (`src/atrp/data/validation.py`, `scripts/validate_prices.py`, `config/validation.yaml`; validator version `atrp.data.validation 1.0 (jump_threshold=0.2)`):
@@ -436,7 +457,7 @@ Otherwise the period is excluded (Option C). The test confirms that every verifi
   3. g is constant on 80 dates before (spread 1.0e-7) and 69 after (spread 1.1e-7).
   4. The theoretical factor from the official cum-rights close of 757.90 is (26 × 757.90 + 3 × 570) / (29 × 757.90) = 0.974353, so 1/factor = 1.026322, which equals the measured step.
 - **Why D43 missed it.** D43 matched official rows by the *current* ISIN (INE721A01047, which exists only from 2025) and then by the current symbol (SHRIRAMFIN, which exists only from 2022-12-20). So it had no official sample before 2023-07-19, and the period from 2014 was "verified" on post-2023 samples only. This is the coverage gap noted on 2026-11-11. The student deferred any change to the D43 rule.
-- **Consequence while uncorrected.** The current D43 execution prices for SHRIRAMFIN before 2020-07-09 are 2.63% below the official prices. There is also no exclusion window for the 2020-07-09 rights ex-date, which D43 requires for rights issues. **Nothing has been changed**; the proposed D43 changes await the student's separate approval (PROJECT_STATUS).
+- **Consequence while uncorrected.** The current D43 execution prices for SHRIRAMFIN before 2020-07-09 are 2.63% below the official prices. There is also no exclusion window for the 2020-07-09 rights ex-date, which D43 requires for rights issues. The D43 correction was applied on 2026-11-11 after the student's approval; see §5.7.
 
 **Open gaps:**
 - **Shriram merger documents.** No NSE primary document was found for the SCUF suspension or the 155:100 swap ratio (secondary only). The official files show the last SHRIRAMCIT row.
