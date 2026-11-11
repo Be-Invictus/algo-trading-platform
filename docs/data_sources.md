@@ -467,7 +467,7 @@ The M1f finding (§7) was approved individually by the student after reviewing t
 
 ## 8. News: GDELT feasibility (M1g, S1, 2026-11-11) — checkpoint, final decision pending
 
-**Status.** Evidence only. The raw-file bulk route is **NO-GO** (student decision). The BigQuery route (R1) is validated by a console **dry run only**. The final feasibility decision and approvals A3–A6 are pending. Nothing has been extracted from BigQuery.
+**Status.** The raw-file bulk route is **NO-GO** (student decision). The BigQuery route (R1) is validated by a console **dry run only**. **D47 (2026-11-11): conditional GO** for BigQuery over 2019-09-22..2026-11-09, gated by a July 2020 pilot compared with the 828-record 2020-07-15 raw-file reference; full extraction starts only after the pilot comparison is reported to the student. Nothing has been extracted from BigQuery yet.
 
 ### 8.1 Feasibility test on raw GKG files (PLANNING §8.1)
 - **Scope:** 3 UTC days, all 96 15-minute GKG 2.1 files each (288 files, 2,703.8 MB, 639.3 s, 0 errors). Files exclusive-created under `data/raw/gdelt_feasibility/` (git-ignored). Manifests `data/manifests/gdelt_feasibility_fetch_20261111T123038IST.json` (fetch) and `gdelt_feasibility_20261111T123047IST.json` (analysis).
@@ -519,4 +519,5 @@ The SQL (recall-safe pre-filter generated from `config/news.yaml`; exact matchin
 ### 8.4 Limitations and pending decisions
 - **Not verified by the dry run:** regex behaviour in BigQuery, returned row counts, result size, export route.
 - **Research:** headline window 2019-09-22..2026-11-09 only (≈ 60% of the study period); the 2017–2019 gap stays documented; IIT Roorkee is not combined with GDELT in the primary analysis; per-stock, per-session coverage is not yet measured; H1/H2 eligibility rules and the preregistration draft are unchanged.
-- **Pending:** final GDELT feasibility decision; A3 (dependencies), A4 (ingestion route, no schema change), A5 (translated headlines), A6 (schedule); precision labels; H-NW proposal (H1/H2 over the news window on identical sessions; not adopted); syndicated duplicates; D38; sentiment-score formula (S6).
+- **Decided (D47, 2026-11-11):** conditional GO (pilot gate); A3 dependencies pinned at pilot implementation; A4 monthly resumable Parquet extraction with manifests and a cumulative-bytes cap, no schema change; A5 translated records excluded from the primary analysis and counted separately; A6 remaining work in the Thu 12 Nov S1 session.
+- **Pending:** the July 2020 pilot and its comparison with the 828-record reference; precision labels; H-NW proposal (H1/H2 over the news window on identical sessions; not adopted); syndicated duplicates; D38; sentiment-score formula (S6).
