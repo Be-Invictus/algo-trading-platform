@@ -425,7 +425,7 @@ The M1f finding (§7) was approved individually by the student after reviewing t
 
 ## 7. Symbol history: ETERNAL, SHRIRAMFIN, HDFCBANK (M1f, 2026-11-11)
 
-**Scope and labels.** The student labelled this investigation **M1f** (2026-11-11). PLANNING §9.3 also uses "M1f" for the Day 5 news module, whose work is unchanged and not started.
+**Scope and labels.** The student labelled this investigation **M1f** (2026-11-11). The Day 5 news module in PLANNING §9.3 is labelled **M1g** (student-confirmed 2026-11-11); its work is unchanged and not started.
 
 **Method** (`config/symbol_history.yaml`, `src/atrp/data/symbol_history.py`, `scripts/check_symbol_history.py`):
 - **Listings.** Each instrument has explicit, inclusive calendar-date listing ranges. They are contiguous, with no overlaps and no silent gaps; anything unknown is an explicit `unresolved` listing.
