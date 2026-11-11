@@ -464,3 +464,59 @@ The M1f finding (§7) was approved individually by the student after reviewing t
 - **CML57423 date.** The suspension date's digits can't be read in the PDF. The last HDFC row (2023-07-12) comes from the official files.
 - **ETERNAL listing circular.** The listing date (2021-07-23) comes from the official files, not from a listing circular.
 - **Other stocks.** Only these three instruments are in `symbol_history.yaml`. Every other research stock's D43 samples start within a year of its period start (checked 2026-11-11).
+
+## 8. News: GDELT feasibility (M1g, S1, 2026-11-11) — checkpoint, final decision pending
+
+**Status.** Evidence only. The raw-file bulk route is **NO-GO** (student decision). The BigQuery route (R1) is validated by a console **dry run only**. The final feasibility decision and approvals A3–A6 are pending. Nothing has been extracted from BigQuery.
+
+### 8.1 Feasibility test on raw GKG files (PLANNING §8.1)
+- **Scope:** 3 UTC days, all 96 15-minute GKG 2.1 files each (288 files, 2,703.8 MB, 639.3 s, 0 errors). Files exclusive-created under `data/raw/gdelt_feasibility/` (git-ignored). Manifests `data/manifests/gdelt_feasibility_fetch_20261111T123038IST.json` (fetch) and `gdelt_feasibility_20261111T123047IST.json` (analysis).
+- **Code:** `scripts/gdelt_feasibility.py`, `scripts/gdelt_feasibility_analyze.py`, `src/atrp/data/gdelt.py`, `src/atrp/data/news_entities.py`, `config/news.yaml` (draft entity aliases for the 49 research stocks; reviewed at Milestone A).
+
+| | 2015-07-15 | 2020-07-15 | 2025-07-15 |
+|---|---:|---:|---:|
+| Zipped size | 1.30 GB | 0.80 GB | 0.61 GB |
+| GKG records | 356,704 | 193,955 | 148,656 |
+| Malformed lines (counted, not dropped) | 32 | 0 | 0 |
+| India-located records | 18,991 | 13,412 | 10,619 |
+| Records with a page title | **0 (0.0%)** | 193,529 (99.8%) | 148,470 (99.9%) |
+| `V2.1DATE` equals the file's batch time | 100% | 100% | 100% |
+| Records matched to a research stock | 433 (0 titled) | 828 (all titled) | 316 (all titled) |
+| Stocks with ≥ 1 match | 21 / 49 | 38 / 49 | 37 / 49 |
+| Processing time | 33.6 s | 23.7 s | 17.9 s |
+
+- **Concentration:** matches are concentrated in large names (e.g. RELIANCE 499 and INFY 238 on 2020-07-15). ADANIPORTS, JSWSTEEL, MAXHEALTH and SBILIFE had no match on any of the 3 days. Some matches are multi-stock market roundups.
+- **Entity precision: not measured.** A seeded 50-row sample (`data/processed/news/gdelt_feasibility/precision_sample_20261111T123047IST.csv`) awaits the student's manual labels. No precision figure is recorded.
+- **Extrapolation (raw files, 4,282 days, mean of the 3 days):** ≈ 3.86 TB zipped, ≈ 254 h download, ≈ 30 h processing → **raw-file route NO-GO**.
+
+### 8.2 Verified source facts
+| Fact | Evidence |
+|---|---|
+| GKG `V2.1DATE` is the date "on which the news media used to construct this GKG file was published" and "will be the same for all rows in a file": the 15-minute batch time (UTC), at or after publication | GDELT GKG 2.1 codebook (`http://data.gdeltproject.org/documentation/GDELT-Global_Knowledge_Graph_Codebook-V2.1.pdf`, SHA-256 `64062c01…281f`); 100% of sample rows |
+| Page titles (`<PAGE_TITLE>` in `Extras`) exist only for articles processed after noon EST on **2019-09-22** | GDELT blog "GKG 2.0 Now Includes Page Titles", 2019-09-22 (`https://blog.gdeltproject.org/?p=7791`); consistent with 0% titled in the 2015 sample |
+| Terms: unlimited and unrestricted use for academic, commercial or governmental purposes; any use must cite the GDELT Project and link to `https://www.gdeltproject.org/` | `https://www.gdeltproject.org/about.html` |
+| DOC 2.0 API searches from 2017-01-01, but article-list modes cover only the last 3 months → no historical headlines | GDELT blog, 2018-05-18 |
+| IN-FINews: Feb–Aug 2025 only, 3,348 articles, CC-BY 4.0; fields undocumented | Zenodo record 16991843 |
+| IIT Roorkee collection: Jan 2014–Dec 2016, ≈ 12.5M headlines, first/last **observed** timestamps, CC-BY 2.5 IN | `https://sites.google.com/view/headlinedataset/home` |
+| **No free source found for 2017-01-01..2019-09-21** | Time-boxed check, 2026-11-11 |
+
+### 8.3 BigQuery sandbox dry run (R1; A1 and A2 approved)
+Performed by the student in the BigQuery console on 2026-11-11. **Estimates only; neither query was executed; no data was downloaded.**
+
+| Item | Result |
+|---|---|
+| Table | `gdelt-bq.gdeltv2.gkg_partitioned` |
+| Partitioning | DAY, ingestion time, `_PARTITIONTIME` |
+| Required columns (all present) | `DATE` INTEGER; `GKGRECORDID`, `SourceCommonName`, `DocumentIdentifier`, `Organizations`, `Locations`, `Extras` STRING |
+| Dry run, full window 2019-09-22..2026-11-09 | **0.33 TB** (pre-dry-run estimate from sample files: 0.29–0.39 TB) |
+| Dry run, July 2020 | **4.1 GB** (pre-dry-run estimate: 3–5 GB) |
+| Scaling | 0.132 GB/day (July 2020) vs 0.127 GB/day (full window): consistent; partition pruning effective |
+| Sandbox | Indicator visible; no billing account; no credit card requested |
+| Quota | One full pass ≈ 0.33 TB; one complete re-run ≈ 0.66 TB in total, within the 1 TiB monthly sandbox quota |
+
+The SQL (recall-safe pre-filter generated from `config/news.yaml`; exact matching remains local in Python) was kept as a scratch file and is reproduced in the session record. A ±1-day padding of the partition bounds, with the exact `DATE` filter kept, is proposed for implementation (part of A4).
+
+### 8.4 Limitations and pending decisions
+- **Not verified by the dry run:** regex behaviour in BigQuery, returned row counts, result size, export route.
+- **Research:** headline window 2019-09-22..2026-11-09 only (≈ 60% of the study period); the 2017–2019 gap stays documented; IIT Roorkee is not combined with GDELT in the primary analysis; per-stock, per-session coverage is not yet measured; H1/H2 eligibility rules and the preregistration draft are unchanged.
+- **Pending:** final GDELT feasibility decision; A3 (dependencies), A4 (ingestion route, no schema change), A5 (translated headlines), A6 (schedule); precision labels; H-NW proposal (H1/H2 over the news window on identical sessions; not adopted); syndicated duplicates; D38; sentiment-score formula (S6).

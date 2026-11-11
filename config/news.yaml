@@ -1,0 +1,69 @@
+# M1g news entity mapping (PLANNING §8.1). Loaded by atrp.data.news_entities.load_news_config.
+# DRAFT for the GDELT feasibility test (2026-11-11); reviewed at Milestone A. Not frozen methodology.
+#
+# Matching (case-insensitive, whole words; the longest overlapping alias wins, so "sbi life" never also counts as "sbi"):
+#   strong aliases: count wherever they appear (page title, or an exact GKG organization name).
+#   weak aliases:   short or ambiguous names; count only when the record also carries an India location
+#                   (GKG V1Locations country code IN). Their precision is measured separately.
+# Brand-only names (e.g. Royal Enfield) and bare group names (e.g. "adani", "tata") are deliberately not aliases.
+# Historical names are included where the company was renamed during the study period (dates in comments).
+# TMPV is excluded from the research universe (D42) and is not mapped.
+
+source:
+  name: GDELT 2.0 Global Knowledge Graph (GKG 2.1)
+  terms: "GDELT Project terms (https://www.gdeltproject.org/about.html): unlimited and unrestricted use for any academic, commercial or governmental use without fee; any use or redistribution must cite the GDELT Project and link to https://www.gdeltproject.org/"
+  timestamp_field: V2.1DATE
+  timestamp_semantics: "UTC batch time of the 15-minute GKG update (identical for all rows of a file); at or after publication; treated as availability time (PLANNING §6.4)"
+
+india_location_country_code: IN
+
+entities:
+  ADANIENT.NS:   {strong: ["adani enterprises"], weak: []}
+  ADANIPORTS.NS: {strong: ["adani ports", "adani ports and special economic zone", "adani ports & sez"], weak: []}
+  APOLLOHOSP.NS: {strong: ["apollo hospitals", "apollo hospitals enterprise"], weak: []}
+  ASIANPAINT.NS: {strong: ["asian paints"], weak: []}
+  AXISBANK.NS:   {strong: ["axis bank"], weak: []}
+  BSE.NS:        {strong: ["bse ltd", "bse limited"], weak: ["bse"]}            # "bse" is mostly the market/index, low precision expected
+  BAJAJ-AUTO.NS: {strong: ["bajaj auto"], weak: []}
+  BAJFINANCE.NS: {strong: ["bajaj finance"], weak: []}
+  BAJAJFINSV.NS: {strong: ["bajaj finserv"], weak: []}
+  BEL.NS:        {strong: ["bharat electronics"], weak: []}
+  BHARTIARTL.NS: {strong: ["bharti airtel"], weak: ["airtel"]}
+  CIPLA.NS:      {strong: ["cipla"], weak: []}
+  COALINDIA.NS:  {strong: ["coal india"], weak: []}
+  DRREDDY.NS:    {strong: ["dr reddy's laboratories", "dr. reddy's laboratories", "dr reddys laboratories", "dr reddy's", "dr. reddy's"], weak: []}
+  EICHERMOT.NS:  {strong: ["eicher motors"], weak: []}
+  ETERNAL.NS:    {strong: ["eternal ltd", "eternal limited", "zomato"], weak: []}   # Zomato -> Eternal (NSE symbol 2025-04-09)
+  GRASIM.NS:     {strong: ["grasim industries", "grasim"], weak: []}
+  HCLTECH.NS:    {strong: ["hcl technologies", "hcltech", "hcl tech"], weak: []}
+  HDFCBANK.NS:   {strong: ["hdfc bank"], weak: []}
+  HDFCLIFE.NS:   {strong: ["hdfc life", "hdfc life insurance"], weak: []}
+  HINDALCO.NS:   {strong: ["hindalco", "hindalco industries"], weak: []}
+  HINDUNILVR.NS: {strong: ["hindustan unilever"], weak: ["hul"]}
+  ICICIBANK.NS:  {strong: ["icici bank"], weak: []}
+  ITC.NS:        {strong: ["itc ltd", "itc limited"], weak: ["itc"]}
+  INFY.NS:       {strong: ["infosys"], weak: []}
+  INDIGO.NS:     {strong: ["interglobe aviation"], weak: ["indigo"]}              # airline brand; common word
+  JSWSTEEL.NS:   {strong: ["jsw steel"], weak: []}
+  JIOFIN.NS:     {strong: ["jio financial services", "jio financial", "reliance strategic investments"], weak: []}   # renamed 2023
+  KOTAKBANK.NS:  {strong: ["kotak mahindra bank"], weak: ["kotak"]}
+  LT.NS:         {strong: ["larsen & toubro", "larsen and toubro"], weak: ["l&t"]}
+  M&M.NS:        {strong: ["mahindra & mahindra", "mahindra and mahindra"], weak: ["m&m"]}
+  MARUTI.NS:     {strong: ["maruti suzuki", "maruti suzuki india", "maruti"], weak: []}
+  MAXHEALTH.NS:  {strong: ["max healthcare", "max healthcare institute"], weak: []}
+  NTPC.NS:       {strong: ["ntpc"], weak: []}
+  NESTLEIND.NS:  {strong: ["nestle india"], weak: []}
+  ONGC.NS:       {strong: ["oil and natural gas corporation", "oil & natural gas corporation", "ongc"], weak: []}
+  POWERGRID.NS:  {strong: ["power grid corporation of india", "power grid corporation", "powergrid"], weak: []}
+  RELIANCE.NS:   {strong: ["reliance industries"], weak: ["ril"]}
+  SBILIFE.NS:    {strong: ["sbi life", "sbi life insurance"], weak: []}
+  SHRIRAMFIN.NS: {strong: ["shriram finance", "shriram transport finance"], weak: []}   # renamed 2022-12-20
+  SBIN.NS:       {strong: ["state bank of india"], weak: ["sbi"]}
+  SUNPHARMA.NS:  {strong: ["sun pharmaceutical industries", "sun pharmaceutical", "sun pharma"], weak: []}
+  TCS.NS:        {strong: ["tata consultancy services"], weak: ["tcs"]}
+  TATACONSUM.NS: {strong: ["tata consumer products", "tata global beverages"], weak: []}   # renamed 2020
+  TATASTEEL.NS:  {strong: ["tata steel"], weak: []}
+  TECHM.NS:      {strong: ["tech mahindra"], weak: []}
+  TITAN.NS:      {strong: ["titan company"], weak: ["titan"]}
+  TRENT.NS:      {strong: ["trent ltd", "trent limited"], weak: ["trent"]}
+  ULTRACEMCO.NS: {strong: ["ultratech cement", "ultratech"], weak: []}

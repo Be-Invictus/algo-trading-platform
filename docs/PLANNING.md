@@ -3,6 +3,7 @@
 _Current version: v0.5.11 (see the version lines below)._
 
 Status: **In execution.** Phase 0 and M1a are complete on Windows (see PROJECT_STATUS.md for real test results); later sections remain the approved plan.
+**v0.5.12 (2026-11-11):** S1 GDELT feasibility evidence recorded (§6.4 note, §8.1 note, §10.2 rows); raw-file route NO-GO; BigQuery dry-run estimates recorded; final source decision pending. Documentation only; no methodology change.
 **v0.5.11 (2026-11-11):** D45 recorded (four approved M2 rule-semantics decisions; P1–P6 pending) and D46 recorded (schedule revision: M2 standalone 2.5 h session, separate methodology freeze, sessions re-dated from actual progress, two buffer sessions; §9.3.3); stale title corrected; LSTM-gate wording corrected by schedule arithmetic (cannot pass under D46; H3 = "not evaluated (time)"). Documentation only.
 **v0.5.10 (2026-11-11):** D44 recorded — seven M3 backtest-engine decisions (ledger-based returns, T9–T12, paisa rounding at point of use, sessions with no bar, non-session rows, special sessions, buy-and-hold test design); recorded only, not implemented (§0, §6.2, §10).
 **v0.5.9 (2026-11-11):** D43 recorded and implemented (verified execution prices, exclusion windows, D30 extended to rights issues; §0, §6.6.1, §10).
@@ -481,7 +482,7 @@ Each headline keeps both `published_at` and `effective_session`; tests assert th
 
 | Source | Timestamp available | What it means | How it's used |
 |---|---|---|---|
-| GDELT 2.0 | `DATEADDED` (as reported in D31) | When GDELT **first observed** the article, in UTC. Not the publication time; the article may have been published earlier | Treated as the availability time: converted UTC → IST, then the table above applies. Using the *later* observation time can only delay information, never create lookahead. **To confirm in the feasibility test:** `DATEADDED` is the field name in GDELT's *Events* table; the GKG uses a `DATE` field, so which field is used must be checked against GDELT's documentation |
+| GDELT 2.0 | `DATEADDED` (as reported in D31) | When GDELT **first observed** the article, in UTC. Not the publication time; the article may have been published earlier | Treated as the availability time: converted UTC → IST, then the table above applies. Using the *later* observation time can only delay information, never create lookahead. **To confirm in the feasibility test:** `DATEADDED` is the field name in GDELT's *Events* table; the GKG uses a `DATE` field, so which field is used must be checked against GDELT's documentation. **Verified 2026-11-11 (S1):** the GKG 2.1 field is `V2.1DATE`, the UTC time of the 15-minute update batch, identical for all rows of a file (codebook; 100% of sample rows); used as the availability time (`docs/data_sources.md` §8) |
 | IIT Roorkee News Headline Collection | First and last **observed** occurrence | When the headline was first and last seen, not when it was published | First-observed time is the availability time. If only a date is available → next session |
 | IN-FINews (2025) | Unverified | — | Not used until timestamp metadata is verified |
 
@@ -754,6 +755,8 @@ These findings come from the student's research. I haven't independently verifie
 4. Extrapolate download size and time for the full period. **Decide go/no-go before any full download.**
 
 Results go into `docs/data_sources.md` and are presented at Milestone A.
+
+**S1 results (2026-11-11; details and sources in `docs/data_sources.md` §8).** Feasibility test run on 2015-07-15, 2020-07-15 and 2025-07-15 (all 288 files). Page titles exist only from **2019-09-22** (0% titled in the 2015 sample); the raw-file route for the full period (≈ 3.86 TB) is **NO-GO** (student decision). A BigQuery sandbox console **dry run** (not executed) estimates 0.33 TB for 2019-09-22..2026-11-09. No free source was found for 2017-01..2019-09-21. The final source decision and approvals A3–A6 are pending; coverage adequacy and entity precision are not yet measured. No methodology, eligibility or preregistration text is changed by these results.
 
 **Costs:** official NSE sources for the NSE transaction charge, STT, stamp duty and SEBI fee; Zerodha only for delivery brokerage and the DP charge (§6.1).
 
@@ -1157,7 +1160,7 @@ Each is a short review of a one-page summary within that day's session. Within a
 | H3 qualified-support logic (audit C6) | Before the preregistration commit (Day 9) | "Supported (qualified)" can currently be reached partly from inconclusive comparisons; needs a fix before it's frozen, even though H3 will likely not be evaluated |
 | ~~Buy-and-hold vs `Adj Close` acceptance test (audit C5)~~ | — | **Decided 2026-11-11 (D44 M3-7):** independent one-share price + dividend reconstruction, exact to the paisa; `Adj Close` diagnostic only. Implemented in M3 |
 | **D38 — handling of sessions with no news** (missing news is not neutral) | Before the preregistration commit (Day 9) | Options (a)/(b)/(c) in §6.6.1; (a) recommended |
-| GDELT: availability of headline/title text for FinBERT; timestamp field (`DATEADDED` vs `DATE`); exact open-use terms; India/constituent coverage | Day 5 feasibility test | If titles aren't available for the period, H1/H2 need another text source or become "inconclusive (sample)" |
+| GDELT: availability of headline/title text for FinBERT; timestamp field (`DATEADDED` vs `DATE`); exact open-use terms; India/constituent coverage | Day 5 feasibility test | **Partly resolved 2026-11-11 (S1):** titles only from 2019-09-22; field `V2.1DATE` (batch time); terms: unrestricted use with citation/link. India/constituent coverage measured on 3 days only; per-stock, per-session coverage not yet measured (`docs/data_sources.md` §8) |
 | IIT Roorkee collection: confirm the CC-BY 2.5 IN attribution requirements and observed-time semantics | Day 5 | Supplementary 2015–2016 only |
 | IN-FINews (2025): licence and timestamp metadata | Before any use | Not used until verified |
 | **P1 (M2, pending):** MA tie, SMA50 = SMA200 | Before S2, at the latest at the S2 opening gate | Options: (a) 0, flat; (b) hold the previous target; (c) 1. Recommendation (a): stateless and conservative. Not decided by D45 |
@@ -1173,7 +1176,7 @@ Each is a short review of a one-page summary within that day's session. Within a
 | **D29 — LLM provider and budget** | Day 9 (19 Nov) | Tool calling + Windows Python; commercial API, free tier or local model |
 | Unattended PC runs | Day 1 | Required by the schedule (R6) |
 | College presentation dates (Presentations 2–5) and whether a written report is required | As soon as possible | Report-writing time isn't in the schedule |
-| Historical news source (GDELT go/no-go) | Day 5 | From the feasibility test |
+| Historical news source (GDELT go/no-go) | S1 (D46) | Raw-file route **NO-GO** (2026-11-11). BigQuery route (R1, from 2019-09-22) validated by dry run only; **final decision and A3–A6 pending** |
 | News coverage threshold X | Day 6 | Coverage statistics only |
 | Demerger/merger stock-periods to exclude | Day 4 → Milestone A | Excluded by default |
 | LSTM gate | Milestone A (status) | §9.5: cannot pass under D46 (S1–S6 need at least 6 of the 8 pre-GenAI sessions); H3 = 'not evaluated (time)' |
@@ -1254,3 +1257,4 @@ Each is a short review of a one-page summary within that day's session. Within a
 - 2026-11-11 — Label decision (student-confirmed): **M1g — news module** (previously labelled M1f here), **M1f — symbol-history investigation**. Updated the §9.3.1 workload row and the §9.3.2 Day 5 row. Label only: no change to scope, schedule, dates or any pending decision.
 - 2026-11-11 — v0.5.11: **D45** recorded (the student's four M2 decisions M2-D1–M2-D4, unchanged in meaning) and **D46** recorded (schedule revision, new §9.3.3 with the M2 mandatory criteria M2-A1–M2-A11 and the carry-over rule; §9.3.2 kept as the baseline). §0, §3 contract comments, §6.6.1 pointer, §9.3.1 notes, §9.5 and §9.9 re-dated references, §10.1 rows, §10.2 pending P1–P6, stale title corrected. Documentation only: no code, tests, config (no `strategies.yaml`), schema, data or execution output changed.
 - 2026-11-11 — v0.5.11 (continued): LSTM-gate wording corrected after the student found two contradictions in earlier drafts. Schedule arithmetic: S1–S6 Must-have work = 13.5 h (14.0 h with S6's buffer) > 12.5 h in five sessions, so at most two pre-GenAI sessions (S7–S8) can be free; the gate cannot pass under D46, M7 is unavailable and H3 = "not evaluated (time)" (approved by the student). Updated: D28 row, D46 row, §9.3.3 S3 row and LSTM bullet, §9.5 note, heading and criteria 1 and 4, §9.9 Milestone A, §10.2 LSTM-gate row. No acceptance criterion, GenAI session, code-freeze or submission date changed.
+- 2026-11-11 — v0.5.12: S1 GDELT feasibility checkpoint (documentation only): verified timestamp field, title start date 2019-09-22, raw-file NO-GO, BigQuery dry-run estimates (0.33 TB / 4.1 GB, not executed); final source decision and A3–A6 pending. No preregistration, hypothesis, eligibility, strategy or schema change.
