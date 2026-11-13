@@ -467,7 +467,7 @@ The M1f finding (§7) was approved individually by the student after reviewing t
 
 ## 8. News: GDELT feasibility (M1g, S1, 2026-11-11) — checkpoint, final decision pending
 
-**Status.** The raw-file bulk route is **NO-GO** (student decision). The BigQuery route (R1) is validated by a console **dry run only**. **D47 (2026-11-11): conditional GO** for BigQuery over 2019-09-22..2026-11-09, gated by a July 2020 pilot compared with the 828-record 2020-07-15 raw-file reference; full extraction starts only after the pilot comparison is reported to the student. Nothing has been extracted from BigQuery yet.
+**Status.** The raw-file bulk route is **NO-GO** (student decision). The BigQuery route (R1) is **not yet validated**: no BigQuery dry run, API call, OAuth authentication or query has been verified (D48, §8.3). **D47 (2026-11-11): conditional GO** for BigQuery over 2019-09-22..2026-11-09, gated by a July 2020 pilot compared with the 828-record 2020-07-15 raw-file reference; full extraction starts only after the pilot comparison is reported to the student. Nothing has been extracted from BigQuery yet.
 
 ### 8.1 Feasibility test on raw GKG files (PLANNING §8.1)
 - **Scope:** 3 UTC days, all 96 15-minute GKG 2.1 files each (288 files, 2,703.8 MB, 639.3 s, 0 errors). Files exclusive-created under `data/raw/gdelt_feasibility/` (git-ignored). Manifests `data/manifests/gdelt_feasibility_fetch_20261111T123038IST.json` (fetch) and `gdelt_feasibility_20261111T123047IST.json` (analysis).
@@ -500,24 +500,31 @@ The M1f finding (§7) was approved individually by the student after reviewing t
 | IIT Roorkee collection: Jan 2014–Dec 2016, ≈ 12.5M headlines, first/last **observed** timestamps, CC-BY 2.5 IN | `https://sites.google.com/view/headlinedataset/home` |
 | **No free source found for 2017-01-01..2019-09-21** | Time-boxed check, 2026-11-11 |
 
-### 8.3 BigQuery sandbox dry run (R1; A1 and A2 approved)
-Performed by the student in the BigQuery console on 2026-11-11. **Estimates only; neither query was executed; no data was downloaded.**
+### 8.3 BigQuery figures reported in the session (R1; A1 and A2 approved) — provenance unverified (corrected 2026-11-11, D48)
+**Correction (D48).** This section originally recorded a "console dry run performed by the student". A review of the Claude Code session transcripts (2026-11-11) found:
+- **Claude never contacted BigQuery or Google Cloud.** Its only Google-related actions were reading public documentation (BigQuery pricing and sandbox pages, the GDELT partitioned-tables blog). At 07:34 and 07:37 UTC it stated that it could not run the dry run.
+- The figures below entered the record **only as text in two student messages** (07:50:59 and 07:52:32 UTC; 13:20 and 13:22 IST), about 5 minutes after Claude first sent the console instructions (07:46:02 UTC) and 1 min 36 s after it repeated them (07:49:23 UTC). The student does not recall performing a console dry run. No screenshot, job ID or project ID was recorded.
+- **No project ID** appears anywhere; `atrp-gdelt-sandbox` was only an example name in Claude's instructions.
+- This PC has no `.env`, OAuth client file, token cache, gcloud configuration or BigQuery output.
 
-| Item | Result |
-|---|---|
-| Table | `gdelt-bq.gdeltv2.gkg_partitioned` |
-| Partitioning | DAY, ingestion time, `_PARTITIONTIME` |
-| Required columns (all present) | `DATE` INTEGER; `GKGRECORDID`, `SourceCommonName`, `DocumentIdentifier`, `Organizations`, `Locations`, `Extras` STRING |
-| Dry run, full window 2019-09-22..2026-11-09 | **0.33 TB** (pre-dry-run estimate from sample files: 0.29–0.39 TB) |
-| Dry run, July 2020 | **4.1 GB** (pre-dry-run estimate: 3–5 GB) |
-| Scaling | 0.132 GB/day (July 2020) vs 0.127 GB/day (full window): consistent; partition pruning effective |
-| Sandbox | Indicator visible; no billing account; no credit card requested |
-| Quota | One full pass ≈ 0.33 TB; one complete re-run ≈ 0.66 TB in total, within the 1 TiB monthly sandbox quota |
+**Verified status (2026-11-11): no BigQuery dry run, API call, OAuth authentication or query has been verified.** Whether a Google Cloud project or a billing account exists is unknown.
 
-The SQL (recall-safe pre-filter generated from `config/news.yaml`; exact matching remains local in Python) was kept as a scratch file and is reproduced in the session record. A ±1-day padding of the partition bounds, with the exact `DATE` filter kept, is proposed for implementation (part of A4).
+| Item | Value as recorded | Provenance |
+|---|---|---|
+| Table | `gdelt-bq.gdeltv2.gkg_partitioned` | Public GDELT documentation (blog, 2016-08-15) read by Claude; existence not inspected |
+| Partitioning | DAY, ingestion time, `_PARTITIONTIME` | **User-reported**, not independently verified; `_PARTITIONTIME` is consistent with the GDELT blog |
+| Required columns | `DATE` INTEGER; `GKGRECORDID`, `SourceCommonName`, `DocumentIdentifier`, `Organizations`, `Locations`, `Extras` STRING | **User-reported**, not independently verified |
+| Full window 2019-09-22..2026-11-09 | **0.33 TB** | **User-reported, provenance unverified** — not a verified BigQuery dry-run result |
+| July 2020 | **4.1 GB** | **User-reported, provenance unverified** |
+| Full window / July 2020 | 0.29–0.39 TB / 3–5 GB | **Claude's estimate from the downloaded sample files** (07:37 UTC), not a BigQuery measurement. The user-reported figures lie inside these ranges |
+| Scaling | 0.132 vs 0.127 GB/day | Claude's arithmetic on the user-reported figures; **not evidence** of partition pruning |
+| Sandbox / billing | "Indicator visible; no billing account; no credit card requested" | **User-reported, not independently verified** |
+| Quota | Sandbox limit 1 TiB per month | Google documentation (read by Claude). Whether one pass plus one re-run fits is **unverified**; both the user-reported figure and Claude's estimate suggest it would |
+
+The SQL that the student was asked to validate (recall-safe pre-filter generated from `config/news.yaml`) was written to a scratch file and is reproduced in the session record. A ±1-day padding of the partition bounds, with the exact `DATE` filter kept, was adopted in A4. The first verified figures will come from the extractor's free dry run, recorded with the date and project.
 
 ### 8.4 Limitations and pending decisions
-- **Not verified by the dry run:** regex behaviour in BigQuery, returned row counts, result size, export route.
+- **Not verified (D48):** bytes processed, schema, partitioning, sandbox and billing status (§8.3); regex behaviour in BigQuery; returned row counts; result size; export route.
 - **Research:** headline window 2019-09-22..2026-11-09 only (≈ 60% of the study period); the 2017–2019 gap stays documented; IIT Roorkee is not combined with GDELT in the primary analysis; per-stock, per-session coverage is not yet measured; H1/H2 eligibility rules and the preregistration draft are unchanged.
 - **Decided (D47, 2026-11-11):** conditional GO (pilot gate); A3 dependencies pinned at pilot implementation; A4 monthly resumable Parquet extraction with manifests and a cumulative-bytes cap, no schema change; A5 translated records excluded from the primary analysis and counted separately; A6 remaining work in the Thu 12 Nov S1 session.
-- **Pending:** the July 2020 pilot and its comparison with the 828-record reference; precision labels; H-NW proposal (H1/H2 over the news window on identical sessions; not adopted); syndicated duplicates; D38; sentiment-score formula (S6).
+- **Pending:** whether a Google Cloud sandbox project and billing account exist (student check, D48); the first verified dry run; the July 2020 pilot and its comparison with the 828-record reference; precision labels; H-NW proposal (H1/H2 over the news window on identical sessions; not adopted); syndicated duplicates; D38; sentiment-score formula (S6).
