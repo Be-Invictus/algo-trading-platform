@@ -1,0 +1,48 @@
+# config/strategies.yaml — M2 technical strategies (D45, D50). FROZEN METHODOLOGY CONFIG (CLAUDE.md "Ask before"):
+# any change needs the student's explicit approval and a dated amendment; never edited after results are seen.
+#
+# Scope: the STRATEGY SECTION ONLY (D50 C2). The screener rule is added at the S3 methodology freeze; the hybrid
+# (M6) rule is added later. Nothing else belongs here.
+#
+# Contract (PLANNING §3, D45, D50): every strategy returns an integer target in {0, 1} (0 = cash, 1 = long) for
+# every input session, decided with data up to and including close t; no internal shift (M3 executes at open t+1);
+# long/flat only (no shorts, no leverage, no strategy-specific execution). Input: atrp.data.signals
+# (session_date + signal_* only; unverified rows blanked, D50 C3). Unverified or missing closes are missing rows:
+# indicators use valid observations only, never forward-filled; a missing close holds the previous target (D44 M3-4,
+# D50 C4). Warm-up is counted in valid closes, per strategy (D45 M2-D4). Comparisons are exact floats, no epsilon
+# (D50 P5d). Before readiness the target is 0 (D50 P4).
+
+schema_version: 1
+price_input: signal_close            # D50 P5c: the only price column read by all three strategies
+
+strategies:
+  ma_50_200:
+    kind: moving_average_level       # D45 M2-D1: level-based, not crossover events
+    fast_window: 50
+    slow_window: 200
+    long_when: fast_above_slow       # SMA50 > SMA200 -> 1; SMA50 < SMA200 -> 0
+    tie_target: 0                    # D50 P1: SMA50 == SMA200 -> 0
+    warmup_valid_closes: 200         # D45 M2-D4
+    at_readiness: apply_level_rule   # D50 P4: level rule applies immediately at readiness
+
+  rsi_14:
+    kind: rsi_wilder                 # D45 M2-D2
+    period: 14
+    seed: simple_mean_first_period   # D50 P5a: first averages = simple mean of the first 14 changes, then alpha = 1/14
+    entry_below: 30                  # strict: RSI < 30 -> enter (D45 M2-D2)
+    exit_above: 70                   # strict: RSI > 70 -> exit (D45 M2-D2)
+    flat_window_rsi: 50              # D45 M2-D3: average gain = average loss = 0 -> RSI 50 (no signal)
+    zero_loss_rsi: 100               # D50 P5b: average loss = 0 < average gain -> RSI 100
+    warmup_valid_closes: 15          # D45 M2-D4 (14 price changes)
+    at_readiness: flat_until_trigger # D50 P4: start flat, need a fresh entry on or after the readiness session
+
+  bollinger_20_2:
+    kind: bollinger                  # D50 C1: base rule confirmed
+    window: 20
+    num_std: 2.0
+    std_ddof: 0                      # D50 P2: population standard deviation
+    entry: close_below_lower         # D50 P3: strict, close < lower band
+    exit: close_at_or_above_middle   # D50 P3: close >= middle band
+    zero_std: no_special_case        # D50 P5e: sigma = 0 -> lower = middle = close; strict entry cannot trigger
+    warmup_valid_closes: 20          # D45 M2-D4
+    at_readiness: flat_until_trigger # D50 P4
