@@ -27,6 +27,7 @@ from atrp.data.gdelt_bq import (APPROVAL_FILE_NAME, COMPARISON_CODE, ENTITY_CONF
                                 recorded_hash_matches,
                                 MonthResult, NewsConfig, PythonPrefilter, approval_path, assemble_pilot_report,
                                 authorise_execution, explain_difference, load_user_credentials, pilot_gate_status,
+                                blocking_duplicates, pilot_duplicates, pilot_verdict,
                                 write_pilot_report, append_job_log, build_prefilter, build_sql,
                                 compare_record_sets, cumulative_billed, extract_month, find_month, load_bq_settings,
                                 month_chunks, month_state, re2_to_python, read_job_log, sha256_text, _exclusive_write)
@@ -531,8 +532,19 @@ def content_diff(rid, which):
             **side("raw", f, ["INFY.NS"] if f is hit else [])}
 
 
-def make_report(s, mdir, root, kind="exact", stamp="20261113T010000", equivalence=EQUIV_OK):
+def occurrence(fields, match, stream="english"):
+    """One pilot row's evidence, as the comparison script stores it per occurrence."""
+    return {"stream": stream, "DATE": 20200715000000, "bq_fields": fields, **side("pilot", fields, match)}
+
+
+HIT, MISS = raw_fields("Infosys shares"), raw_fields("Infosis shares")
+DUP_REF = "20200715000000-7"                                           # a reference id
+
+
+def make_report(s, mdir, root, kind="exact", stamp="20261113T010000", equivalence=EQUIV_OK, duplicates=None):
     pid = pilot_dataset_id(s, mdir)
+    if duplicates is None:
+        duplicates = pilot_duplicates({}, set(REF_IDS))                # no duplicated record id
     if kind == "exact":
         cmp, diffs = compare_record_sets(set(REF_IDS), set(REF_IDS)), []
     else:
@@ -545,7 +557,7 @@ def make_report(s, mdir, root, kind="exact", stamp="20261113T010000", equivalenc
         if kind == "missing":
             diffs = diffs[:1]                                          # one difference not listed at all
     rep = assemble_pilot_report(s, mdir, pid, cmp, diffs, equivalence, "IN", {}, stamp, "2026-11-13T05:30:00+05:30",
-                                root)
+                                root, duplicates=duplicates)
     return rep, write_pilot_report(rep, mdir)
 
 
@@ -677,6 +689,139 @@ def test_hand_edited_explanation_or_verdict_is_rejected(tmp_path):
     rep["verdict"], rep["unexplained"], rep["dataset_id"] = VERDICT_EXPLAINED, 0, "gdelt_bq_pilot_compare_20261113T020000IST"
     write_pilot_report(rep, mdir)
     assert state(s, mdir, root) == "report_invalid"                    # verdict recomputed from the evidence
+
+
+# --- duplicate record ids (strict rule, 2026-11-14): never a false EXACT_MATCH or EXPLAINED_DIFFERENCES
+
+def test_duplicate_with_identical_content_fails_instead_of_exact_match(tmp_path):
+    """Test 1: the reference holds the id once, the pilot twice (identical copies, both matched). The id sets are
+    still equal (828 = 828), which used to give EXACT_MATCH."""
+    s, mdir, root = gate_env(tmp_path, authorised=True)
+    run_month(s, mdir, FakeRunner(), s.pilot_month, root=root)
+    dups = pilot_duplicates({DUP_REF: [occurrence(HIT, ["INFY.NS"]), occurrence(HIT, ["INFY.NS"])]}, set(REF_IDS))
+    rep, path = make_report(s, mdir, root, "exact", duplicates=dups)
+    assert rep["comparison"]["equal"] and rep["comparison"]["pilot"] == 828    # the set view alone looks perfect
+    assert rep["verdict"] == VERDICT_FAILED and rep["duplicates"]["blocking"] == [DUP_REF]
+    assert rep["duplicates"]["pilot"][DUP_REF]["count"] == 2
+    st = pilot_gate_status(s, mdir, PF.sha256(), root)
+    assert st["state"] == "failed" and "1 blocking duplicate" in st["detail"]
+    approve(s, path, report_verdict=VERDICT_EXACT)                      # cannot be approved as a match
+    assert state(s, mdir, root) == "failed"
+    assert_refused_without_bigquery(s, mdir, root, "failed")
+
+
+def test_duplicate_with_different_content_keeps_both_copies_and_fails(tmp_path):
+    """Test 2: same id, different raw content (one copy matches, one does not); both copies' evidence is kept."""
+    s, mdir, root = gate_env(tmp_path, authorised=True)
+    run_month(s, mdir, FakeRunner(), s.pilot_month, root=root)
+    dups = pilot_duplicates({DUP_REF: [occurrence(HIT, ["INFY.NS"]), occurrence(MISS, [])]}, set(REF_IDS))
+    rep, _ = make_report(s, mdir, root, "exact", duplicates=dups)
+    occ = rep["duplicates"]["pilot"][DUP_REF]["occurrences"]
+    assert [o["bq_fields"]["Extras"] for o in occ] == [HIT["Extras"], MISS["Extras"]]   # nothing overwritten
+    assert [o["pilot_local_match"] for o in occ] == [["INFY.NS"], []]
+    assert rep["verdict"] == VERDICT_FAILED and state(s, mdir, root) == "failed"
+
+
+def test_duplicate_matched_only_in_pilot_fails_even_if_not_in_reference():
+    rid = "20200715000000-55555"
+    dups = pilot_duplicates({rid: [occurrence(MISS, []), occurrence(HIT, ["INFY.NS"])]}, set(REF_IDS))
+    assert dups["pilot"][rid]["in_reference"] is False and blocking_duplicates(dups) == [rid]
+
+
+def test_unmatched_duplicate_outside_reference_is_diagnostic_only(tmp_path):
+    s, mdir, root = gate_env(tmp_path, authorised=True)
+    run_month(s, mdir, FakeRunner(), s.pilot_month, root=root)
+    rid = "20200715000000-55555"
+    dups = pilot_duplicates({rid: [occurrence(MISS, []), occurrence(MISS, []), occurrence(MISS, [])],
+                             "20200715000000-1": [occurrence(HIT, ["INFY.NS"])]}, set(REF_IDS))
+    assert list(dups["pilot"]) == [rid] and dups["pilot"][rid]["count"] == 3 and dups["blocking"] == []
+    rep, _ = make_report(s, mdir, root, "exact", duplicates=dups)
+    assert rep["verdict"] == VERDICT_EXACT and rep["duplicates"]["pilot"][rid]["count"] == 3   # reported, not blocking
+    assert state(s, mdir, root) == "exact_match_pending_review"
+
+
+def test_matched_translated_duplicate_outside_english_comparison_is_diagnostic(tmp_path):
+    """Approved scope (2026-11-14): a duplicate matched only in translated copies is outside the English comparison
+    and does not block an otherwise valid pilot; its copies and matches are still reported."""
+    from atrp.data.gdelt import record_language_stream
+    rid = "20200715000000-T5"
+    assert record_language_stream(rid) == "translated"
+    s, mdir, root = gate_env(tmp_path, authorised=True)
+    run_month(s, mdir, FakeRunner(), s.pilot_month, root=root)
+    dups = pilot_duplicates({rid: [occurrence(HIT, ["INFY.NS"], "translated"),
+                                   occurrence(HIT, ["INFY.NS"], "translated")]}, set(REF_IDS))
+    rep, _ = make_report(s, mdir, root, "exact", duplicates=dups)
+    assert rep["verdict"] == VERDICT_EXACT and rep["duplicates"]["blocking"] == []
+    e = rep["duplicates"]["pilot"][rid]
+    assert e["count"] == 2 and e["in_reference"] is False
+    assert [(o["stream"], o["pilot_local_match"]) for o in e["occurrences"]] == [("translated", ["INFY.NS"])] * 2
+    assert state(s, mdir, root) == "exact_match_pending_review"
+
+
+def test_matched_english_duplicate_outside_reference_fails(tmp_path):
+    """The same duplicate in the English stream takes part in the comparison and blocks: FAILED."""
+    rid = "20200715000000-55555"
+    s, mdir, root = gate_env(tmp_path, authorised=True)
+    run_month(s, mdir, FakeRunner(), s.pilot_month, root=root)
+    dups = pilot_duplicates({rid: [occurrence(HIT, ["INFY.NS"]), occurrence(HIT, ["INFY.NS"])]}, set(REF_IDS))
+    rep, _ = make_report(s, mdir, root, "exact", duplicates=dups)
+    assert rep["verdict"] == VERDICT_FAILED and rep["duplicates"]["blocking"] == [rid]
+    e = rep["duplicates"]["pilot"][rid]
+    assert e["count"] == 2 and e["in_reference"] is False
+    assert [(o["stream"], o["pilot_local_match"]) for o in e["occurrences"]] == [("english", ["INFY.NS"])] * 2
+    st = pilot_gate_status(s, mdir, PF.sha256(), root)
+    assert st["state"] == "failed" and "1 blocking duplicate" in st["detail"]
+
+
+def test_raw_side_duplicate_fails():
+    dups = pilot_duplicates({}, set(REF_IDS), {DUP_REF: 2, "20200715000000-1": 1})
+    assert list(dups["raw"]) == [DUP_REF] and dups["raw"][DUP_REF] == {"count": 2, "in_reference": True}
+    assert dups["blocking"] == [DUP_REF]
+    cmp = compare_record_sets(set(REF_IDS), set(REF_IDS))
+    assert pilot_verdict(cmp, [], EQUIV_OK, "IN", dups) == VERDICT_FAILED
+    assert pilot_verdict(cmp, [], EQUIV_OK, "IN", pilot_duplicates({}, set(REF_IDS))) == VERDICT_EXACT
+
+
+def test_duplicated_difference_is_never_explained_by_c1(tmp_path):
+    """A difference C1 would explain stops being explained once its id is duplicated, and the report fails."""
+    d = content_diff(EXTRA, "only_pilot")
+    assert explain_difference(d, EQUIV_OK, "IN") is not None
+    assert explain_difference({**d, "pilot_occurrences": 1, "raw_occurrences": 1}, EQUIV_OK, "IN") is not None
+    assert explain_difference({**d, "pilot_occurrences": 2}, EQUIV_OK, "IN") is None
+    assert explain_difference({**d, "raw_occurrences": 2}, EQUIV_OK, "IN") is None
+    s, mdir, root = gate_env(tmp_path, authorised=True)
+    run_month(s, mdir, FakeRunner(), s.pilot_month, root=root)
+    dups = pilot_duplicates({EXTRA: [occurrence(HIT, ["INFY.NS"]), occurrence(HIT, ["INFY.NS"])]}, set(REF_IDS))
+    rep, _ = make_report(s, mdir, root, "explained", duplicates=dups)
+    assert rep["verdict"] == VERDICT_FAILED and rep["duplicates"]["blocking"] == [EXTRA]
+
+
+def test_existing_verdicts_unchanged_without_duplicates(tmp_path):
+    s, mdir, root = gate_env(tmp_path, authorised=True)
+    run_month(s, mdir, FakeRunner(), s.pilot_month, root=root)
+    for kind, verdict in (("exact", VERDICT_EXACT), ("explained", VERDICT_EXPLAINED),
+                          ("unexplained", VERDICT_FAILED), ("missing", VERDICT_FAILED)):
+        rep, _ = make_report(s, mdir, root, kind, stamp=f"2026111{len(kind)}T0{len(kind)}0000")
+        assert rep["verdict"] == verdict and rep["duplicates"] == {"pilot": {}, "raw": {}, "blocking": []}, kind
+
+
+@pytest.mark.parametrize("edit", ["drop_section", "drop_occurrence", "clear_blocking", "drop_stream"])
+def test_hand_edited_duplicates_section_is_rejected(tmp_path, edit):
+    s, mdir, root = gate_env(tmp_path, authorised=True)
+    run_month(s, mdir, FakeRunner(), s.pilot_month, root=root)
+    dups = pilot_duplicates({DUP_REF: [occurrence(HIT, ["INFY.NS"]), occurrence(HIT, ["INFY.NS"])]}, set(REF_IDS))
+    rep, _ = make_report(s, mdir, root, "exact", duplicates=dups)
+    if edit == "drop_section":
+        del rep["duplicates"]
+    elif edit == "drop_occurrence":
+        rep["duplicates"]["pilot"][DUP_REF]["occurrences"].pop()
+    elif edit == "drop_stream":                                        # stream unknown -> malformed, never "outside"
+        del rep["duplicates"]["pilot"][DUP_REF]["occurrences"][0]["stream"]
+    else:
+        rep["duplicates"]["blocking"] = []
+    rep["verdict"], rep["dataset_id"] = VERDICT_EXACT, "gdelt_bq_pilot_compare_20261113T020000IST"
+    write_pilot_report(rep, mdir)
+    assert state(s, mdir, root) == "report_invalid"                    # verdict recomputed from the occurrences
 
 
 # --- C1 on raw content only

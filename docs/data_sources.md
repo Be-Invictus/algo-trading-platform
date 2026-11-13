@@ -567,12 +567,23 @@ The SQL that the student was asked to validate (recall-safe pre-filter generated
 ### 8.6 D47 pilot acceptance, evidence binding and approval record (2026-11-13)
 **Acceptance (D47, unchanged):** the July 2020 pilot passes if the English-stream matches for UTC day 2020-07-15 equal the 828-record raw-file reference, **or** every difference is explained. A failed pilot stops the route and returns to the student. The report goes to the student before any full extraction.
 
+**Reference scope (clarified 2026-11-14; D47 unchanged).** The 828-record reference covers **UTC day 2020-07-15 only**: 828 unique English-stream record ids matched to any research stock (1,104 record–stock rows, no repeated pair), from the 96 raw files of that day. No full-month reference exists and D47 does not require one. The other July 2020 days of the pilot extract receive the structural checks only (`validate_result`: exact columns and types, every `DATE` inside the month, no NULL ids or dates), plus the partition-lag and language-stream counts in the manifest.
+
+**Duplicate record ids (strict rule, approved by the student 2026-11-14).** The raw GDELT source contains duplicated record ids: the 2020-07-15 raw files hold 193,955 records but 193,871 unique ids; 84 ids occur twice, each within one 15-minute file with different content, none of them in the 828 reference (measured 2026-11-14). The comparison keeps every pilot row of the day with its own evidence, including its language stream (report section `duplicates`; nothing is overwritten), and counts raw-file rows per compared id. Language-stream scope (approved by the student 2026-11-14):
+- **English-stream duplicates taking part in the comparison → FAILED:** a duplicated id that is in the reference, or that is matched in any of its English-stream pilot copies.
+- **Translated (and unknown-form) duplicates outside the English comparison → diagnostic only:** a duplicated id matched only in translated copies, and not in the reference, is listed with all its copies and matches but does not affect the verdict (A5: translated records are counted apart).
+- **Raw-side duplicates among the compared ids → FAILED:** any compared id (English-stream pilot match or reference record) that occurs more than once in the raw files. The 2020-07-15 raw files contain English-stream records only (measured 2026-11-14).
+
+A blocking duplicate is never explained by C1. Pilot duplicates that match nothing and are not in the reference are reported as diagnostics only. A stored copy without a language stream makes the section malformed (report invalid), never "outside the comparison". This rule applies to the pilot comparison only; duplicate handling in coverage and sentiment calculations is a separate open item (syndicated duplicates, §8.4) and is not decided here.
+
+**Limitation of the duplicate check at the gate (documented 2026-11-14).** When the gate re-verifies a report (`verify_pilot_report`), it checks only the **internal consistency** of the stored duplicate evidence: the section must be present and well-formed, each stored count must equal the number of stored copies, and the blocking ids and the verdict must follow from the stored copies. It does **not** reconstruct the duplicate section from the pilot Parquet file, so it does not prove that the stored evidence is authentic or complete. A deliberate, coordinated edit (for example, removing a duplicated id from the section together with the occurrence counts on its difference entry, or marking it as outside the reference with no match) would pass this check. The controls against that are the SHA-256 of the pilot Parquet and of every other input recorded in the report (the source file itself cannot be altered unnoticed), the student's review of the comparison report, and the approval record bound to the report's SHA-256. This is the same trust boundary as for the listed differences and their explanations. An independent recount from the Parquet file was considered and not implemented.
+
 **Verdicts** (`scripts/gdelt_bq_pilot_compare.py`; logic in `atrp.data.gdelt_bq.pilot_verdict`):
 | Verdict | Meaning |
 |---|---|
 | `EXACT_MATCH` | the two record sets are equal (828 = 828, no differences) |
 | `EXPLAINED_DIFFERENCES` | every difference is listed and explained by a rule of the explanation catalogue, from the evidence recorded for it |
-| `FAILED` | any difference unexplained or not listed, or a reference count other than 828 → D47: stop and return to the student |
+| `FAILED` | any difference unexplained or not listed, a reference count other than 828, or a blocking duplicate record id (below) → D47: stop and return to the student |
 
 **Raw-content comparison (corrected 2026-11-13).** The pilot side derives the matcher inputs (title from `Extras`, organizations, India flag from `Locations`) in Python from the **raw** BigQuery columns. It uses the same function (`matcher_inputs`) as for the raw-file rows, never the SQL-derived `page_title_raw` / `india`. Differences between the SQL-derived and Python-derived values are reported as `sql_derivation_mismatches`, a diagnostic only.
 
@@ -589,7 +600,7 @@ Anything else is unexplained, so the verdict is FAILED; no explanation is guesse
 |---|---|
 | `pilot_not_extracted`, `no_report` | nothing to review yet |
 | `report_invalid` | the evidence hashes or the verdict no longer match the report |
-| `failed` | unexplained differences (D47 failed pilot) |
+| `failed` | unexplained differences or blocking duplicate record ids (D47 failed pilot) |
 | `exact_match_pending_review` | exact match; no approval record |
 | `explained_differences_pending_review` | explained differences, not yet accepted by the student |
 | `exact_match_reviewed_not_authorised`, `explained_differences_accepted_not_authorised` | reviewed (and accepted); full extraction not authorised |

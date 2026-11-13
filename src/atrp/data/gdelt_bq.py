@@ -794,6 +794,8 @@ def explain_difference(d: dict, raw_equivalence: dict | None, india_code: str) -
     re-derived from the raw fields, at least one input differs, and the matcher result differs."""
     if not (raw_fields_equivalent(raw_equivalence) and d.get("in_pilot_extract") and d.get("in_raw")):
         return None
+    if d.get("pilot_occurrences", 1) != 1 or d.get("raw_occurrences", 1) != 1:
+        return None                                    # a duplicated record id is never explained (strict rule)
     b, f = d.get("bq_fields"), d.get("file_fields")
     if not (isinstance(b, dict) and isinstance(f, dict) and set(b) == set(f) == set(RAW_FIELDS)):
         return None
@@ -810,11 +812,63 @@ def explain_difference(d: dict, raw_equivalence: dict | None, india_code: str) -
                     f"raw {d.get('raw_local_match')}."}
 
 
-def pilot_verdict(comparison: dict, differences: list[dict], raw_equivalence: dict | None, india_code: str) -> str:
-    """EXACT_MATCH, EXPLAINED_DIFFERENCES (every difference explained by the catalogue) or FAILED."""
+def pilot_duplicates(pilot_occurrences: dict[str, list[dict]], reference_ids: set[str],
+                     raw_occurrences: dict[str, int] | None = None) -> dict:
+    """Duplicate record ids of the pilot comparison (strict rule, approved 2026-11-14).
+
+    ``pilot_occurrences``: every pilot row on the reference day, grouped by GKGRECORDID (all language streams), each
+    occurrence with its own evidence (``bq_fields``, matcher inputs, ``pilot_local_match``). ``raw_occurrences``:
+    number of raw-file rows per record id compared. Only ids occurring more than once are listed. Blocking (the
+    verdict is then FAILED): a pilot duplicate that is in the reference or matched in any of its English-stream copies
+    (the copies that take part in the English comparison), and any raw duplicate among the compared ids. Pilot
+    duplicates that match nothing, or match only in translated / unknown-form copies outside the English comparison,
+    and are not in the reference, are diagnostics only. This rule applies to the D47 pilot comparison only; it decides nothing about duplicates in
+    coverage or sentiment calculations."""
+    pilot = {rid: {"count": len(occ), "in_reference": rid in reference_ids, "occurrences": list(occ)}
+             for rid, occ in sorted(pilot_occurrences.items()) if len(occ) > 1}
+    raw = {rid: {"count": int(n), "in_reference": rid in reference_ids}
+           for rid, n in sorted((raw_occurrences or {}).items()) if n > 1}
+    dups = {"pilot": pilot, "raw": raw}
+    return {**dups, "blocking": blocking_duplicates(dups)}
+
+
+def blocking_duplicates(duplicates: dict) -> list[str]:
+    """Blocking duplicate ids, recomputed from the stored occurrences (never from a stored list). Raises on a
+    malformed duplicates section."""
+    if not isinstance(duplicates, dict) or not isinstance(duplicates.get("pilot"), dict) \
+            or not isinstance(duplicates.get("raw"), dict):
+        raise GdeltBqError("duplicates section missing or malformed")
+    out = set()
+    for rid, e in duplicates["pilot"].items():
+        occ = e.get("occurrences") if isinstance(e, dict) else None
+        if not isinstance(occ, list) or len(occ) < 2 or e.get("count") != len(occ) \
+                or not isinstance(e.get("in_reference"), bool) \
+                or not all(isinstance(o, dict) and isinstance(o.get("stream"), str) for o in occ):
+            raise GdeltBqError(f"duplicates: malformed pilot entry {rid!r}")
+        # Only English-stream copies take part in the D47 comparison; a matched translated / unknown-form copy is
+        # outside it and stays diagnostic (approved 2026-11-14).
+        if e["in_reference"] or any(o["stream"] == "english" and o.get("pilot_local_match") for o in occ):
+            out.add(rid)
+    for rid, e in duplicates["raw"].items():
+        if not isinstance(e, dict) or not isinstance(e.get("count"), int) or e["count"] < 2:
+            raise GdeltBqError(f"duplicates: malformed raw entry {rid!r}")
+        out.add(rid)
+    return sorted(out)
+
+
+def pilot_verdict(comparison: dict, differences: list[dict], raw_equivalence: dict | None, india_code: str,
+                  duplicates: dict | None = None) -> str:
+    """EXACT_MATCH, EXPLAINED_DIFFERENCES (every difference explained by the catalogue) or FAILED. A blocking
+    duplicate record id (:func:`pilot_duplicates`) or a malformed duplicates section is always FAILED."""
     c = comparison
     if c.get("reference") != PILOT_REFERENCE_RECORDS:
         return VERDICT_FAILED
+    if duplicates is not None:
+        try:
+            if blocking_duplicates(duplicates):
+                return VERDICT_FAILED
+        except GdeltBqError:
+            return VERDICT_FAILED
     if c.get("equal") is True and c.get("pilot") == c.get("both") == PILOT_REFERENCE_RECORDS and not differences:
         return VERDICT_EXACT
     n = len(c.get("only_pilot", [])) + len(c.get("only_reference", []))
@@ -830,17 +884,18 @@ def pilot_verdict(comparison: dict, differences: list[dict], raw_equivalence: di
 
 def assemble_pilot_report(settings: BqSettings, manifests_dir: Path, pilot_dataset_id: str, comparison: dict,
                           differences: list[dict], raw_equivalence: dict, india_code: str, details: dict, stamp: str,
-                          created_at: str, root: Path | None = None) -> dict:
+                          created_at: str, root: Path | None = None, *, duplicates: dict) -> dict:
     """The pilot-comparison report: verdict, every difference with its explanation (or none), the raw-column
-    equivalence evidence, and evidence hashes of every input."""
+    equivalence evidence, every duplicate record id with all its occurrences, and evidence hashes of every input."""
     root = root or PROJECT_ROOT
     diffs = [{**d, "explanation": explain_difference(d, raw_equivalence, india_code)} for d in differences]
-    verdict = pilot_verdict(comparison, diffs, raw_equivalence, india_code)
+    verdict = pilot_verdict(comparison, diffs, raw_equivalence, india_code, duplicates)
     return {"dataset_id": f"gdelt_bq_pilot_compare_{stamp}IST", "decision": "D47 pilot gate", "verdict": verdict,
             "day_utc": PILOT_DAY_UTC, "pilot_manifest": pilot_dataset_id, "reference_manifest": REFERENCE_MANIFEST,
             "reference_expected": PILOT_REFERENCE_RECORDS, "india_code": india_code, "comparison": comparison,
             "raw_field_equivalence": raw_equivalence, "differences": diffs,
-            "unexplained": sum(d["explanation"] is None for d in diffs), "details": details,
+            "unexplained": sum(d["explanation"] is None for d in diffs), "duplicates": duplicates,
+            "details": details,
             "evidence": build_pilot_evidence(settings, manifests_dir, pilot_dataset_id, root),
             "git": git_provenance(root, COMPARISON_CODE + (ENTITY_CONFIG,)),
             "note": "No verdict authorises anything. EXPLAINED_DIFFERENCES needs the student's acceptance and every "
@@ -898,8 +953,15 @@ def verify_pilot_report(settings: BqSettings, report: dict, manifests_dir: Path,
     india_code = report.get("india_code")
     if not isinstance(india_code, str) or not re.fullmatch(r"[A-Z]{2}", india_code):
         raise GdeltBqError(f"report {report.get('dataset_id')}: india_code missing or invalid")
+    dups = report.get("duplicates")
+    try:
+        blocking = blocking_duplicates(dups)
+    except GdeltBqError as exc:
+        raise GdeltBqError(f"report {report.get('dataset_id')}: {exc}") from None
+    if dups.get("blocking") != blocking:
+        raise GdeltBqError(f"report {report.get('dataset_id')}: blocking duplicates inconsistent with its own content")
     if (report.get("verdict") != pilot_verdict(report["comparison"], diffs, report.get("raw_field_equivalence"),
-                                               india_code)
+                                               india_code, dups)
             or report.get("unexplained") != sum(d.get("explanation") is None for d in diffs)):
         raise GdeltBqError(f"report {report.get('dataset_id')}: verdict or counts inconsistent with its own content")
 
@@ -965,8 +1027,9 @@ def pilot_gate_status(settings: BqSettings, manifests_dir: Path, prefilter_sha: 
         return {**out, "state": state, "detail": str(exc)}
     verdict = report["verdict"]
     if verdict == VERDICT_FAILED:
-        return {**out, "state": "failed", "detail": f"{report['unexplained']} unexplained difference(s); D47: stop "
-                                                    "and return to the student"}
+        return {**out, "state": "failed", "detail": f"{report['unexplained']} unexplained difference(s), "
+                                                    f"{len(report['duplicates']['blocking'])} blocking duplicate "
+                                                    "record id(s); D47: stop and return to the student"}
     if approval is None:
         state = "exact_match_pending_review" if verdict == VERDICT_EXACT else "explained_differences_pending_review"
         return {**out, "state": state, "detail": "no approval record; the student reviews the report"}

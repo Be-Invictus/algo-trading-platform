@@ -121,6 +121,41 @@ def test_pilot_compare_exact_match_on_real_raw_records(tmp_path, monkeypatch, ra
     assert eq["checked"] == 828 and all(v == 828 for v in eq["identical"].values())
     assert rep["details"]["sql_derivation_mismatches"] == {"title": 0, "india": 0}
     assert set(rep["evidence"]) >= {"pilot_files", "reference_files", "comparison_code", "entity_config"}
+    # The stand-in holds only the rows that pass the pre-filter emulation (828, one per id). The 84 duplicated ids of
+    # the raw day do not pass it, so they never reach this extract: this test does NOT exercise them. It checks that
+    # a clean extract reports no duplicate at all, and that none of the 828 compared ids is duplicated in the raw files.
+    assert rep["details"]["pilot_rows_on_day"] == 828
+    assert rep["duplicates"] == {"pilot": {}, "raw": {}, "blocking": []}
+
+
+def test_pilot_compare_reports_unmatched_duplicate_as_diagnostic(tmp_path, monkeypatch, raw_rows):
+    """A SYNTHETIC record (not from GDELT) that matches no stock and is not in the reference, present twice: listed
+    under duplicates with both copies, not blocking; the verdict stays EXACT_MATCH."""
+    rows, _ = raw_rows
+    rid, extras = "20200715120000-999999999", "<PAGE_TITLE>zzqx unrelated</PAGE_TITLE>"
+    fake = [rid, 20200715120000, "example.invalid", "https://example.invalid/a", "", "zzqx unrelated", False,
+            datetime(2020, 7, 15, tzinfo=timezone.utc), "", extras]
+    code, rep = run_compare(tmp_path, monkeypatch, list(rows) + [list(fake), list(fake)])
+    assert code == 0 and rep["verdict"] == VERDICT_EXACT and rep["comparison"]["pilot"] == 828
+    dup = rep["duplicates"]
+    assert list(dup["pilot"]) == [rid] and dup["blocking"] == [] and dup["raw"] == {}
+    e = dup["pilot"][rid]
+    assert e["count"] == 2 and e["in_reference"] is False and len(e["occurrences"]) == 2
+    assert [o["pilot_local_match"] for o in e["occurrences"]] == [[], []]
+
+
+def test_pilot_compare_fails_on_a_duplicated_reference_record(tmp_path, monkeypatch, raw_rows):
+    """A second, identical copy of one matched reference record: the id sets are still equal (828 = 828), but the
+    strict duplicate rule makes the comparison FAILED (exit code 3), with both copies kept as evidence."""
+    rows, title_only = raw_rows
+    target = title_only[0]
+    rows = list(rows) + [list(next(r for r in rows if r[0] == target))]
+    code, rep = run_compare(tmp_path, monkeypatch, rows)
+    c = rep["comparison"]
+    assert c["pilot"] == c["reference"] == c["both"] == 828 and c["equal"] is True
+    assert code == 3 and rep["verdict"] == "FAILED" and rep["duplicates"]["blocking"] == [target]
+    e = rep["duplicates"]["pilot"][target]
+    assert e["count"] == 2 and e["in_reference"] is True and len(e["occurrences"]) == 2
 
 
 def test_pilot_compare_explains_a_raw_content_difference(tmp_path, monkeypatch, raw_rows):
