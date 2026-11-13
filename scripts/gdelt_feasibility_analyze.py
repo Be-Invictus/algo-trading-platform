@@ -23,7 +23,7 @@ import pandas as pd
 from atrp.common.config import PROJECT_ROOT, file_sha256, load_settings
 from atrp.data.constituents import ist_now
 from atrp.data.gdelt import GkgFormatError, iter_zip
-from atrp.data.news_entities import EntityMatcher, load_news_config
+from atrp.data.news_entities import EntityMatcher, load_news_config, match_record
 from atrp.data.universe import exclusion_map, load_exclusions, load_order_file
 
 NEWS_CONFIG = PROJECT_ROOT / "config" / "news.yaml"
@@ -78,13 +78,7 @@ def analyze() -> int:
                 c["title"] += rec.title is not None
                 c["title_india"] += india and rec.title is not None
                 c["date_eq_batch"] += rec.date_utc == batch
-                found = {}
-                for m in matcher.find(rec.title or "", india=india):
-                    found.setdefault(m.ticker, (m.alias, m.strength, "title"))
-                for org in rec.organizations:
-                    m = matcher.match_org(org, india=india)
-                    if m:
-                        found.setdefault(m.ticker, (m.alias, m.strength, "organization"))
+                found = match_record(matcher, rec.title, rec.organizations, india=india)
                 if found:
                     c["matched_records"] += 1
                     c["matched_with_title"] += rec.title is not None

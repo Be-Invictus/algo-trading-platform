@@ -528,3 +528,103 @@ The SQL that the student was asked to validate (recall-safe pre-filter generated
 - **Research:** headline window 2019-09-22..2026-11-09 only (≈ 60% of the study period); the 2017–2019 gap stays documented; IIT Roorkee is not combined with GDELT in the primary analysis; per-stock, per-session coverage is not yet measured; H1/H2 eligibility rules and the preregistration draft are unchanged.
 - **Decided (D47, 2026-11-11):** conditional GO (pilot gate); A3 dependencies pinned at pilot implementation; A4 monthly resumable Parquet extraction with manifests and a cumulative-bytes cap, no schema change; A5 translated records excluded from the primary analysis and counted separately; A6 remaining work in the Thu 12 Nov S1 session.
 - **Pending:** whether a Google Cloud sandbox project and billing account exist (student check, D48); the first verified dry run; the July 2020 pilot and its comparison with the 828-record reference; precision labels; H-NW proposal (H1/H2 over the news window on identical sessions; not adopted); syndicated duplicates; D38; sentiment-score formula (S6).
+
+### 8.5 BigQuery extractor (D47 A4; implemented 2026-11-11, tested offline; pilot not run)
+- **Code:** `src/atrp/data/gdelt_bq.py`, `config/gdelt_bigquery.yaml`, `scripts/gdelt_bq_extract.py` (`sql`, `status`, `pilot-status`, `auth`, `dry-run`, `extract`), `scripts/gdelt_bq_pilot_compare.py` (offline pilot comparison report).
+- **Query:** one per calendar month (87 chunks, 2019-09-22..2026-11-09). It reads only the 7 columns of the SQL prepared for the console check (`GKGRECORDID`, `DATE`, `SourceCommonName`, `DocumentIdentifier`, `Organizations`, `Locations`, `Extras`). **No verified byte figure exists (D48).** Reference values for the first dry run, both unverified: Claude's sample-file estimate 3–5 GB for July 2020 (≈ 3.2–5.3 GB with the ±1-day padding, about 33/31) and 0.29–0.39 TB for the full window (≈ 0.31–0.42 TB padded); the user-reported 4.1 GB (≈ 4.4 GB padded) and 0.33 TB (≈ 0.35 TB padded). The per-month 10 GB and cumulative 0.40 TB caps apply whatever the true figure is. `_PARTITIONTIME` is returned (no extra bytes) to measure ingestion lag. The result also carries the raw `Locations` and `Extras` columns (corrected 2026-11-13). They are already scanned, so billed bytes do not change; the result download is larger (estimated, not measured).
+- **Pre-filter (recall-safe):** strong aliases anywhere, any alias with an India location; titles are normalized in SQL the way `clean_title` normalizes them locally (`&amp;`, `&#39;`, other entities, Python whitespace). Exact matching stays local (`news_entities.match_record`). Offline evidence: on the real raw files every locally matched record passes the emulated pre-filter (2020-07-15: 828/828; 2025-07-15: 316/316), and the pre-filter returns no extra rows on those days. BigQuery's RE2 engine itself is tested only by the pilot.
+- **Cost safety: enforced in the runner (`EnforcingRunner`, corrected 2026-11-13), so it applies to every supported execution path, not only `extract_month`.**
+  - `execute` needs a dry run of the same permitted SQL in the same runner, and one dry run allows one execution.
+  - It refuses above 10 GB per query or past 0.40 TB cumulative, where billed bytes come from the append-only, fsync'd job log `data/manifests/gdelt_bq_jobs.jsonl`.
+  - It computes `maximum_bytes_billed` itself; a caller's value can only lower it.
+  - It writes a `submitted` log entry **before** submission and a `completed` entry after. A submission without a completion (crash, network failure) counts at its full `maximum_bytes_billed`.
+  - `extract_month` accepts only an `EnforcingRunner` whose permit was issued for the same settings. Previously, direct use of the runner bypassed the caps and the log.
+- **Job-log validation (2026-11-13):** `cumulative_billed` refuses any malformed entry, so a corrupted or hand-edited log can never lower the total. Refused:
+  - unknown `event` values;
+  - a missing `submit_id` or required byte field;
+  - byte values that are not non-negative integers (negatives, floats, strings, booleans);
+  - duplicate submissions;
+  - completions without exactly one earlier submission.
+
+  Earlier-format entries (no `event`) remain valid if they carry `bytes_billed` or `dry_run_bytes`.
+- **Concurrent runs (2026-11-13):** reading the cumulative total and writing the `submitted` reservation happen under a cross-process lock on `data/manifests/gdelt_bq_jobs.jsonl.lock` (a Windows `msvcrt` byte-range lock; POSIX `flock` elsewhere). A second process therefore always sees the first one's reservation, counted at its full cap, and cannot spend the same remaining budget.
+  - A run that cannot get the lock within 30 s is refused before anything is reserved or submitted.
+  - The operating system releases the lock when a process exits or crashes. The lock file is never deleted, and lock handling never touches the job log.
+  - A crash before the reservation means nothing was submitted; a crash after it stays counted at the full cap.
+- **D47 pilot gate (hardened 2026-11-13; details §8.6):** only the pilot month (`pilot_month: 2020-07`) may be dry-run or extracted until the gate state is `authorised`. Any other month — `--month` or `--all`, dry run or execution, CLI or direct use of the module — is refused **before any login or BigQuery call**. History: an earlier version gated only `--all` (found in the 2026-11-13 audit; fixed the same day), and the first fix required an exact match only, narrower than D47 (corrected the same day as below). No extraction has ever been run.
+- **Execution permit:** `load_user_credentials` (login) and every runner require an `ExecutionPermit` issued by `authorise_execution`, which runs the gate first. Since 2026-11-13 a permit is checked against an internal registry: it must be the very object that was issued, checked by identity, and its content must still match the fingerprint taken at issue. Copies (`dataclasses.replace`, `copy.copy`), reconstructions and permits altered after issue are rejected; `copy.deepcopy` fails outright. The runner accepts only SQL whose SHA-256 equals the SQL generated for the permitted months, so the permit cannot be used for other months or modified SQL. The CLI and direct runner use go through the same checks. **Boundary:** this governs the project's supported code paths. It is **not** a defence against arbitrary code running in the same Python process, which can reach any module internals, or against using the Google SDK outside the project.
+- **Provenance:** per month a Parquet under `data/raw/gdelt_bq/` and a manifest `data/manifests/gdelt_bq_<YYYY-MM>_<stamp>IST.json` (SQL text + SHA-256, pre-filter SHA-256, config SHA-256s, job ID, bytes processed/billed, row and stream counts, partition-lag distribution, package versions). Written exclusively; resume verifies SHA-256 and refuses a changed pre-filter. No schema change.
+- **Credentials:** OAuth installed-app flow (google-auth-oauthlib). The client JSON and the token cache must be outside the project folder (enforced); the project ID and the client path come from `.env`.
+- **A3 installed (option a, 2026-11-11):** google-cloud-bigquery 3.47.0 requires `python-dateutil<3`, so the installed 4.0.0 was downgraded to 2.9.0.post0 with the student's approval; `pip check` clean; 663 tests passed then (`docs/environment.md`). No Google authentication or BigQuery call has been made.
+- **D48 wording in the implementation files (corrected 2026-11-13):** the `config/gdelt_bigquery.yaml` comment, the `src/atrp/data/gdelt_bq.py` module docstring and the test comment no longer call 0.33 TB / 4.1 GB a "console dry run"; they state that no verified byte figure exists.
+- **Tests (2026-11-13, Windows, offline; no network):** full suite **753 passed** (latest run).
+  - `tests/unit/test_gdelt_bq.py`: 235 passed, including job-log validation, the cross-process budget lock (a second real Python process holds the lock, and a killed holder releases it) and the line-ending-stable `news.yaml` check. Fake raw calls behind the real `EnforcingRunner`, and a fake Google client.
+  - `tests/integration/test_gdelt_bq_pilot_compare_offline.py`: 2 passed. It runs the real comparison script on a pilot stand-in built from the **real** 2020-07-15 raw files with the Python pre-filter emulation. Results: `EXACT_MATCH` (828 = 828; all three raw columns identical for all 828 records; no SQL-derivation mismatches); and one record's raw title altered → `EXPLAINED_DIFFERENCES` via C1.
+  - That integration test found a crash in the comparison script, present since 2026-11-11 (`Counter.update` on a ticker dict); fixed.
+  - The command-line tests use temporary settings, manifests and roots, never the live repository state.
+  - Real BigQuery, OAuth and RE2 behaviour are **not tested**.
+
+### 8.6 D47 pilot acceptance, evidence binding and approval record (2026-11-13)
+**Acceptance (D47, unchanged):** the July 2020 pilot passes if the English-stream matches for UTC day 2020-07-15 equal the 828-record raw-file reference, **or** every difference is explained. A failed pilot stops the route and returns to the student. The report goes to the student before any full extraction.
+
+**Verdicts** (`scripts/gdelt_bq_pilot_compare.py`; logic in `atrp.data.gdelt_bq.pilot_verdict`):
+| Verdict | Meaning |
+|---|---|
+| `EXACT_MATCH` | the two record sets are equal (828 = 828, no differences) |
+| `EXPLAINED_DIFFERENCES` | every difference is listed and explained by a rule of the explanation catalogue, from the evidence recorded for it |
+| `FAILED` | any difference unexplained or not listed, or a reference count other than 828 → D47: stop and return to the student |
+
+**Raw-content comparison (corrected 2026-11-13).** The pilot side derives the matcher inputs (title from `Extras`, organizations, India flag from `Locations`) in Python from the **raw** BigQuery columns. It uses the same function (`matcher_inputs`) as for the raw-file rows, never the SQL-derived `page_title_raw` / `india`. Differences between the SQL-derived and Python-derived values are reported as `sql_derivation_mismatches`, a diagnostic only.
+
+**Explanation catalogue** (`EXPLANATION_CATALOGUE`, deterministic, evidence-only): `C1_CONTENT_DIFFERS` applies only if **all** of these hold:
+1. **Column equivalence:** for every record matched on both sides, the raw `Organizations`, `Locations` and `Extras` are byte-identical between BigQuery and the raw files (`raw_field_equivalence`). This is evidence that the BigQuery columns are the same raw fields.
+2. The record is present on both sides, with its raw fields recorded.
+3. The stored matcher inputs equal those re-derived from the stored raw fields.
+4. A raw field differs, so a matcher input differs and the matcher result differs.
+
+Anything else is unexplained, so the verdict is FAILED; no explanation is guessed. A difference produced only by our own SQL can therefore never be explained away. A new rule needs a reviewed code change and the student's approval, and changes the code hashes, so the comparison must be re-run.
+
+**Gate states** (`gdelt_bq_extract.py pilot-status`, offline):
+| State | Meaning |
+|---|---|
+| `pilot_not_extracted`, `no_report` | nothing to review yet |
+| `report_invalid` | the evidence hashes or the verdict no longer match the report |
+| `failed` | unexplained differences (D47 failed pilot) |
+| `exact_match_pending_review` | exact match; no approval record |
+| `explained_differences_pending_review` | explained differences, not yet accepted by the student |
+| `exact_match_reviewed_not_authorised`, `explained_differences_accepted_not_authorised` | reviewed (and accepted); full extraction not authorised |
+| `authorisation_incomplete` | the approval record authorises full extraction, but `full_extraction_authorised` is false in the config. (If the config switch is true but the approval does not authorise, the state stays `exact_match_reviewed_not_authorised` / `explained_differences_accepted_not_authorised`; with no approval record, `*_pending_review`.) |
+| `approval_invalid` | the approval record is malformed, names a missing or stale report, or its hash or verdict does not match |
+| `authorised` | the only state that lets a non-pilot month run |
+
+**Evidence binding:** the report records SHA-256 hashes of:
+- the pilot manifest and Parquet file;
+- the reference manifest and Parquet file;
+- the raw-file fetch manifest;
+- the comparison code: `scripts/gdelt_bq_pilot_compare.py`, `scripts/gdelt_bq_extract.py`, `src/atrp/data/gdelt_bq.py`, `gdelt.py`, `news_entities.py`;
+- `config/news.yaml`;
+- a fingerprint of `config/gdelt_bigquery.yaml` that excludes `full_extraction_authorised`, so setting that switch after review does not invalidate the report.
+
+It also records, for information only, the Git commit and each file's clean, modified or untracked status (uncommitted code is identified by its content hash). The comparison refuses to run if the reference was built with a different `news.yaml`. Since 2026-11-13 that check (`recorded_hash_matches`) accepts the recorded SHA-256 byte-exact, or after CRLF→LF normalisation, so a Git checkout's line-ending conversion of the same content no longer blocks the pilot comparison. Any content change is still refused. The gate recomputes every hash and the verdict before trusting a report, and rejects modified inputs, modified code or configuration, reports belonging to another pilot extract, and missing evidence. Text evidence (`.py`, `.yaml`, `.json`, `.csv`, `.md`, …) is hashed with CRLF normalised to LF, so a Git checkout's line-ending conversion (`core.autocrlf=true`, `* text=auto`) does not invalidate a report; Parquet and other binary files are hashed byte-exact. The approval record's `report_sha256` uses the same function, and `pilot-status` prints it. A leftover `.partial` report from an interrupted run causes a controlled refusal naming the file; it is never deleted or overwritten automatically. **Limitation:** these are local content hashes, not signatures. They detect changed or mixed inputs. They do not prevent someone from deliberately regenerating the whole local evidence chain. The report and manifests are under the git-ignored `data/`.
+
+**Approval record** `config/gdelt_bq_pilot_approval.yaml` — written **by the student by hand**; no code writes it:
+```yaml
+report_dataset_id: gdelt_bq_pilot_compare_<stamp>IST
+report_sha256: <64 hex: as printed by pilot-status (SHA-256, CRLF normalised to LF)>
+report_verdict: EXACT_MATCH            # or EXPLAINED_DIFFERENCES (a FAILED report cannot be approved)
+accept_explained_differences: false   # must be true for EXPLAINED_DIFFERENCES, false for EXACT_MATCH
+authorise_full_extraction: false      # separate decision
+approved_by: "<name>"
+approved_on: YYYY-MM-DD
+note: ""
+```
+The keys are strict. Full extraction needs `authorise_full_extraction: true` here **and** `full_extraction_authorised: true` in `config/gdelt_bigquery.yaml`; neither alone is enough.
+
+**Manual procedure:**
+1. Run the pilot (dry run first, then `extract --month 2020-07 --execute` after approval).
+2. `gdelt_bq_pilot_compare.py`.
+3. `gdelt_bq_extract.py pilot-status`: shows the state, the report hash, every difference with its explanation, and prints a template with both decisions `false`.
+4. Read the report file in full.
+5. If acceptable, the student writes the approval record by hand. Accepting explained differences and authorising full extraction are separate decisions.
+6. Only to authorise, also set `full_extraction_authorised: true`.
+7. `pilot-status` must show `authorised` before `--all` is used.

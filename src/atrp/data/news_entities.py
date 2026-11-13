@@ -95,3 +95,20 @@ class EntityMatcher:
         if s == "weak" and not india:
             return None
         return EntityMatch(t, key, s, 0, len(key))
+
+
+def match_record(matcher: EntityMatcher, title: str | None, organizations: tuple[str, ...], *,
+                 india: bool) -> dict[str, tuple[str, str, str]]:
+    """Research stocks mentioned by one GKG record: ticker -> (alias, strength, field).
+
+    Title matches first, then exact organization names; the first hit per ticker is kept (field 'title' or
+    'organization'). Shared by the raw-file feasibility analysis and the BigQuery path, so both apply identical rules.
+    """
+    found: dict[str, tuple[str, str, str]] = {}
+    for m in matcher.find(title or "", india=india):
+        found.setdefault(m.ticker, (m.alias, m.strength, "title"))
+    for org in organizations:
+        m = matcher.match_org(org, india=india)
+        if m:
+            found.setdefault(m.ticker, (m.alias, m.strength, "organization"))
+    return found

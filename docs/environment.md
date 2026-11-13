@@ -129,6 +129,14 @@ TensorFlow is installed only if the LSTM gate passes (PLANNING §9.5).
 - **Library limitation found:** XBOM 4.13.2 contains **no special sessions** (Muhurat, Budget Saturdays, DR-drill Saturdays). These are handled by the documented reconciliation (`docs/data_sources.md` §3).
 - **Tests:** `tests/unit/test_calendar.py`, 57 passed.
 
+### D47 A3 — BigQuery client (installed 2026-11-11 with explicit approval, option a): PASS
+- **Before:** `pip check` → "No broken requirements found."; `requirements-lock.txt` equal to `pip freeze` (93 packages). A pinned `pip install --dry-run` showed the exact set below.
+- **Install:** `.\.venv\Scripts\python.exe -m pip install "google-cloud-bigquery==3.47.0" "google-auth-oauthlib==1.5.0" "python-dateutil==2.9.0.post0"`.
+- **`pip freeze` diff (before → after, 93 → 111):** 18 added — cryptography 50.0.2, google-api-core 2.44.0, google-auth 2.62.2, google-auth-oauthlib 1.5.0, google-cloud-bigquery 3.47.0, google-cloud-core 2.8.0, google-crc32c 1.9.0, google-resumable-media 2.11.0, googleapis-common-protos 1.76.0, grpcio 1.85.1, grpcio-status 1.85.1, oauthlib 4.0.1, opentelemetry-api 1.45.2, proto-plus 1.29.0, pyasn1 0.6.5, pyasn1_modules 0.4.2, requests-oauthlib 2.0.0, six 1.17.0; 1 changed — **python-dateutil 4.0.0 → 2.9.0.post0** (google-cloud-bigquery 3.47.0 requires `python-dateutil<3`; approved downgrade). Nothing else changed (protobuf 7.36.2, pandas 3.1.1, matplotlib 3.11.2, pyarrow 26.0.1 unchanged). Keeping dateutil 4.0.0 would have forced google-cloud-bigquery 2.6.1 and protobuf 3.20.3.
+- **After:** `pip check` → "No broken requirements found."; imports of `google.cloud.bigquery`, `google_auth_oauthlib.flow`, `google.oauth2.credentials` OK; pandas mixed-format date parsing OK. `.\.venv\Scripts\python.exe -m pytest -q` → **663 passed in 43.33s** (same count as before the install; 0 fix cycles).
+- **Pinned:** `requirements.txt` (the three packages) and `requirements-lock.txt` (regenerated from `pip freeze`, 111 packages, 0 differences).
+- **Not done:** no Google authentication, no BigQuery call.
+
 ## 4. Project package and tests
 
 - `python -m pip install -e .` → `Successfully installed atrp-0.1.0` (src layout, D19).

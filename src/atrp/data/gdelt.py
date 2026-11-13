@@ -45,13 +45,43 @@ def parse_gkg_date(s: str) -> datetime:
     return datetime.strptime(s, "%Y%m%d%H%M%S").replace(tzinfo=timezone.utc)
 
 
+def clean_title(raw: str | None) -> str | None:
+    """A raw <PAGE_TITLE> body, HTML-unescaped and whitespace-normalized; None if absent or empty."""
+    if raw is None:
+        return None
+    t = " ".join(html.unescape(raw).split())
+    return t or None
+
+
 def page_title(extras: str) -> str | None:
     """The <PAGE_TITLE> from V2ExtrasXML, HTML-unescaped and whitespace-normalized; None if absent or empty."""
     m = _TITLE.search(extras or "")
+    return clean_title(m.group(1)) if m else None
+
+
+def parse_organizations(v1_organizations: str | None) -> tuple[str, ...]:
+    """V1Organizations ('name;name;...') -> stripped, lower-cased names; empty entries dropped."""
+    return tuple(o.strip().lower() for o in (v1_organizations or "").split(";") if o.strip())
+
+
+_RID = re.compile(r"^\d{14}-(T?)\d+$")
+
+
+def record_language_stream(record_id: str) -> str:
+    """'english' or 'translated' from the GKGRECORDID form (YYYYMMDDHHMMSS-N vs YYYYMMDDHHMMSS-TN, GKG 2.1
+    codebook); 'unknown' for any other form (counted, never guessed)."""
+    m = _RID.match(record_id or "")
     if not m:
-        return None
-    t = " ".join(html.unescape(m.group(1)).split())
-    return t or None
+        return "unknown"
+    return "translated" if m.group(1) else "english"
+
+
+def split_line(line: str) -> list[str]:
+    """The 27 raw tab-separated fields of one GKG 2.1 line."""
+    f = line.rstrip("\r\n").split("\t")
+    if len(f) != len(GKG_FIELDS):
+        raise GkgFormatError(f"expected {len(GKG_FIELDS)} fields, got {len(f)}")
+    return f
 
 
 def location_countries(v1_locations: str) -> frozenset[str]:
@@ -65,10 +95,8 @@ def location_countries(v1_locations: str) -> frozenset[str]:
 
 
 def parse_line(line: str) -> GkgRecord:
-    f = line.rstrip("\r\n").split("\t")
-    if len(f) != len(GKG_FIELDS):
-        raise GkgFormatError(f"expected {len(GKG_FIELDS)} fields, got {len(f)}")
-    orgs = tuple(o.strip().lower() for o in f[_IDX["V1Organizations"]].split(";") if o.strip())
+    f = split_line(line)
+    orgs = parse_organizations(f[_IDX["V1Organizations"]])
     return GkgRecord(f[_IDX["GKGRECORDID"]], parse_gkg_date(f[_IDX["DATE"]]), f[_IDX["SourceCommonName"]],
                      f[_IDX["DocumentIdentifier"]], orgs, location_countries(f[_IDX["V1Locations"]]),
                      page_title(f[_IDX["V2ExtrasXML"]]))

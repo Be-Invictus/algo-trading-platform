@@ -1,0 +1,34 @@
+# D47 (A4, approved 2026-11-11): GDELT GKG extraction through the BigQuery sandbox.
+# Loaded by atrp.data.gdelt_bq.load_bq_settings (strict: unknown or missing keys are rejected).
+# Not frozen methodology: extraction mechanics only. Entity aliases live in config/news.yaml.
+#
+# Headline window: GDELT page titles exist only from 2019-09-22 (docs/data_sources.md §8.2). The 2017-01-01..2019-09-21
+# gap has no free source and stays explicit (D47); it is NOT filled from this table.
+
+table: gdelt-bq.gdeltv2.gkg_partitioned
+window_start: 2019-09-22          # inclusive, UTC day
+window_end: 2026-11-09            # inclusive, UTC day (study data end)
+
+# Ingestion-time DAY partitions (_PARTITIONTIME) are padded by this many days on both sides of each month;
+# the exact DATE filter is kept, so months never overlap. The pilot measures the real ingestion lag.
+partition_padding_days: 1
+
+# Byte limits (bytes as reported by BigQuery). No verified byte figure exists yet (D48): 0.33 TB (full window) and
+# 4.1 GB (July 2020) are user-reported figures with unverified provenance; 0.29-0.39 TB and 3-5 GB are estimates from
+# the downloaded sample files. The first verified figure comes from the extractor's dry run. The sandbox quota is
+# 1 TiB per month (Google documentation).
+per_query_max_bytes: 10000000000        # 10 GB: refuse any single month above this (also sent as maximum_bytes_billed)
+cumulative_max_bytes: 400000000000      # 0.40 TB: refuse any query that would push total billed bytes past this
+
+# The July 2020 pilot (D47 gate) runs first; only pilot_month may be dry-run or extracted until the gate state is
+# 'authorised' (`gdelt_bq_extract.py pilot-status`): pilot extracted; a comparison report whose evidence hashes still
+# match, with verdict EXACT_MATCH or EXPLAINED_DIFFERENCES; the student's hand-written approval record
+# config/gdelt_bq_pilot_approval.yaml bound to that report's SHA-256 (accepting explained differences and authorising
+# full extraction are separate fields); AND this flag true. No verdict and no single switch authorises extraction.
+# This flag is excluded from the evidence fingerprint, so setting it after review does not invalidate the report.
+# Procedure: docs/data_sources.md §8.6.
+pilot_month: 2020-07
+full_extraction_authorised: false
+
+output_dir: data/raw/gdelt_bq                # one Parquet per month (git-ignored)
+job_log: data/manifests/gdelt_bq_jobs.jsonl  # append-only: one line per executed BigQuery job
