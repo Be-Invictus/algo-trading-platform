@@ -1426,7 +1426,25 @@ def test_cli_refuses_non_pilot_before_login(cli_env, monkeypatch, capsys, stage,
     assert "REFUSED" in capsys.readouterr().err
 
 
+_LIVE_DIRS = ("data/raw/gdelt_bq", "data/manifests", "config")   # live-project folders the CLI could write to
+
+
+def _live_fingerprint() -> dict[str, tuple[int, str]]:
+    """Read-only content fingerprint (size, SHA-256) of every file in the live folders; nothing is written."""
+    import hashlib
+    out = {}
+    for d in _LIVE_DIRS:
+        base = PROJECT_ROOT / d
+        if base.is_dir():
+            for p in sorted(base.rglob("*")):
+                if p.is_file():
+                    out[p.relative_to(PROJECT_ROOT).as_posix()] = (p.stat().st_size,
+                                                                   hashlib.sha256(p.read_bytes()).hexdigest())
+    return out
+
+
 def test_cli_pilot_extraction_then_authorised_month(cli_env, monkeypatch, capsys):
+    live_before = _live_fingerprint()
     cli, s, mdir, root = cli_env(authorised=True)
     made = []
 
@@ -1446,7 +1464,9 @@ def test_cli_pilot_extraction_then_authorised_month(cli_env, monkeypatch, capsys
     assert cli.main(["extract", "--month", NON_PILOT, "--execute"]) == 0
     assert month_state(s, mdir, NON_PILOT, PF.sha256()) is not None
     assert [e["month"] for e in completed(read_job_log(s.job_log))] == ["2020-07", NON_PILOT]
-    assert not (PROJECT_ROOT / "data" / "raw" / "gdelt_bq").exists()     # nothing written to the live project
+    # Nothing written to, modified in or deleted from the live project. (Since the real July 2020 pilot of
+    # 2026-11-14, data/raw/gdelt_bq legitimately exists, so absence is no longer the right check.)
+    assert _live_fingerprint() == live_before
 
 
 def test_cli_pilot_status_isolated(cli_env, monkeypatch, capsys):
