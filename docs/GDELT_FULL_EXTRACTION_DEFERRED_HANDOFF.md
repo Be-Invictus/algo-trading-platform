@@ -6,6 +6,10 @@ _Created 2026-11-14 by Claude Code (Windows session) at the student's request. S
 > Only the July 2020 pilot month has been extracted. The pilot was accepted by the student on 2026-11-14 as satisfying
 > the D47 record-level criterion; that acceptance does not authorise any other month. The D47 gate state is
 > `exact_match_reviewed_not_authorised`. Any further extraction needs a separate, explicit student decision (§8).
+> **D49 E2 (student decision, 2026-11-14):** full historical extraction is formally **deferred** pending a separate
+> feasibility review and explicit approval; caps and both authorisation switches unchanged. Under D49 E3, the
+> news-coverage threshold X can be fixed only from actual coverage before the preregistration commit (S6, Wed 18 Nov);
+> otherwise the affected sentiment hypotheses are recorded "not evaluated (time)".
 
 Detailed sources: `docs/data_sources.md` §8.5–§8.6, `PROJECT_STATUS.md` (RESUME HERE, test table, change log),
 PLANNING §0 D47/D48.
