@@ -1,0 +1,18 @@
+# D47 pilot approval record. Decision by the student (Shaurya Mehra) on 2026-11-14 after reviewing the comparison
+# report; file written by Claude Code at the student's explicit instruction, with the values the student specified.
+report_dataset_id: gdelt_bq_pilot_compare_20261114T100100IST
+report_sha256: 15dead64ac679d206693b49e0d6b431baa5ff1748e9253f3fccd6efc03fb4e47
+report_verdict: EXACT_MATCH
+accept_explained_differences: false
+authorise_full_extraction: false
+approved_by: "Shaurya Mehra"
+approved_on: 2026-11-14
+note: >-
+  Accepted as satisfying the D47 record-level pilot criterion. (1) 828/828 English-stream records matched on UTC day
+  2020-07-15 in both the BigQuery pilot extract and the raw-file reference. (2) Zero records only in the pilot, zero
+  only in the reference, zero unexplained differences, zero duplicate record ids. (3) 168 raw-field representation
+  differences are disclosed: BigQuery returned NULL where the raw file contained an empty string (Organizations 41,
+  Locations 127); no non-empty content differences were found in the 828 compared records. (4) C1 is unavailable for
+  this report because it requires byte-identical raw fields; it was not needed for this record-level match.
+  (5) Validation establishes the 828 records for 15 July 2020 only, not completeness across all 31 days of July.
+  (6) This approval does not authorise full historical extraction or any other month.
