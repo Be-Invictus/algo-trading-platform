@@ -1,8 +1,8 @@
 # config/strategies.yaml — M2 technical strategies (D45, D50). FROZEN METHODOLOGY CONFIG (CLAUDE.md "Ask before"):
 # any change needs the student's explicit approval and a dated amendment; never edited after results are seen.
 #
-# Scope: the STRATEGY SECTION ONLY (D50 C2). The screener rule is added at the S3 methodology freeze; the hybrid
-# (M6) rule is added later. Nothing else belongs here.
+# Scope: the strategy section (D50 C2) and the M5 screener rule (display only; approved by the student at the S3
+# methodology freeze, 2026-11-14). The hybrid (M6) rule is added later. Nothing else belongs here.
 #
 # Contract (PLANNING §3, D45, D50): every strategy returns an integer target in {0, 1} (0 = cash, 1 = long) for
 # every input session, decided with data up to and including close t; no internal shift (M3 executes at open t+1);
@@ -46,3 +46,18 @@ strategies:
     zero_std: no_special_case        # D50 P5e: sigma = 0 -> lower = middle = close; strict entry cannot trigger
     warmup_valid_closes: 20          # D45 M2-D4
     at_readiness: flat_until_trigger # D50 P4
+
+screener:                           # M5 (PLANNING §9.2); display only — feeds no hypothesis test
+  rule: signal_consensus
+  as_of: latest_common_session      # latest session with data for the research universe (no live feed)
+  universe: research_universe       # 49 stocks (TMPV excluded); D41 eligibility shown as a column, never used to drop a row
+  primary_key:
+    name: strategies_long           # count of ma_50_200, rsi_14, bollinger_20_2 with target == 1 at as_of (0..3)
+    order: descending
+  tie_breakers:
+    - name: ma_trend_strength       # sma_50 / sma_200 - 1 at as_of (signal_close), from the frozen ma_50_200 windows
+      order: descending
+    - name: ticker
+      order: ascending
+  unranked: listed_last_with_reason # no valid close at as_of, or indicators not ready -> unranked, never imputed
+  label: "Research signal summary from the platform's strategies; not investment advice"

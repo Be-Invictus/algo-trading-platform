@@ -29,7 +29,27 @@ DEFAULT_STRATEGIES_PATH = PROJECT_ROOT / "config" / "strategies.yaml"
 SCHEMA_VERSION = 1
 PRICE_INPUT = "signal_close"                                   # D50 P5c
 
-_TOP_KEYS = {"schema_version", "price_input", "strategies"}
+_TOP_KEYS = {"schema_version", "price_input", "strategies", "screener"}
+
+# M5 screener rule (approved by the student at the S3 freeze, 2026-11-14). DISPLAY ONLY: it feeds no hypothesis test
+# and no backtest. Every value is fixed to the one implemented semantics:
+# - rule signal_consensus: rank by the number of the three frozen strategies whose target is 1 at as_of (0..3),
+#   descending; ties by ma_trend_strength = sma_50 / sma_200 - 1 at as_of (signal_close; the frozen ma_50_200
+#   windows), descending; then ticker, ascending (fully deterministic).
+# - as_of latest_common_session: let D be the earliest data-end date (the requested end of each stock's current price
+#   download) across the research universe; as_of is the latest TradingCalendar session <= D. Every stock is evaluated
+#   at this same session.
+# - universe research_universe: the 49 research stocks (TMPV excluded, D42); D41 eligibility is a displayed column
+#   and never removes a row.
+# - unranked listed_last_with_reason: a stock with no valid (verified, non-missing) signal_close at as_of, or with any
+#   strategy or the 200-session SMA not yet ready, is listed after the ranked stocks with its reason; nothing is
+#   imputed, forward-filled or carried over.
+_SCREENER_KEYS = {"rule", "as_of", "universe", "primary_key", "tie_breakers", "unranked", "label"}
+_SCREENER_FIXED = {"rule": "signal_consensus", "as_of": "latest_common_session", "universe": "research_universe",
+                   "unranked": "listed_last_with_reason"}
+_SCREENER_PRIMARY = {"name": "strategies_long", "order": "descending"}
+_SCREENER_TIES = ({"name": "ma_trend_strength", "order": "descending"}, {"name": "ticker", "order": "ascending"})
+_SCREENER_LABEL_MUST_CONTAIN = "not investment advice"
 
 # name -> (kind, implementing class, exact key set, fixed-semantics settings)
 _SPECS: dict[str, tuple[str, type[Strategy], set[str], dict[str, object]]] = {
@@ -56,6 +76,7 @@ class StrategiesConfig:
     schema_version: int
     price_input: str
     strategies: Mapping[str, Mapping[str, Any]]          # name -> read-only params, in file order
+    screener: Mapping[str, Any]                          # M5 rule (display only), read-only
 
 
 def _keys(raw: Mapping[str, Any], expected: set[str], where: str) -> None:
@@ -128,6 +149,31 @@ def _validate_strategy(name: str, raw: Any) -> dict[str, Any]:
     return p
 
 
+def _validate_screener(raw: Any) -> Mapping[str, Any]:
+    where = "screener"
+    if not isinstance(raw, Mapping):
+        raise ConfigError(f"{where} must be a mapping, got {type(raw).__name__}")
+    _keys(raw, _SCREENER_KEYS, where)
+    for k, v in _SCREENER_FIXED.items():
+        _fixed(raw[k], v, f"{where}.{k}")
+    pk = raw["primary_key"]
+    if not isinstance(pk, Mapping) or dict(pk) != _SCREENER_PRIMARY or any(type(x) is not str for x in pk.values()):
+        raise ConfigError(f"{where}.primary_key = {pk!r} is not supported; the only implemented value is "
+                          f"{_SCREENER_PRIMARY!r}")
+    ties = raw["tie_breakers"]
+    if (not isinstance(ties, list) or len(ties) != len(_SCREENER_TIES)
+            or any(not isinstance(t, Mapping) or dict(t) != e for t, e in zip(ties, _SCREENER_TIES))):
+        raise ConfigError(f"{where}.tie_breakers = {ties!r} is not supported; the only implemented value is "
+                          f"{list(_SCREENER_TIES)!r} (in this order)")
+    label = raw["label"]
+    if not isinstance(label, str) or _SCREENER_LABEL_MUST_CONTAIN not in label.lower():
+        raise ConfigError(f"{where}.label must be a string stating '{_SCREENER_LABEL_MUST_CONTAIN}'")
+    return MappingProxyType({"rule": raw["rule"], "as_of": raw["as_of"], "universe": raw["universe"],
+                             "primary_key": MappingProxyType(dict(pk)),
+                             "tie_breakers": tuple(MappingProxyType(dict(t)) for t in ties),
+                             "unranked": raw["unranked"], "label": label})
+
+
 def load_strategies_config(path: Path | str | None = None) -> StrategiesConfig:
     """Load and strictly validate the strategy configuration; raises :class:`ConfigError` with the offending key."""
     p = Path(path) if path is not None else DEFAULT_STRATEGIES_PATH
@@ -153,8 +199,9 @@ def load_strategies_config(path: Path | str | None = None) -> StrategiesConfig:
     if missing:
         raise ConfigError(f"strategies: missing required strategy(ies) {missing}")
     validated = {name: MappingProxyType(_validate_strategy(name, cfg)) for name, cfg in strategies.items()}
+    screener = _validate_screener(raw["screener"])
     return StrategiesConfig(p, file_sha256(p), raw["schema_version"], raw["price_input"],
-                            MappingProxyType(validated))
+                            MappingProxyType(validated), screener)
 
 
 def build_strategies(cfg: StrategiesConfig) -> dict[str, Strategy]:

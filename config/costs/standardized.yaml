@@ -1,0 +1,102 @@
+# config/costs/standardized.yaml — Schedule A (standardized, PRIMARY; PLANNING §6.1, D13, D31). FROZEN METHODOLOGY
+# CONFIG once approved (CLAUDE.md "Ask before"): any change needs the student's explicit approval and a dated
+# amendment; never edited after results are seen. Loaded strictly by atrp.backtest.costs.load_cost_schedule.
+#
+# One rate per component, applied to every trade 2015 -> present (identical cost burden across periods).
+# Segment: NSE equity delivery (CNC), retail individual. Reference broker: Zerodha — brokerage and DP charge are
+# REFERENCE-BROKER ASSUMPTIONS, not universal (a full-service broker charges a percentage brokerage).
+# GST base (no double counting): 18% x (brokerage + exchange transaction charge + SEBI fee) only. STT and stamp duty
+# are never in the GST base; the DP charge is already GST-inclusive.
+# Labels (§6.1): primary_verified = checked against the primary source, URL + date recorded (verified_by says who);
+# secondary_only = only a secondary source checked; reported as a limitation in every results table.
+# Slippage is a modelling assumption (approved by the student 2026-11-14), not a charge.
+# Detailed provenance: docs/cost_sources.md.
+
+schema_version: 1
+schedule_id: standardized
+status: frozen                 # C3: frozen by the student's explicit approval on 2026-11-14 (values and labels unchanged)
+segment: nse_equity_delivery
+reference_broker: zerodha
+sources_checked_on: 2026-11-14
+
+components:
+  brokerage:
+    category: broker_dependent
+    basis: fraction_of_turnover
+    value: 0.0
+    sides: [buy, sell]
+    label: primary_verified
+    verified_by: claude_code_webfetch
+    source: "Zerodha charges page, Equity delivery: 'Zero Brokerage' (retail individual). Fetched by Claude Code 2026-11-14; verifier accepted by the student 2026-11-14 (C2)"
+    url: "https://zerodha.com/charges"
+    checked_on: 2026-11-14
+  stt:
+    category: statutory_universal
+    basis: fraction_of_turnover
+    value: 0.001
+    sides: [buy, sell]
+    label: secondary_only
+    verified_by: null
+    source: "Secondary: Zerodha charges page '0.1% on buy & sell'; search summaries of NSE circular (Mar 2026) list delivery purchase and sale 0.1% (no change)"
+    url: "https://zerodha.com/charges"
+    checked_on: 2026-11-14
+  stamp_duty:
+    category: statutory_universal
+    basis: fraction_of_turnover
+    value: 0.00015
+    sides: [buy]
+    label: secondary_only
+    verified_by: null
+    source: "Secondary: Zerodha charges page '0.015% or Rs 1500 / crore on buy side'; uniform stamp duty under the Indian Stamp Act amendments (Finance Act 2019) effective 2020-07-01"
+    url: "https://zerodha.com/charges"
+    checked_on: 2026-11-14
+  exchange_txn:
+    category: exchange_universal
+    basis: fraction_of_turnover
+    value: 0.0000307
+    sides: [buy, sell]
+    label: primary_verified
+    verified_by: student
+    source: "NSE circular NSE/FA/73061 (Circular Ref. No. 1, Finance & Accounts), dated 2026-02-27, 'Revision in Transaction Charges', effective 2026-03-01; opened by the student. Cash Market: transaction charge Rs 306.99 per crore of traded value each side + NSE IPFT contribution Rs 0.01 per crore each side = total Rs 307.00 per crore each side. Value = combined total (IPFT included in this component; D49 N1 option A). GST applicability to the IPFT part not established. NOT verified: that no later NSE circular revised cash-market charges before 2026-11-14"
+    url: "https://nsearchives.nseindia.com/content/circulars/FA73061.pdf"
+    checked_on: 2026-11-14
+  sebi_fee:
+    category: regulatory_universal
+    basis: inr_per_crore_turnover
+    value: 10.0
+    sides: [buy, sell]
+    label: secondary_only
+    verified_by: null
+    source: "Secondary: Zerodha charges page 'SEBI charges Rs 10 / crore'"
+    url: "https://zerodha.com/charges"
+    checked_on: 2026-11-14
+  gst:
+    category: statutory_universal
+    basis: fraction_of_gst_base
+    value: 0.18
+    sides: [buy, sell]
+    gst_base: [brokerage, exchange_txn, sebi_fee]
+    label: secondary_only
+    verified_by: null
+    source: "Secondary: Zerodha charges page '18% on (brokerage + SEBI charges + transaction charges)'"
+    url: "https://zerodha.com/charges"
+    checked_on: 2026-11-14
+  dp_charge:
+    category: broker_dependent
+    basis: inr_per_scrip_per_sell_day
+    value: 15.34
+    sides: [sell]
+    gst_inclusive: true
+    label: primary_verified
+    verified_by: claude_code_webfetch
+    source: "Zerodha charges page: 'Rs 15.34 per scrip (Rs 3.5 CDSL fee + Rs 9.5 Zerodha fee + Rs 2.34 GST)', charged when stocks are sold, irrespective of quantity. Fetched by Claude Code 2026-11-14; verifier accepted by the student 2026-11-14 (C2)"
+    url: "https://zerodha.com/charges"
+    checked_on: 2026-11-14
+
+slippage:
+  bps_per_side: 10.0
+  applied_as: "buy fill = open(t+1) x (1 + s); sell fill = open(t+1) x (1 - s); s = bps_per_side / 10000"
+  scales_with_cost_scale: true
+  label: modelling_assumption
+  approved_on: 2026-11-14
+  rationale: "Conservative assumption for liquid Nifty 50 large caps at next-open fills; not measured. Bracketed by the 0x (frictionless) and 2x (20 bps) sensitivity runs. Reported separately from charges."

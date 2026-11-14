@@ -1,0 +1,187 @@
+"""Schedule A cost configuration (PLANNING §6.1, D13, D31): strict loader and provenance view.
+
+S3 scope: load and validate ``config/costs/standardized.yaml`` only. The cost arithmetic (``CostModel``,
+``CostBreakdown``) is M3 work and is not implemented here.
+
+Validation (every accepted file maps to the approved Schedule A semantics):
+- exactly the seven §6.1 components, each with its fixed category, basis and sides (delivery semantics);
+- GST base exactly {brokerage, exchange_txn, sebi_fee}; the DP charge is GST-inclusive and outside the GST base;
+- labels: ``primary_verified`` needs ``verified_by`` (``student`` or ``claude_code_webfetch``), a URL and a check
+  date; ``secondary_only`` must have ``verified_by: null``; ``substituted_schedule_a`` is Schedule B only and refused;
+- slippage: ``bps_per_side`` >= 0, label ``modelling_assumption``, scales with ``cost_scale``;
+- no defaults, no coercion; unknown, missing and duplicate keys are errors.
+"""
+from __future__ import annotations
+
+import math
+from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import date
+from pathlib import Path
+from types import MappingProxyType
+from typing import Any
+
+import yaml
+
+from atrp.common.config import PROJECT_ROOT, ConfigError, _UniqueKeySafeLoader, file_sha256
+
+DEFAULT_STANDARDIZED_PATH = PROJECT_ROOT / "config" / "costs" / "standardized.yaml"
+SCHEMA_VERSION = 1
+STATUSES = ("draft_pending_student_verification", "frozen")
+RATE_LABELS = ("primary_verified", "secondary_only")
+VERIFIERS = ("student", "claude_code_webfetch")
+GST_BASE = ("brokerage", "exchange_txn", "sebi_fee")
+
+# component -> (category, basis, sides, extra keys)
+_SPEC: dict[str, tuple[str, str, tuple[str, ...], set[str]]] = {
+    "brokerage": ("broker_dependent", "fraction_of_turnover", ("buy", "sell"), set()),
+    "stt": ("statutory_universal", "fraction_of_turnover", ("buy", "sell"), set()),
+    "stamp_duty": ("statutory_universal", "fraction_of_turnover", ("buy",), set()),
+    "exchange_txn": ("exchange_universal", "fraction_of_turnover", ("buy", "sell"), set()),
+    "sebi_fee": ("regulatory_universal", "inr_per_crore_turnover", ("buy", "sell"), set()),
+    "gst": ("statutory_universal", "fraction_of_gst_base", ("buy", "sell"), {"gst_base"}),
+    "dp_charge": ("broker_dependent", "inr_per_scrip_per_sell_day", ("sell",), {"gst_inclusive"}),
+}
+_COMMON = {"category", "basis", "value", "sides", "label", "verified_by", "source", "url", "checked_on"}
+_TOP = {"schema_version", "schedule_id", "status", "segment", "reference_broker", "sources_checked_on", "components",
+        "slippage"}
+_SLIP = {"bps_per_side", "applied_as", "scales_with_cost_scale", "label", "approved_on", "rationale"}
+_MAX = {"fraction_of_turnover": 0.01, "fraction_of_gst_base": 1.0, "inr_per_crore_turnover": 1e5,
+        "inr_per_scrip_per_sell_day": 1e3}
+
+
+@dataclass(frozen=True)
+class CostComponent:
+    name: str
+    category: str
+    basis: str
+    value: float
+    sides: tuple[str, ...]
+    label: str
+    verified_by: str | None
+    source: str
+    url: str
+    checked_on: date
+
+
+@dataclass(frozen=True)
+class CostSchedule:
+    path: Path
+    sha256: str
+    schedule_id: str
+    status: str
+    segment: str
+    reference_broker: str
+    components: Mapping[str, CostComponent]
+    gst_base: tuple[str, ...]
+    dp_gst_inclusive: bool
+    slippage_bps_per_side: float
+    slippage_label: str
+
+    def provenance(self) -> dict[str, str]:
+        """Component -> label (for CostBreakdown and every results table), plus slippage."""
+        out = {n: c.label for n, c in self.components.items()}
+        out["slippage"] = self.slippage_label
+        return out
+
+    def unverified(self) -> list[str]:
+        """Components still ``secondary_only`` (a reported limitation)."""
+        return [n for n, c in self.components.items() if c.label == "secondary_only"]
+
+
+def _keys(raw: Mapping[str, Any], expected: set[str], where: str) -> None:
+    missing, unknown = sorted(expected - set(raw)), sorted(set(raw) - expected)
+    if missing:
+        raise ConfigError(f"{where}: missing required key(s) {missing}")
+    if unknown:
+        raise ConfigError(f"{where}: unknown key(s) {unknown}")
+
+
+def _text(v: Any, where: str) -> str:
+    if not isinstance(v, str) or not v.strip():
+        raise ConfigError(f"{where} must be a non-empty string")
+    return v
+
+
+def _number(v: Any, where: str, hi: float) -> float:
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or not 0 <= v <= hi:
+        raise ConfigError(f"{where} must be a finite number in [0, {hi}], got {v!r}")
+    return float(v)
+
+
+def _component(name: str, raw: Any, where: str) -> CostComponent:
+    if not isinstance(raw, dict):
+        raise ConfigError(f"{where} must be a mapping")
+    category, basis, sides, extra = _SPEC[name]
+    _keys(raw, _COMMON | extra, where)
+    if raw["category"] != category:
+        raise ConfigError(f"{where}.category must be {category!r}, got {raw['category']!r}")
+    if raw["basis"] != basis:
+        raise ConfigError(f"{where}.basis must be {basis!r}, got {raw['basis']!r}")
+    if not isinstance(raw["sides"], list) or tuple(raw["sides"]) != sides:
+        raise ConfigError(f"{where}.sides must be {list(sides)}, got {raw['sides']!r}")
+    value = _number(raw["value"], f"{where}.value", _MAX[basis])
+    label = raw["label"]
+    if label not in RATE_LABELS:
+        raise ConfigError(f"{where}.label must be one of {RATE_LABELS} (Schedule A), got {label!r}")
+    vb = raw["verified_by"]
+    if label == "primary_verified" and vb not in VERIFIERS:
+        raise ConfigError(f"{where}: primary_verified needs verified_by in {VERIFIERS}, got {vb!r}")
+    if label == "secondary_only" and vb is not None:
+        raise ConfigError(f"{where}: secondary_only must have verified_by: null")
+    url = _text(raw["url"], f"{where}.url")
+    if not url.startswith("https://"):
+        raise ConfigError(f"{where}.url must be an https URL")
+    if type(raw["checked_on"]) is not date:
+        raise ConfigError(f"{where}.checked_on must be a date")
+    return CostComponent(name, category, basis, value, sides, label, vb, _text(raw["source"], f"{where}.source"), url,
+                         raw["checked_on"])
+
+
+def load_cost_schedule(path: Path | str | None = None) -> CostSchedule:
+    """Strictly load Schedule A (``config/costs/standardized.yaml``)."""
+    p = Path(path) if path is not None else DEFAULT_STANDARDIZED_PATH
+    if not p.is_file():
+        raise ConfigError(f"cost schedule not found: {p}")
+    try:
+        raw = yaml.load(p.read_text(encoding="utf-8"), Loader=_UniqueKeySafeLoader)
+    except yaml.YAMLError as exc:
+        raise ConfigError(f"{p.name}: invalid YAML: {exc}") from None
+    if not isinstance(raw, dict):
+        raise ConfigError(f"{p.name}: top level must be a mapping")
+    _keys(raw, _TOP, p.name)
+    if type(raw["schema_version"]) is not int or raw["schema_version"] != SCHEMA_VERSION:
+        raise ConfigError(f"{p.name}: schema_version must be {SCHEMA_VERSION}")
+    fixed = {"schedule_id": "standardized", "segment": "nse_equity_delivery", "reference_broker": "zerodha"}
+    for k, v in fixed.items():
+        if raw[k] != v:
+            raise ConfigError(f"{p.name}: {k} must be {v!r}, got {raw[k]!r}")
+    if raw["status"] not in STATUSES:
+        raise ConfigError(f"{p.name}: status must be one of {STATUSES}")
+    if type(raw["sources_checked_on"]) is not date:
+        raise ConfigError(f"{p.name}: sources_checked_on must be a date")
+    comps = raw["components"]
+    if not isinstance(comps, dict):
+        raise ConfigError(f"{p.name}: components must be a mapping")
+    _keys(comps, set(_SPEC), f"{p.name}: components")
+    parsed = {n: _component(n, comps[n], f"{p.name}: components.{n}") for n in _SPEC}
+    gst = comps["gst"]["gst_base"]
+    if not isinstance(gst, list) or sorted(gst) != sorted(GST_BASE) or len(gst) != len(GST_BASE):
+        raise ConfigError(f"{p.name}: gst.gst_base must be exactly {list(GST_BASE)} (§6.1), got {gst!r}")
+    if comps["dp_charge"]["gst_inclusive"] is not True:
+        raise ConfigError(f"{p.name}: dp_charge.gst_inclusive must be true (§6.1: no further GST)")
+    s = raw["slippage"]
+    if not isinstance(s, dict):
+        raise ConfigError(f"{p.name}: slippage must be a mapping")
+    _keys(s, _SLIP, f"{p.name}: slippage")
+    bps = _number(s["bps_per_side"], f"{p.name}: slippage.bps_per_side", 1000.0)
+    if s["label"] != "modelling_assumption":
+        raise ConfigError(f"{p.name}: slippage.label must be 'modelling_assumption'")
+    if s["scales_with_cost_scale"] is not True:
+        raise ConfigError(f"{p.name}: slippage.scales_with_cost_scale must be true (§6.1 sensitivity)")
+    if type(s["approved_on"]) is not date:
+        raise ConfigError(f"{p.name}: slippage.approved_on must be a date")
+    _text(s["applied_as"], f"{p.name}: slippage.applied_as")
+    _text(s["rationale"], f"{p.name}: slippage.rationale")
+    return CostSchedule(p, file_sha256(p), raw["schedule_id"], raw["status"], raw["segment"], raw["reference_broker"],
+                        MappingProxyType(parsed), tuple(gst), True, bps, s["label"])

@@ -1,0 +1,27 @@
+# config/regimes.yaml — primary market-regime rule (PLANNING §6.5, D16). FROZEN METHODOLOGY CONFIG (CLAUDE.md
+# "Ask before"): any change needs the student's explicit approval and a dated amendment; never edited after results
+# are seen. Loaded strictly by atrp.analytics.regimes.load_regimes_config (exact keys, no defaults, fixed semantics).
+#
+# Primary (trailing, unsmoothed): bull if R126 > +10% and close > MA200; bear if R126 < -10% and close < MA200;
+# sideways otherwise (strict comparisons; ties are sideways). R126 and MA200 use ^NSEI closes up to and including t.
+# Labels come from one classifier run and are reused identically everywhere (CLAUDE.md).
+#
+# Robustness variants (R1 thresholds ±7.5% / ±12.5%; R2 retrospective 20-session smoothing, `smoothed_retro`) are
+# Should-have (PLANNING §9.2) and are NOT defined here; adding them later is a dated, approved amendment.
+
+schema_version: 1
+index: "^NSEI"                 # settings.yaml universe.benchmark
+price_input: close             # index close (an index has no splits or dividends to adjust)
+label_start: 2015-01-01        # first labelled date of the study period; 2014 is warm-up (settings.study_period)
+missing_close: unlabelled_valid_closes_only   # PROPOSED (pending approval): windows count valid closes only; a
+                               # session with a missing index close gets no label; nothing is forward-filled
+                               # (same convention as D44 M3-4 / D50 C4); non-session rows are dropped (D35, D44 M3-5)
+
+primary:
+  name: primary
+  return_window_sessions: 126  # R126
+  ma_window_sessions: 200      # MA200
+  bull_return_above: 0.10      # R126 > +10%
+  bear_return_below: -0.10     # R126 < -10%
+  comparison: strict
+  smoothing: none

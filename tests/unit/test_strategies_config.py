@@ -106,7 +106,9 @@ def test_file_level_errors(tmp_path):
 
 
 @pytest.mark.parametrize("changes,match", [
-    ({"screener": {}}, r"unknown key\(s\) \['screener'\]"),             # added only at the S3 freeze
+    ({"screener": {}}, r"screener: missing required key\(s\)"),         # S3 freeze: section required and strict
+    ({"screener": DELETE}, r"missing required key\(s\) \['screener'\]"),
+    ({"hybrid": {}}, r"unknown key\(s\) \['hybrid'\]"),                  # M6 rule not added yet
     ({"schema_version": DELETE}, r"missing required key\(s\) \['schema_version'\]"),
     ({"price_input": DELETE}, "missing"),
     ({"strategies": DELETE}, "missing"),
