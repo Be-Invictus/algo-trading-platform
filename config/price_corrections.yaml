@@ -1,0 +1,76 @@
+# config/price_corrections.yaml — D56 official NSE price/volume corrections (approved by the student 2026-11-16).
+# Loaded strictly by atrp.data.price_corrections.load_price_corrections and applied by
+# scripts/build_execution_prices.py AFTER build_series (D43) and BEFORE stock_return is computed.
+#
+# Scope (D56-A4): TATACONSUM.NS only, sessions 2024-07-18, 19, 22, 23, 24, 25. No other security or date.
+# Values are the exact official NSE bhavcopy (UDiFF) fields: OpnPric, HghPric, LwPric, ClsPric, TtlTradgVol.
+# No scaling factor is used. Raw Yahoo downloads and M1d outputs are never modified (D56-A3).
+# expected_original = the stored execution value before correction (exact float repr); a mismatch fails the build.
+# Every field is required; unknown, missing or duplicate keys and duplicate (ticker, session) entries are errors.
+# Changes need the student's explicit approval.
+
+schema_version: 1
+decision: D56
+approved_by: student
+approved_on: 2026-11-16
+corrections:
+  - ticker: TATACONSUM.NS
+    isin: INE192A01025
+    session: 2024-07-18
+    source:
+      file: data/raw/bhavcopy/20240718/BhavCopy_NSE_CM_0_0_0_20240718_F_0000.csv.zip
+      sha256: 1d99c67f30c7294a932d66fd9b6b4a5e20b4e96b4f05d722001d044631067964
+      manifest: data/manifests/d44_m33_tataconsum_bhavcopy_20261116T132616IST.json
+      manifest_sha256: 79eabc88dc024fe919a9a453e0780021cae98525c253a5bdc36b5d0cb1167293
+    official: {open: "1175.00", high: "1194.60", low: "1170.00", close: "1193.40", volume: "2559563"}
+    expected_original: {open: "1160.574462890625", high: "1179.933837890625", low: "1155.6358642578125", close: "1178.74853515625", volume: "2591377"}
+  - ticker: TATACONSUM.NS
+    isin: INE192A01025
+    session: 2024-07-19
+    source:
+      file: data/raw/bhavcopy/20240719/BhavCopy_NSE_CM_0_0_0_20240719_F_0000.csv.zip
+      sha256: 944bd6756ef7b41315cb2c82f1eaa582388fa2b07d44d17cf8a12fbadb54b245
+      manifest: data/manifests/d44_m33_tataconsum_bhavcopy_20261116T132616IST.json
+      manifest_sha256: 79eabc88dc024fe919a9a453e0780021cae98525c253a5bdc36b5d0cb1167293
+    official: {open: "1200.00", high: "1200.10", low: "1183.00", close: "1188.00", volume: "1385064"}
+    expected_original: {open: "1185.2674560546875", high: "1185.3663330078125", low: "1168.4761962890625", close: "1173.414794921875", volume: "1402279"}
+  - ticker: TATACONSUM.NS
+    isin: INE192A01025
+    session: 2024-07-22
+    source:
+      file: data/raw/bhavcopy/20240722/BhavCopy_NSE_CM_0_0_0_20240722_F_0000.csv.zip
+      sha256: 3e6939885bb3791e8a912d08b4b7ced676e2cbb382369520e9790ad69a89a425
+      manifest: data/manifests/d44_tataconsum_boundary_20261116T133922IST.json
+      manifest_sha256: b70722e05fa16d4b168b75cdaa0ba949eb2cf96e2bf8a8ee5ec40ae824aed01b
+    official: {open: "1185.00", high: "1210.90", low: "1182.25", close: "1204.80", volume: "1698551"}
+    expected_original: {open: "1170.45166015625", high: "1196.03369140625", low: "1167.7354736328125", close: "1190.008544921875", volume: "1719663"}
+  - ticker: TATACONSUM.NS
+    isin: INE192A01025
+    session: 2024-07-23
+    source:
+      file: data/raw/bhavcopy/20240723/BhavCopy_NSE_CM_0_0_0_20240723_F_0000.csv.zip
+      sha256: 6e7b99b88b177c13b381f3e1653722e44fad75c3d1d5c987c75701196dbf5d7a
+      manifest: data/manifests/d44_m33_tataconsum_bhavcopy_20261116T132616IST.json
+      manifest_sha256: 79eabc88dc024fe919a9a453e0780021cae98525c253a5bdc36b5d0cb1167293
+    official: {open: "1215.00", high: "1262.60", low: "1200.25", close: "1256.90", volume: "5140297"}
+    expected_original: {open: "1200.0833740234375", high: "1247.0989990234375", low: "1185.514404296875", close: "1241.468994140625", volume: "5204189"}
+  - ticker: TATACONSUM.NS
+    isin: INE192A01025
+    session: 2024-07-24
+    source:
+      file: data/raw/bhavcopy/20240724/BhavCopy_NSE_CM_0_0_0_20240724_F_0000.csv.zip
+      sha256: f122b216dc1f8b9d621d2657c6e27d52619dc12ae0024d46c1b23bc831b1f0b7
+      manifest: data/manifests/d44_m33_tataconsum_bhavcopy_20261116T132616IST.json
+      manifest_sha256: 79eabc88dc024fe919a9a453e0780021cae98525c253a5bdc36b5d0cb1167293
+    official: {open: "1257.00", high: "1257.70", low: "1217.40", close: "1231.25", volume: "3325998"}
+    expected_original: {open: "1241.5677490234375", high: "1242.2591552734375", low: "1202.453857421875", close: "1216.1339111328125", volume: "3367339"}
+  - ticker: TATACONSUM.NS
+    isin: INE192A01025
+    session: 2024-07-25
+    source:
+      file: data/raw/bhavcopy/20240725/BhavCopy_NSE_CM_0_0_0_20240725_F_0000.csv.zip
+      sha256: 0436e50418b5b373d05c02d15e48ed4438238b70b3641a894b24f2aa2ea5f51a
+      manifest: data/manifests/d44_m33_tataconsum_bhavcopy_20261116T132616IST.json
+      manifest_sha256: 79eabc88dc024fe919a9a453e0780021cae98525c253a5bdc36b5d0cb1167293
+    official: {open: "1232.00", high: "1235.00", low: "1208.85", close: "1223.60", volume: "2498031"}
+    expected_original: {open: "1216.8746337890625", high: "1219.8377685546875", low: "1194.0089111328125", close: "1208.5777587890625", volume: "2529080"}

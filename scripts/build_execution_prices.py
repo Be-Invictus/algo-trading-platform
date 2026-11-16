@@ -4,7 +4,9 @@ Usage (PowerShell, from the project root; no network):
     .\\.venv\\Scripts\\python.exe scripts\\build_execution_prices.py --manifest data\\manifests\\m1d_unadjusted_<stamp>IST.json
 
 Inputs: M1d reconstruction (SHA-256 verified; never modified), config/price_level_reconciliation.yaml,
-config/universe_order.yaml + config/universe_exclusions.yaml (research universe), D35 calendar.
+config/universe_order.yaml + config/universe_exclusions.yaml (research universe), D35 calendar,
+config/price_corrections.yaml (D56: official NSE corrections, applied after build_series, before stock_return).
+D56: every series is built, corrected and validated in memory first; nothing is written unless all checks pass.
 Outputs (new files, exclusive create):
   data/processed/execution/<id>_<ticker>/<stamp>IST.parquet   signal_*, exec_*, factor_F, level_g, verified,
                                                                stock_return (NaN outside verified data and on window ex-dates)
@@ -27,6 +29,8 @@ from atrp.common.config import PROJECT_ROOT, load_settings
 from atrp.data.cache import safe_name, sha256_file, write_parquet_exclusive
 from atrp.data.calendar import TradingCalendar, load_reconciliation, xbom_sessions
 from atrp.data.constituents import ist_now
+from atrp.data.price_corrections import (PriceCorrectionError, apply_price_corrections, load_price_corrections,
+                                         verify_sources)
 from atrp.data.price_levels import build_series, exclusion_window, load_level_reconciliation
 from atrp.data.universe import exclusion_map, load_exclusions, load_order_file
 
@@ -59,11 +63,26 @@ def main() -> int:
                           start=s.study_period.warmup_start, end=end)
     sessions = cal.sessions(s.study_period.warmup_start, end)
 
+    # D56: load and verify every correction and its official evidence BEFORE building or writing anything
+    corr_path = PROJECT_ROOT / "config" / "price_corrections.yaml"
+    try:
+        corrections = load_price_corrections(corr_path)
+        source_checks = verify_sources(corrections, PROJECT_ROOT, cal)
+    except PriceCorrectionError as exc:
+        print(f"REFUSED (D56 corrections): {exc}")
+        return 1
+    stray = sorted({e.ticker for e in corrections.entries} - research)
+    if stray:
+        print(f"REFUSED (D56 corrections): tickers outside the research universe {stray}")
+        return 1
+
     out = {"created_at": ist_now().isoformat(timespec="seconds"), "git": _git(),
            "unadjusted_manifest": args.manifest.as_posix(),
            "price_level_reconciliation": {"path": "config/price_level_reconciliation.yaml", "sha256": sha256_file(rec_path)},
            "inputs": [], "outputs": [], "windows": None, "d41_preview": []}
     windows = []
+    built = []            # phase 1: (manifest entry, ticker, series) — nothing is written until all checks pass
+    applied = []
     for o in man["outputs"]:
         t = o["ticker"]
         if t not in research:
@@ -78,6 +97,12 @@ def main() -> int:
             print(f"REFUSED: no reconciliation periods for {t}")
             return 1
         ser = build_series(recon, tp, rebuild_signal_from_exec=(t == "TRENT.NS"))
+        try:
+            ser, recs = apply_price_corrections(ser, t, corrections)      # D56 overlay (before stock_return)
+        except PriceCorrectionError as exc:
+            print(f"REFUSED (D56 corrections): {exc}")
+            return 1
+        applied.extend(recs)
         # windows: boundary between two VERIFIED periods with an event that gets the window
         for a, b in zip(tp, tp[1:]):
             if a.status == b.status == "verified" and a.boundary_event in WINDOW_EVENTS:
@@ -93,6 +118,17 @@ def main() -> int:
             if w["ticker"] == t and w["stock_return_nan"] in ret.index:
                 ret.loc[w["stock_return_nan"]] = np.nan
         ser["stock_return"] = ret
+        built.append((o, t, ser))
+
+    # D56: every configured correction must have been applied exactly once (10 cells per session), else nothing is written
+    want = {(e.ticker, e.session.isoformat()) for e in corrections.entries}
+    got = {(r["ticker"], r["session"]) for r in applied}
+    if got != want or len(applied) != 10 * len(corrections.entries):
+        print(f"REFUSED (D56 corrections): applied {sorted(got)} ({len(applied)} cells) != configured {sorted(want)}")
+        return 1
+
+    # phase 2: publish (exclusive create; earlier builds are never overwritten)
+    for o, t, ser in built:
         path = s.paths.processed_dir / "execution" / f"{o['instrument_id']:03d}_{safe_name(t)}" / f"{stamp}IST.parquet"
         sha = write_parquet_exclusive(ser, path)
         out["inputs"].append({"ticker": t, "path": o["path"], "sha256": o["sha256"]})
@@ -106,6 +142,15 @@ def main() -> int:
     wpath = s.paths.processed_dir / "execution" / f"windows_{stamp}IST.parquet"
     out["windows"] = {"path": wpath.resolve().relative_to(PROJECT_ROOT).as_posix(),
                       "sha256": write_parquet_exclusive(wdf, wpath), "rows": len(wdf), "version": f"d43-{stamp}"}
+    prev = PROJECT_ROOT / "data" / "manifests"
+    out["price_corrections"] = {
+        "decision": corrections.decision, "approved_by": corrections.approved_by,
+        "approved_on": corrections.approved_on.isoformat(),
+        "config": {"path": "config/price_corrections.yaml", "sha256": corrections.sha256},
+        "previous_execution_manifests": sorted(p.name for p in prev.glob("d43_execution_*IST.json")),
+        "source_checks": source_checks, "cells": applied,
+        "rule": "official NSE values (UDiFF OpnPric/HghPric/LwPric/ClsPric/TtlTradgVol); exec = official, "
+                "signal = official / F (volume: x F); only where level_g == 1; no scaling factor"}
     mpath = s.paths.manifests_dir / f"d43_execution_{stamp}IST.json"
     with open(mpath, "x", encoding="utf-8") as fh:
         json.dump(out, fh, indent=2, default=str)

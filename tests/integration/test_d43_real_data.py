@@ -18,6 +18,7 @@ from atrp.data import db
 from atrp.data.bhavcopy import CLOSE_REL_TOL, match_row, parse_bhavcopy
 from atrp.data.cache import sha256_file
 from atrp.data.corporate_actions import load_ratio_overrides
+from atrp.data.price_corrections import load_price_corrections
 from atrp.data.price_levels import load_level_reconciliation
 from atrp.data.symbol_history import load_symbol_history, match_historical
 
@@ -226,6 +227,19 @@ def test_verification_rule_applied_identically_to_every_period(built, periods, o
     man, frames, _ = built
     recon_man = json.loads((PROJECT_ROOT / man["unadjusted_manifest"]).read_text(encoding="utf-8"))
     recon = {o["ticker"]: pd.read_parquet(PROJECT_ROOT / o["path"])["unadj_close"] for o in recon_man["outputs"]}
+    # D56 exception (student decision 2026-11-16, option a): sessions officially corrected under D56 are a documented
+    # source error (Yahoo values = official / 1.0124297), not a price-level change, so they are left out of the
+    # ratio-constancy check against the uncorrected M1d reconstruction. Exceptions come ONLY from the approved
+    # correction config, which must be the exact config bound to this build; nothing else is ever skipped.
+    pc = load_price_corrections(PROJECT_ROOT / "config" / "price_corrections.yaml")
+    assert pc.decision == "D56"
+    assert man["price_corrections"]["config"]["sha256"] == pc.sha256          # config bound to the tested build
+    d56_exempt = {(e.ticker, e.session) for e in pc.entries}
+    assert len(d56_exempt) == len(pc.entries)
+    assert {(c["ticker"], date.fromisoformat(c["session"])) for c in man["price_corrections"]["cells"]} == d56_exempt
+    # D56-A4 scope guard: one security, six sessions; any expansion of the config fails here until re-approved
+    assert len(d56_exempt) == 6 and {t for t, _ in d56_exempt} == {"TATACONSUM.NS"}
+    exempted: set = set()
     by_t: dict[str, list] = {}
     for lp in periods:
         by_t.setdefault(lp.ticker, []).append(lp)
@@ -236,6 +250,9 @@ def test_verification_rule_applied_identically_to_every_period(built, periods, o
             obs = []
             for d in official[1]:
                 if (lp.start is None or d >= lp.start) and (lp.end is None or d <= lp.end) and d in recon[t].index:
+                    if (t, d) in d56_exempt:
+                        exempted.add((t, d))
+                        continue
                     oc = _official_close(official, t, d)
                     if oc is not None:
                         obs.append(oc / float(recon[t].loc[d]))
@@ -251,6 +268,8 @@ def test_verification_rule_applied_identically_to_every_period(built, periods, o
                 assert rule, (t, lp.start, lp.end, constant, enough, later_ok, evidence_ok)
             else:
                 assert not rule, (t, lp.start, lp.end, "excluded although every rule condition holds")
+    # every configured exception was used for exactly its (ticker, session) — none unused, none extra
+    assert exempted == d56_exempt
 
 
 def test_approved_overrides_and_option_c_outcomes(built, periods):
