@@ -1,7 +1,8 @@
 """Schedule A cost configuration (PLANNING §6.1, D13, D31): strict loader and provenance view.
 
-S3 scope: load and validate ``config/costs/standardized.yaml`` only. The cost arithmetic (``CostModel``,
-``CostBreakdown``) is M3 work and is not implemented here.
+S3 scope: load and validate ``config/costs/standardized.yaml``. M3 (2026-11-16): ``CostModel`` / ``CostBreakdown``
+implement the cost arithmetic with the D53 convention (components at full precision in ``Decimal``, aggregated, only
+the total rounded once to Rs 0.01 with ROUND_HALF_UP). The schedule file and its values are not changed.
 
 Validation (every accepted file maps to the approved Schedule A semantics):
 - exactly the seven §6.1 components, each with its fixed category, basis and sides (delivery semantics);
@@ -17,13 +18,18 @@ import math
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
+from decimal import ROUND_HALF_UP, Decimal
+from numbers import Integral
 from pathlib import Path
 from types import MappingProxyType
-from typing import Any
+from typing import TYPE_CHECKING, Any, Literal
 
 import yaml
 
 from atrp.common.config import PROJECT_ROOT, ConfigError, _UniqueKeySafeLoader, file_sha256
+
+if TYPE_CHECKING:
+    from atrp.backtest.execution import ExecutionConfig
 
 DEFAULT_STANDARDIZED_PATH = PROJECT_ROOT / "config" / "costs" / "standardized.yaml"
 SCHEMA_VERSION = 1
@@ -185,3 +191,101 @@ def load_cost_schedule(path: Path | str | None = None) -> CostSchedule:
     _text(s["rationale"], f"{p.name}: slippage.rationale")
     return CostSchedule(p, file_sha256(p), raw["schedule_id"], raw["status"], raw["segment"], raw["reference_broker"],
                         MappingProxyType(parsed), tuple(gst), True, bps, s["label"])
+
+
+# ====================================================================== M3 cost arithmetic (D53)
+
+PAISA = Decimal("0.01")
+_CRORE = Decimal(10_000_000)
+
+
+class CostError(ValueError):
+    """Invalid cost request (side, quantity, price, mismatched schedule)."""
+
+
+def _dec(x: float | int) -> Decimal:
+    """Exact decimal of a number's shortest repr (0.0000307 -> Decimal('0.0000307'), not its binary expansion)."""
+    return Decimal(x) if isinstance(x, int) and not isinstance(x, bool) else Decimal(repr(float(x)))
+
+
+def round_total(total: Decimal) -> Decimal:
+    """D53: the only rounding step - nearest paisa (Rs 0.01), ROUND_HALF_UP."""
+    return total.quantize(PAISA, rounding=ROUND_HALF_UP)
+
+
+@dataclass(frozen=True)
+class CostBreakdown:
+    """PLANNING §3 M3. Components are unrounded (full precision, after cost_scale); ``total`` is rounded once (D53)."""
+    side: str
+    quantity: int
+    price: float
+    trade_date: date
+    brokerage: Decimal
+    stt: Decimal
+    stamp_duty: Decimal
+    exchange_txn: Decimal
+    sebi_fee: Decimal
+    gst: Decimal
+    dp_charge: Decimal
+    unrounded_total: Decimal
+    total: Decimal                       # rounded to Rs 0.01, ROUND_HALF_UP (D53)
+    provenance: Mapping[str, str]        # component -> primary_verified | secondary_only
+    reference_broker: str
+    cost_scale: float
+
+    @property
+    def total_inr(self) -> float:
+        """The rounded total as the float used by sizing and by the ledger debit/credit (one value for both)."""
+        return float(self.total)
+
+
+class CostModel:
+    """Schedule A cost model (§6.1), built from the loaded schedule and the run's ``ExecutionConfig``.
+
+    Per trade: turnover T = quantity x fill price; fraction-of-turnover components = rate x T; SEBI fee = (Rs per
+    crore) x T / 1e7; GST = rate x (brokerage + exchange_txn + sebi_fee); DP charge = flat Rs per scrip per sell day
+    (GST-inclusive; the engine makes at most one sell fill per stock per session, so it is charged once per sell call).
+    Every component is multiplied by ``cost_scale`` (§6.1: 0x is frictionless). No intermediate rounding; only the
+    aggregate is rounded (D53).
+    """
+
+    def __init__(self, schedule: CostSchedule, config: ExecutionConfig):
+        if config.cost_schedule_id != schedule.schedule_id:
+            raise CostError(f"ExecutionConfig cost_schedule_id {config.cost_schedule_id!r} does not match schedule "
+                            f"{schedule.schedule_id!r}")
+        self.schedule = schedule
+        self.cost_scale = config.cost_scale
+        self._scale = _dec(config.cost_scale)
+        self._rate = {n: _dec(c.value) for n, c in schedule.components.items()}
+        self._sides = {n: c.sides for n, c in schedule.components.items()}
+        self._provenance = MappingProxyType({n: c.label for n, c in schedule.components.items()})
+
+    def cost(self, side: Literal["buy", "sell"], quantity: int, price: float, trade_date: date) -> CostBreakdown:
+        if side not in ("buy", "sell"):
+            raise CostError(f"side must be 'buy' or 'sell', got {side!r}")
+        if isinstance(quantity, bool) or not isinstance(quantity, Integral) or int(quantity) <= 0:
+            raise CostError(f"quantity must be a positive integer, got {quantity!r}")
+        if isinstance(price, bool) or not isinstance(price, (int, float)) or not math.isfinite(price) or price <= 0:
+            raise CostError(f"price must be a finite number > 0, got {price!r}")
+        if not isinstance(trade_date, date):
+            raise CostError(f"trade_date must be a date, got {trade_date!r}")
+        q = int(quantity)
+        turnover = Decimal(q) * _dec(price)
+        zero = Decimal(0)
+
+        def on(name: str) -> bool:
+            return side in self._sides[name]
+
+        comp: dict[str, Decimal] = {}
+        for name in ("brokerage", "stt", "stamp_duty", "exchange_txn"):
+            comp[name] = self._rate[name] * turnover if on(name) else zero
+        comp["sebi_fee"] = self._rate["sebi_fee"] * turnover / _CRORE if on("sebi_fee") else zero
+        gst_base = sum((comp[n] for n in self.schedule.gst_base), zero)
+        comp["gst"] = self._rate["gst"] * gst_base if on("gst") else zero
+        comp["dp_charge"] = self._rate["dp_charge"] if on("dp_charge") else zero
+        comp = {n: v * self._scale for n, v in comp.items()}        # scale every component (§6.1)
+        unrounded = sum(comp.values(), zero)
+        return CostBreakdown(side, q, float(price), trade_date, comp["brokerage"], comp["stt"], comp["stamp_duty"],
+                             comp["exchange_txn"], comp["sebi_fee"], comp["gst"], comp["dp_charge"], unrounded,
+                             round_total(unrounded), self._provenance, self.schedule.reference_broker,
+                             self.cost_scale)
