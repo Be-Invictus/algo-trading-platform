@@ -16,6 +16,9 @@ plotly
 # D35 (option d, approved 2026-11-10): XBOM reference calendar, pinned exactly
 exchange_calendars==4.13.2
 
+# Wilcoxon signed-rank test (owner-approved 2026-11-18): direct dependency, pinned to the locked version
+scipy==1.17.1
+
 # Stage B — FinBERT (install torch from the CPU index:
 #   python -m pip install torch --index-url https://download.pytorch.org/whl/cpu)
 torch
