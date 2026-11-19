@@ -1,10 +1,6 @@
 # Preregistration — AI-Augmented Algorithmic Trading Research Platform (ATRP)
 
-> **STATUS: DRAFT FOR OWNER REVIEW (prepared 2026-11-19). NOT COMMITTED. NOT FROZEN.**
-> This document becomes the preregistration only when the project owner approves it and it is committed. It must be
-> committed **before the first experiment run** (PLANNING §6.6.7 freeze rule; D59 order: 2-stock dry run →
-> preregistration commit → pipeline). Draft base: `main` at `7c8e8d8`, with the uncommitted S8 documentation
-> (PLANNING v0.5.33) and the D59 runner accepted by the owner on 2026-11-19.
+> **STATUS: FROZEN — committed on 2026-11-19. Any subsequent change must follow the dated amendment procedure in §16.**
 >
 > Owner decisions on this draft (2026-11-19): (1) cost scale 1× only, 0× and 2× recorded as not run; (2) cost-provenance
 > labels added to the result tables (§8.2); (3) the freeze-rule sentences in §6.3 and §12 approved (§12 in the narrow
