@@ -392,10 +392,13 @@ def test_gate_refuses_freeze_commit_that_changes_other_content(tmp_path):       
 
 
 def test_gate_accepts_the_real_preregistration_after_the_planned_two_commits(tmp_path):
-    """The actual docs/preregistration.md (draft today) as commit 1, then the planned header transformation as
-    commit 2: the gate opens; committed as a draft only, it stays closed. The project repository is not touched."""
+    """The real draft preregistration, read from Git history (the commit that added the file, i.e. commit 1), not
+    from the working copy, so the test holds before and after the freeze commit. Replayed as commit 1, then the
+    planned header transformation as commit 2: the gate opens; committed as a draft only, it stays closed. The
+    project repository is not touched."""
     from atrp.common.config import PROJECT_ROOT
-    real = (PROJECT_ROOT / PREREG_REL).read_bytes().decode("utf-8").replace("\r\n", "\n")
+    first = _g(PROJECT_ROOT, "log", "--diff-filter=A", "--format=%H", "--", PREREG_REL).splitlines()[-1]
+    real = _g(PROJECT_ROOT, "show", f"{first}:{PREREG_REL}").replace("\r\n", "\n")
     assert sum("STATUS:" in l for l in real.split("\n")) == 1 and "STATUS: DRAFT" in real
     head_before = _g(PROJECT_ROOT, "rev-parse", "HEAD")
     status_before = _g(PROJECT_ROOT, "status", "--porcelain")
