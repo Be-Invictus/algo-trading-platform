@@ -14,6 +14,12 @@ venv/
 *.sqlite-wal
 *.sqlite-shm
 
+# --- Experiment runner output (owner decision B2, 2026-11-19): only the runner's run-id folders, anchored.
+# Each folder is hash-bound by its own manifest.json; any other file under results/ stays visible to Git
+# and keeps the frozen-preregistration gate closed. Do not widen this to /results/.
+/results/dryrun_baseline_*/
+/results/baseline_*/
+
 # --- Python / tool caches
 __pycache__/
 *.py[cod]
