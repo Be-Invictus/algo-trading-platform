@@ -14,15 +14,8 @@ import sys
 from atrp.agent.agent import ResearchAgent
 from atrp.agent.tools import build_registry
 from atrp.common.config import PROJECT_ROOT, load_settings
+from atrp.agent.samples import SAMPLES
 from atrp.llm import MockLLMClient
-
-SAMPLES = (
-    ("sample_q1_backtest", "How did the 50/200 moving-average strategy perform on INFY over the whole period?"),
-    ("sample_q2_compare", "Compare the strategies for RELIANCE over the whole evaluation period."),
-    ("sample_q3_regime", "How did the strategies on TCS do in bear regimes, and how much of 2020 was a bear regime?"),
-    ("sample_q4_sentiment", "What is the news sentiment for HDFCBANK over the last 20 sessions?"),
-    ("sample_q5_hypotheses", "Were hypotheses H1, H2 and H3 supported?"),
-)
 
 
 def run(index: int, script: str, question: str, registry, years) -> bool:
