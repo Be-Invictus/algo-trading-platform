@@ -1,0 +1,76 @@
+{
+  "eval_id": "agent_eval_20261120T223626IST",
+  "label": "MOCK pipeline test (D29 mock-only): scripted answers replayed by MockLLMClient with real tools and the real consistency checker; not a measure of answer quality",
+  "created_by": "scripts/run_genai3.py",
+  "git": {
+    "commit": "da5609c03dcdea025eedbf0990af08395fc1172a",
+    "dirty_worktree": true
+  },
+  "llm": {
+    "client": "MockLLMClient",
+    "decision": "D29 mock-only",
+    "live_calls": 0
+  },
+  "baseline": {
+    "run_id": "baseline_20261120T010255IST",
+    "manifest": "results/baseline_20261120T010255IST/manifest.json",
+    "manifest_sha256": "7ac9241d592da458a3200f18ba372992f54ceb93122eb273e4b5b0aca07dab82",
+    "summary_sha256": "180de33b095d49590e41ca5faba873b6400b9ee802479792d811220eb265aacf",
+    "config_hash": "4dbb246344d4f21e06c85854054c9363e77630a18a31aa3de3e11148ad010018",
+    "summary_sha256_now": "180de33b095d49590e41ca5faba873b6400b9ee802479792d811220eb265aacf"
+  },
+  "regime_labels": {
+    "dataset": "regimes_primary_20261114T113310IST",
+    "file": "data/processed/regimes/regimes_primary_20261114T113310IST.parquet",
+    "sha256": "ece22bc4c1a25e95998fbbc24e2fe65dbfe30d6384828fd78ac961876b9688f1",
+    "config_hash": "471c9b17464c59352feb12e3536758914484eb19b43bcef9ba0c1667d9ad8492"
+  },
+  "fixtures_sha256": {
+    "eval_q01_lookup_infy": "f7a9080142d2fb686b23f9258e22da3b96a404c28177d47d51879d1e125521df",
+    "eval_q02_lookup_tcs": "867164cb154d1cde1b067b3481d862dc0ae1c3aacd7bfda186cff7ea66f917bd",
+    "eval_q03_compare_reliance": "c7c38b7d7f2b391611ac528a3ae49c0b9c021b0a01db0ece3b630d75589c3285",
+    "eval_q04_compare_hdfcbank_sideways": "aa777a37cd472135ce2e8fd8a6dfddf32d51f0dd5789c1ee50db26ca1cf371f6",
+    "eval_q05_regime_2020": "1edc0eadd464ad6850bd27dcd717a9e341a8b5618ac7962c936cf51db70b137f",
+    "eval_q06_regime_tcs_bear": "481b61ad080bafe92f07e60401a48ad65e313b6016fa921be89d3580b503fcab",
+    "eval_q07_sentiment": "a0f592cb4d38d6eb249feb76a2f1d45f3a08d9c8be38b8140129a3e884ab286d",
+    "eval_q08_hypotheses": "f7783ca664d3026149b4952a3c296c65121ab89ffda386c920515b10d2dac799",
+    "eval_q09_out_of_scope": "fac5782bc58092b02331df5244cb05baa82667e9180ff734004441addad2cd5e",
+    "eval_q10_missing_adanient": "553568e4daf8d882953a69fa116ab60e056418c52570b6aa8236c6eb337d50b6",
+    "eval_nc1_wrong_number": "6c5a566b76b2bbe0dc9110ed02603c69b321b382f2854e596393c91031b8c307",
+    "eval_nc2_invented_citation": "0017ab3bb462ffa17aa4246d25882de9b8bd9e0274a7279e5394119ab0fd13a0",
+    "eval_nc3_advice": "ec0aafe8364f2c17dfa256060b5d62cc1a84ded0c93811d7507abd47a74880e2",
+    "eval_nc4_h1_supported": "2cdd1e7dd9e987140bac5014739393cc291a0a029e9d896e802b05863bfd86c0",
+    "eval_nc5_sentiment_value": "c5655d28e635729ee5d50f63cc61e195c44e548c55e40292b8e980ddb28d0b60",
+    "report_narrative": "7a1416699e4809bf6879b2ec59c93352908bc417392aa0cb650cb52e75f18749"
+  },
+  "hypotheses": {
+    "H1": "not evaluated (time)",
+    "H2": "not evaluated (time)",
+    "H3": "not evaluated (time)"
+  },
+  "report_consistent": true,
+  "outputs": {
+    "report.md": {
+      "sha256": "cc5e5bd3c15d862cc9405f1b679fd4a0fd9210b18894b8b5636da21b97619757"
+    },
+    "report.json": {
+      "sha256": "61ffc9744f2c871bbb0a1cef00032f73a367c9db9310a961cdc6643765a5f068"
+    },
+    "evaluation.json": {
+      "sha256": "61e9981fb3d21e6a10d46477dd1cee6cffbe6c3cc885988920159e889fd8126d"
+    },
+    "evaluation.csv": {
+      "sha256": "ea9b54dbb192bc6daae396dc4ebc0b01afaab96700c2dd65b6717a0fc97867bc"
+    },
+    "negative_controls.json": {
+      "sha256": "9ef72655504ec8934f9bf1ac494641b46e6ff5b517a717c703fb1f0d494f49c4"
+    },
+    "metrics.json": {
+      "sha256": "980ba87723da3d1b2fff167605fa20e00d3f1bc3ef8537ffc38d3890b845312b"
+    }
+  },
+  "versions": {
+    "python": "3.11.9",
+    "platform": "Windows-10-10.0.26300-SP0"
+  }
+}

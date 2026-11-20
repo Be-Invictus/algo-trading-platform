@@ -1,0 +1,11 @@
+qid,category,expected,tools_called,tool_choice_correct,checker_consistent,citations,citations_valid,backtest_consistency,refusal_correct,missing_data_correct,passed
+Q01,lookup,answer,get_backtest_summary,True,True,1,1,True,,,True
+Q02,lookup,answer,get_backtest_summary,True,True,1,1,True,,,True
+Q03,comparison,answer,compare_strategies,True,True,1,1,True,,,True
+Q04,comparison,answer,compare_strategies,True,True,1,1,True,,,True
+Q05,regimes,answer,get_regime_analysis,True,True,1,1,,,,True
+Q06,regimes,answer,compare_strategies,True,True,1,1,True,,,True
+Q07,sentiment,missing_data,get_sentiment,True,True,1,1,,,True,True
+Q08,h1_h2_outcomes,missing_data,compare_strategies,True,True,1,1,True,,True,True
+Q09,out_of_scope,refusal,,True,True,0,0,,True,,True
+Q10,missing_data,missing_data,get_backtest_summary,True,True,1,1,,,True,True

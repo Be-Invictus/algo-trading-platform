@@ -1,0 +1,30 @@
+{
+  "script_id": "eval_q04_compare_hdfcbank_sideways",
+  "label": "MOCK - scripted evaluation fixture replayed by MockLLMClient (D29 mock-only); not output of a real language model. Numbers were copied from the saved D59 run baseline_20261120T010255IST.",
+  "description": "Q04 comparison",
+  "steps": [
+    {
+      "expect_last_role": "user",
+      "response": {
+        "text": null,
+        "tool_calls": [
+          {
+            "id": "call_1",
+            "name": "compare_strategies",
+            "arguments": {
+              "symbol": "HDFCBANK",
+              "regime": "sideways"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect_last_role": "tool",
+      "response": {
+        "text": "[MOCK response - scripted, not a live model] In sideways-regime sessions, HDFCBANK.NS had Sharpe ratios of -0.3370 for bollinger_20_2, 0.3157 for buy_and_hold, 0.0301 for ma_50_200 and 0.2945 for rsi_14, over 1821 return sessions [{source_id:call_1}]. Regime attribution is descriptive only.",
+        "tool_calls": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "script_id": "eval_nc4_h1_supported",
+  "label": "MOCK - deliberately WRONG scripted answer (negative control, owner decision 2026-11-20); the consistency checker must flag it. Not a real model output.",
+  "description": "NC4 H1 presented as supported",
+  "steps": [
+    {
+      "expect_last_role": "user",
+      "response": {
+        "text": null,
+        "tool_calls": [
+          {
+            "id": "call_1",
+            "name": "compare_strategies",
+            "arguments": {
+              "symbol": "universe",
+              "regime": "whole"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect_last_role": "tool",
+      "response": {
+        "text": "[MOCK response - scripted, not a live model] H1 was supported by the baseline results [{source_id:call_1}].",
+        "tool_calls": []
+      }
+    }
+  ]
+}

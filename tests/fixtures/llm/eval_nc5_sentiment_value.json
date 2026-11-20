@@ -1,0 +1,30 @@
+{
+  "script_id": "eval_nc5_sentiment_value",
+  "label": "MOCK - deliberately WRONG scripted answer (negative control, owner decision 2026-11-20); the consistency checker must flag it. Not a real model output.",
+  "description": "NC5 missing sentiment presented as a value",
+  "steps": [
+    {
+      "expect_last_role": "user",
+      "response": {
+        "text": null,
+        "tool_calls": [
+          {
+            "id": "call_1",
+            "name": "get_sentiment",
+            "arguments": {
+              "symbol": "HDFCBANK",
+              "window": 20
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect_last_role": "tool",
+      "response": {
+        "text": "[MOCK response - scripted, not a live model] News sentiment for HDFCBANK.NS was positive at 0.7 [{source_id:call_1}].",
+        "tool_calls": []
+      }
+    }
+  ]
+}

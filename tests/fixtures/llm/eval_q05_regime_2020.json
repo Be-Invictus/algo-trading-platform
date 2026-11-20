@@ -1,0 +1,29 @@
+{
+  "script_id": "eval_q05_regime_2020",
+  "label": "MOCK - scripted evaluation fixture replayed by MockLLMClient (D29 mock-only); not output of a real language model. Numbers were copied from the saved D59 run baseline_20261120T010255IST.",
+  "description": "Q05 regimes",
+  "steps": [
+    {
+      "expect_last_role": "user",
+      "response": {
+        "text": null,
+        "tool_calls": [
+          {
+            "id": "call_1",
+            "name": "get_regime_analysis",
+            "arguments": {
+              "period": "2020"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect_last_role": "tool",
+      "response": {
+        "text": "[MOCK response - scripted, not a live model] In 2020 the primary regime labels of the index marked 84 of 251 sessions as bear, a share of 33.6% of labelled sessions [{source_id:call_1}].",
+        "tool_calls": []
+      }
+    }
+  ]
+}

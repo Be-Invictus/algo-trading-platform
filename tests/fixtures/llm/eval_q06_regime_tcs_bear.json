@@ -1,0 +1,30 @@
+{
+  "script_id": "eval_q06_regime_tcs_bear",
+  "label": "MOCK - scripted evaluation fixture replayed by MockLLMClient (D29 mock-only); not output of a real language model. Numbers were copied from the saved D59 run baseline_20261120T010255IST.",
+  "description": "Q06 regimes",
+  "steps": [
+    {
+      "expect_last_role": "user",
+      "response": {
+        "text": null,
+        "tool_calls": [
+          {
+            "id": "call_1",
+            "name": "compare_strategies",
+            "arguments": {
+              "symbol": "TCS",
+              "regime": "bear"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect_last_role": "tool",
+      "response": {
+        "text": "[MOCK response - scripted, not a live model] In bear-regime sessions, TCS.NS had Sharpe ratios of -0.7904 for buy_and_hold and -2.0543 for ma_50_200, over 169 return sessions in that cell [{source_id:call_1}]. This is descriptive attribution only.",
+        "tool_calls": []
+      }
+    }
+  ]
+}

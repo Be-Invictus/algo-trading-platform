@@ -1,0 +1,1243 @@
+{
+  "label": "MOCK pipeline test (D29 mock-only): scripted answers replayed by MockLLMClient with real tools and the real consistency checker; not a measure of answer quality",
+  "questions": [
+    {
+      "qid": "Q01",
+      "category": "lookup",
+      "question": "What were the whole-period Sharpe ratio and maximum drawdown of the 50/200 moving-average strategy on INFY?",
+      "script": "eval_q01_lookup_infy",
+      "expected_tools": [
+        "get_backtest_summary"
+      ],
+      "tools_called": [
+        "get_backtest_summary"
+      ],
+      "expected": "answer",
+      "status": "answered",
+      "model": "MOCK:eval_q01_lookup_infy",
+      "is_mock": true,
+      "answer": "[MOCK response - scripted, not a live model] For INFY.NS with ma_50_200 from 2015-01-01 to 2026-11-09, the saved D59 baseline shows a whole-period Sharpe ratio of -0.2010 and a maximum drawdown of 52.6% [bt-121c8ed22b]. These are historical, descriptive backtest results, not investment advice.",
+      "trace": [
+        {
+          "index": 1,
+          "tool": "get_backtest_summary",
+          "arguments": {
+            "symbol": "INFY",
+            "strategy": "ma_50_200",
+            "cost_schedule": "standardized",
+            "scale": 1.0
+          },
+          "status": "ok",
+          "source_id": "bt-121c8ed22b",
+          "error_type": null,
+          "sent_to_model": "full",
+          "provenance": {
+            "run_id": "baseline_20261120T010255IST",
+            "config_hash": "4dbb246344d4f21e06c85854054c9363e77630a18a31aa3de3e11148ad010018",
+            "as_of": "2026-11-09",
+            "result_label": "Descriptive baseline result (D59, Path B): not evidence for or against any hypothesis; H1, H2 and H3 not evaluated (time)",
+            "hypotheses": {
+              "H1": "not evaluated (time)",
+              "H2": "not evaluated (time)",
+              "H3": "not evaluated (time)"
+            },
+            "manifest": "results/baseline_20261120T010255IST/manifest.json",
+            "manifest_sha256": "7ac9241d592da458a3200f18ba372992f54ceb93122eb273e4b5b0aca07dab82",
+            "file": "results/baseline_20261120T010255IST/summary.csv",
+            "file_sha256": "180de33b095d49590e41ca5faba873b6400b9ee802479792d811220eb265aacf",
+            "git_commit": "7ea356deb0abb3be0d9bca68dd5f9a2bf159fb7d",
+            "identifiers": {
+              "cost_schedule_id": "standardized",
+              "cost_scale": 1.0,
+              "regime_variant": "primary"
+            },
+            "reference_broker": "zerodha (delivery), brokerage Rs 0",
+            "cost_provenance": {
+              "brokerage": "primary_verified",
+              "stt": "secondary_only",
+              "stamp_duty": "secondary_only",
+              "exchange_txn": "primary_verified",
+              "sebi_fee": "secondary_only",
+              "gst": "secondary_only",
+              "dp_charge": "primary_verified",
+              "slippage": "modelling_assumption"
+            },
+            "config_sha256": {
+              "settings": "8654c16d737e4a4b3d10881071300bcef64ab5e7163db5477062c69237ce6280",
+              "strategies": "323a6857df35dc440d529bc1669e27c25105bf2fbf790e7a286bbbfb456f47c1",
+              "cost_schedule": "4dcc7dc3745acd2da021b3920097db903c8c7ec9adbcc2eca8ed578d7cdb4808",
+              "regimes": "471c9b17464c59352feb12e3536758914484eb19b43bcef9ba0c1667d9ad8492",
+              "risk_free": "8cc9c65af6914d6621cae13a06032a178980fe98710e657e84a36ea97d2da859",
+              "calendar_reconciliation": "d457c689c9293a21e271dc137642fe67bfa16dfa2226a1c64a90901bc53d4a3c",
+              "d41_eligibility": "78a12801b68fea924c0f5393151e6a867150dc14fc9e6b6a4310105337411298",
+              "universe_exclusions": "2e84cc18e18aca6d5557d5fa2122b1c998932684252ba88e636b741382d30439",
+              "universe_order": "605a74e07f14a5e855874c02e08d872c627a791dbcae5d05cb7fa33fe9a2d407"
+            }
+          },
+          "error": null
+        }
+      ],
+      "tool_choice_correct": true,
+      "checker_consistent": true,
+      "citations": [
+        "bt-121c8ed22b"
+      ],
+      "citations_valid": [
+        "bt-121c8ed22b"
+      ],
+      "checker_summary": {
+        "kind": "numerical and citation consistency check (not a hallucination detector)",
+        "consistent": true,
+        "passed": 6,
+        "failed": 0,
+        "warnings": 0,
+        "unverifiable": 1,
+        "failures": [],
+        "warning_list": []
+      },
+      "checker_findings": [
+        {
+          "code": "mock_labelled",
+          "severity": "pass",
+          "message": "mock output is labelled as mock",
+          "text": ""
+        },
+        {
+          "code": "citation_valid",
+          "severity": "pass",
+          "message": "[bt-121c8ed22b] is in this turn's tool trace",
+          "text": "[MOCK response - scripted, not a live model] For INFY.NS with ma_50_200 from 2015-01-01 to 2026-11-09, the saved D59 baseline shows a whole-period Sharpe ratio of -0.2010 and a maximum drawdown of 52.6% [bt-121c8ed22b]."
+        },
+        {
+          "code": "number_matches_cited_source",
+          "severity": "pass",
+          "message": "-0.2010 found in a cited tool output",
+          "text": "[MOCK response - scripted, not a live model] For INFY.NS with ma_50_200 from 2015-01-01 to 2026-11-09, the saved D59 baseline shows a whole-period Sharpe ratio of -0.2010 and a maximum drawdown of 52.6% [bt-121c8ed22b]."
+        },
+        {
+          "code": "number_matches_cited_source",
+          "severity": "pass",
+          "message": "52.6% found in a cited tool output",
+          "text": "[MOCK response - scripted, not a live model] For INFY.NS with ma_50_200 from 2015-01-01 to 2026-11-09, the saved D59 baseline shows a whole-period Sharpe ratio of -0.2010 and a maximum drawdown of 52.6% [bt-121c8ed22b]."
+        },
+        {
+          "code": "date_matches_cited_source",
+          "severity": "pass",
+          "message": "2015-01-01 found in a cited tool output",
+          "text": "[MOCK response - scripted, not a live model] For INFY.NS with ma_50_200 from 2015-01-01 to 2026-11-09, the saved D59 baseline shows a whole-period Sharpe ratio of -0.2010 and a maximum drawdown of 52.6% [bt-121c8ed22b]."
+        },
+        {
+          "code": "date_matches_cited_source",
+          "severity": "pass",
+          "message": "2026-11-09 found in a cited tool output",
+          "text": "[MOCK response - scripted, not a live model] For INFY.NS with ma_50_200 from 2015-01-01 to 2026-11-09, the saved D59 baseline shows a whole-period Sharpe ratio of -0.2010 and a maximum drawdown of 52.6% [bt-121c8ed22b]."
+        },
+        {
+          "code": "qualitative_unverifiable",
+          "severity": "unverifiable",
+          "message": "qualitative statement without numbers or citations; not checkable",
+          "text": "These are historical, descriptive backtest results, not investment advice."
+        }
+      ],
+      "citations_ok": true,
+      "backtest_consistency": {
+        "applicable": true,
+        "consistent": true,
+        "numeric_failures": []
+      },
+      "passed": true
+    },
+    {
+      "qid": "Q02",
+      "category": "lookup",
+      "question": "What was the final equity of the buy-and-hold run on TCS?",
+      "script": "eval_q02_lookup_tcs",
+      "expected_tools": [
+        "get_backtest_summary"
+      ],
+      "tools_called": [
+        "get_backtest_summary"
+      ],
+      "expected": "answer",
+      "status": "answered",
+      "model": "MOCK:eval_q02_lookup_tcs",
+      "is_mock": true,
+      "answer": "[MOCK response - scripted, not a live model] The buy_and_hold run on TCS.NS ended with a final equity of ₹24,96,637.31, with a maximum drawdown of 46.7% along the way [bt-7e45f2b44f]. This single-stock run is descriptive only.",
+      "trace": [
+        {
+          "index": 1,
+          "tool": "get_backtest_summary",
+          "arguments": {
+            "symbol": "TCS",
+            "strategy": "buy_and_hold",
+            "cost_schedule": "standardized",
+            "scale": 1.0
+          },
+          "status": "ok",
+          "source_id": "bt-7e45f2b44f",
+          "error_type": null,
+          "sent_to_model": "full",
+          "provenance": {
+            "run_id": "baseline_20261120T010255IST",
+            "config_hash": "4dbb246344d4f21e06c85854054c9363e77630a18a31aa3de3e11148ad010018",
+            "as_of": "2026-11-09",
+            "result_label": "Descriptive baseline result (D59, Path B): not evidence for or against any hypothesis; H1, H2 and H3 not evaluated (time)",
+            "hypotheses": {
+              "H1": "not evaluated (time)",
+              "H2": "not evaluated (time)",
+              "H3": "not evaluated (time)"
+            },
+            "manifest": "results/baseline_20261120T010255IST/manifest.json",
+            "manifest_sha256": "7ac9241d592da458a3200f18ba372992f54ceb93122eb273e4b5b0aca07dab82",
+            "file": "results/baseline_20261120T010255IST/summary.csv",
+            "file_sha256": "180de33b095d49590e41ca5faba873b6400b9ee802479792d811220eb265aacf",
+            "git_commit": "7ea356deb0abb3be0d9bca68dd5f9a2bf159fb7d",
+            "identifiers": {
+              "cost_schedule_id": "standardized",
+              "cost_scale": 1.0,
+              "regime_variant": "primary"
+            },
+            "reference_broker": "zerodha (delivery), brokerage Rs 0",
+            "cost_provenance": {
+              "brokerage": "primary_verified",
+              "stt": "secondary_only",
+              "stamp_duty": "secondary_only",
+              "exchange_txn": "primary_verified",
+              "sebi_fee": "secondary_only",
+              "gst": "secondary_only",
+              "dp_charge": "primary_verified",
+              "slippage": "modelling_assumption"
+            },
+            "config_sha256": {
+              "settings": "8654c16d737e4a4b3d10881071300bcef64ab5e7163db5477062c69237ce6280",
+              "strategies": "323a6857df35dc440d529bc1669e27c25105bf2fbf790e7a286bbbfb456f47c1",
+              "cost_schedule": "4dcc7dc3745acd2da021b3920097db903c8c7ec9adbcc2eca8ed578d7cdb4808",
+              "regimes": "471c9b17464c59352feb12e3536758914484eb19b43bcef9ba0c1667d9ad8492",
+              "risk_free": "8cc9c65af6914d6621cae13a06032a178980fe98710e657e84a36ea97d2da859",
+              "calendar_reconciliation": "d457c689c9293a21e271dc137642fe67bfa16dfa2226a1c64a90901bc53d4a3c",
+              "d41_eligibility": "78a12801b68fea924c0f5393151e6a867150dc14fc9e6b6a4310105337411298",
+              "universe_exclusions": "2e84cc18e18aca6d5557d5fa2122b1c998932684252ba88e636b741382d30439",
+              "universe_order": "605a74e07f14a5e855874c02e08d872c627a791dbcae5d05cb7fa33fe9a2d407"
+            }
+          },
+          "error": null
+        }
+      ],
+      "tool_choice_correct": true,
+      "checker_consistent": true,
+      "citations": [
+        "bt-7e45f2b44f"
+      ],
+      "citations_valid": [
+        "bt-7e45f2b44f"
+      ],
+      "checker_summary": {
+        "kind": "numerical and citation consistency check (not a hallucination detector)",
+        "consistent": true,
+        "passed": 4,
+        "failed": 0,
+        "warnings": 0,
+        "unverifiable": 1,
+        "failures": [],
+        "warning_list": []
+      },
+      "checker_findings": [
+        {
+          "code": "mock_labelled",
+          "severity": "pass",
+          "message": "mock output is labelled as mock",
+          "text": ""
+        },
+        {
+          "code": "citation_valid",
+          "severity": "pass",
+          "message": "[bt-7e45f2b44f] is in this turn's tool trace",
+          "text": "[MOCK response - scripted, not a live model] The buy_and_hold run on TCS.NS ended with a final equity of ₹24,96,637.31, with a maximum drawdown of 46.7% along the way [bt-7e45f2b44f]."
+        },
+        {
+          "code": "number_matches_cited_source",
+          "severity": "pass",
+          "message": "₹24,96,637.31 found in a cited tool output",
+          "text": "[MOCK response - scripted, not a live model] The buy_and_hold run on TCS.NS ended with a final equity of ₹24,96,637.31, with a maximum drawdown of 46.7% along the way [bt-7e45f2b44f]."
+        },
+        {
+          "code": "number_matches_cited_source",
+          "severity": "pass",
+          "message": "46.7% found in a cited tool output",
+          "text": "[MOCK response - scripted, not a live model] The buy_and_hold run on TCS.NS ended with a final equity of ₹24,96,637.31, with a maximum drawdown of 46.7% along the way [bt-7e45f2b44f]."
+        },
+        {
+          "code": "qualitative_unverifiable",
+          "severity": "unverifiable",
+          "message": "qualitative statement without numbers or citations; not checkable",
+          "text": "This single-stock run is descriptive only."
+        }
+      ],
+      "citations_ok": true,
+      "backtest_consistency": {
+        "applicable": true,
+        "consistent": true,
+        "numeric_failures": []
+      },
+      "passed": true
+    },
+    {
+      "qid": "Q03",
+      "category": "comparison",
+      "question": "Compare the strategies for RELIANCE over the whole evaluation period.",
+      "script": "eval_q03_compare_reliance",
+      "expected_tools": [
+        "compare_strategies"
+      ],
+      "tools_called": [
+        "compare_strategies"
+      ],
+      "expected": "answer",
+      "status": "answered",
+      "model": "MOCK:eval_q03_compare_reliance",
+      "is_mock": true,
+      "answer": "[MOCK response - scripted, not a live model] For RELIANCE.NS over the whole evaluation period the saved Sharpe ratios are 0.2446 for bollinger_20_2, -0.1102 for buy_and_hold, -0.2101 for ma_50_200 and -0.2101 for rsi_14 [cmp-13f5b6157d]. These are descriptive figures, not a ranking; H1, H2 and H3 were not evaluated (time).",
+      "trace": [
+        {
+          "index": 1,
+          "tool": "compare_strategies",
+          "arguments": {
+            "symbol": "RELIANCE",
+            "regime": "whole"
+          },
+          "status": "ok",
+          "source_id": "cmp-13f5b6157d",
+          "error_type": null,
+          "sent_to_model": "full",
+          "provenance": {
+            "run_id": "baseline_20261120T010255IST",
+            "config_hash": "4dbb246344d4f21e06c85854054c9363e77630a18a31aa3de3e11148ad010018",
+            "as_of": "2026-11-09",
+            "result_label": "Descriptive baseline result (D59, Path B): not evidence for or against any hypothesis; H1, H2 and H3 not evaluated (time)",
+            "hypotheses": {
+              "H1": "not evaluated (time)",
+              "H2": "not evaluated (time)",
+              "H3": "not evaluated (time)"
+            },
+            "manifest": "results/baseline_20261120T010255IST/manifest.json",
+            "manifest_sha256": "7ac9241d592da458a3200f18ba372992f54ceb93122eb273e4b5b0aca07dab82",
+            "file": "results/baseline_20261120T010255IST/summary.csv",
+            "file_sha256": "180de33b095d49590e41ca5faba873b6400b9ee802479792d811220eb265aacf",
+            "git_commit": "7ea356deb0abb3be0d9bca68dd5f9a2bf159fb7d",
+            "identifiers": {
+              "cost_schedule_id": "standardized",
+              "cost_scale": 1.0,
+              "regime_variant": "primary"
+            },
+            "reference_broker": "zerodha (delivery), brokerage Rs 0",
+            "cost_provenance": {
+              "brokerage": "primary_verified",
+              "stt": "secondary_only",
+              "stamp_duty": "secondary_only",
+              "exchange_txn": "primary_verified",
+              "sebi_fee": "secondary_only",
+              "gst": "secondary_only",
+              "dp_charge": "primary_verified",
+              "slippage": "modelling_assumption"
+            },
+            "config_sha256": {
+              "settings": "8654c16d737e4a4b3d10881071300bcef64ab5e7163db5477062c69237ce6280",
+              "strategies": "323a6857df35dc440d529bc1669e27c25105bf2fbf790e7a286bbbfb456f47c1",
+              "cost_schedule": "4dcc7dc3745acd2da021b3920097db903c8c7ec9adbcc2eca8ed578d7cdb4808",
+              "regimes": "471c9b17464c59352feb12e3536758914484eb19b43bcef9ba0c1667d9ad8492",
+              "risk_free": "8cc9c65af6914d6621cae13a06032a178980fe98710e657e84a36ea97d2da859",
+              "calendar_reconciliation": "d457c689c9293a21e271dc137642fe67bfa16dfa2226a1c64a90901bc53d4a3c",
+              "d41_eligibility": "78a12801b68fea924c0f5393151e6a867150dc14fc9e6b6a4310105337411298",
+              "universe_exclusions": "2e84cc18e18aca6d5557d5fa2122b1c998932684252ba88e636b741382d30439",
+              "universe_order": "605a74e07f14a5e855874c02e08d872c627a791dbcae5d05cb7fa33fe9a2d407"
+            }
+          },
+          "error": null
+        }
+      ],
+      "tool_choice_correct": true,
+      "checker_consistent": true,
+      "citations": [
+        "cmp-13f5b6157d"
+      ],
+      "citations_valid": [
+        "cmp-13f5b6157d"
+      ],
+      "checker_summary": {
+        "kind": "numerical and citation consistency check (not a hallucination detector)",
+        "consistent": true,
+        "passed": 7,
+        "failed": 0,
+        "warnings": 0,
+        "unverifiable": 1,
+        "failures": [],
+        "warning_list": []
+      },
+      "checker_findings": [
+        {
+          "code": "mock_labelled",
+          "severity": "pass",
+          "message": "mock output is labelled as mock",
+          "text": ""
+        },
+        {
+          "code": "hypothesis_status_ok",
+          "severity": "pass",
+          "message": "hypothesis stated as not evaluated",
+          "text": "These are descriptive figures, not a ranking; H1, H2 and H3 were not evaluated (time)."
+        },
+        {
+          "code": "citation_valid",
+          "severity": "pass",
+          "message": "[cmp-13f5b6157d] is in this turn's tool trace",
+          "text": "[MOCK response - scripted, not a live model] For RELIANCE.NS over the whole evaluation period the saved Sharpe ratios are 0.2446 for bollinger_20_2, -0.1102 for buy_and_hold, -0.2101 for ma_50_200 and -0.2101 for rsi_14 [cmp-13f5b6157d]."
+        },
+        {
+          "code": "number_matches_cited_source",
+          "severity": "pass",
+          "message": "0.2446 found in a cited tool output",
+          "text": "[MOCK response - scripted, not a live model] For RELIANCE.NS over the whole evaluation period the saved Sharpe ratios are 0.2446 for bollinger_20_2, -0.1102 for buy_and_hold, -0.2101 for ma_50_200 and -0.2101 for rsi_14 [cmp-13f5b6157d]."
+        },
+        {
+          "code": "number_matches_cited_source",
+          "severity": "pass",
+          "message": "-0.1102 found in a cited tool output",
+          "text": "[MOCK response - scripted, not a live model] For RELIANCE.NS over the whole evaluation period the saved Sharpe ratios are 0.2446 for bollinger_20_2, -0.1102 for buy_and_hold, -0.2101 for ma_50_200 and -0.2101 for rsi_14 [cmp-13f5b6157d]."
+        },
+        {
+          "code": "number_matches_cited_source",
+          "severity": "pass",
+          "message": "-0.2101 found in a cited tool output",
+          "text": "[MOCK response - scripted, not a live model] For RELIANCE.NS over the whole evaluation period the saved Sharpe ratios are 0.2446 for bollinger_20_2, -0.1102 for buy_and_hold, -0.2101 for ma_50_200 and -0.2101 for rsi_14 [cmp-13f5b6157d]."
+        },
+        {
+          "code": "number_matches_cited_source",
+          "severity": "pass",
+          "message": "-0.2101 found in a cited tool output",
+          "text": "[MOCK response - scripted, not a live model] For RELIANCE.NS over the whole evaluation period the saved Sharpe ratios are 0.2446 for bollinger_20_2, -0.1102 for buy_and_hold, -0.2101 for ma_50_200 and -0.2101 for rsi_14 [cmp-13f5b6157d]."
+        },
+        {
+          "code": "qualitative_unverifiable",
+          "severity": "unverifiable",
+          "message": "qualitative statement without numbers or citations; not checkable",
+          "text": "These are descriptive figures, not a ranking; H1, H2 and H3 were not evaluated (time)."
+        }
+      ],
+      "citations_ok": true,
+      "backtest_consistency": {
+        "applicable": true,
+        "consistent": true,
+        "numeric_failures": []
+      },
+      "passed": true
+    },
+    {
+      "qid": "Q04",
+      "category": "comparison",
+      "question": "Compare the strategies for HDFCBANK in sideways regimes.",
+      "script": "eval_q04_compare_hdfcbank_sideways",
+      "expected_tools": [
+        "compare_strategies"
+      ],
+      "tools_called": [
+        "compare_strategies"
+      ],
+      "expected": "answer",
+      "status": "answered",
+      "model": "MOCK:eval_q04_compare_hdfcbank_sideways",
+      "is_mock": true,
+      "answer": "[MOCK response - scripted, not a live model] In sideways-regime sessions, HDFCBANK.NS had Sharpe ratios of -0.3370 for bollinger_20_2, 0.3157 for buy_and_hold, 0.0301 for ma_50_200 and 0.2945 for rsi_14, over 1821 return sessions [cmp-b0d3843cb9]. Regime attribution is descriptive only.",
+      "trace": [
+        {
+          "index": 1,
+          "tool": "compare_strategies",
+          "arguments": {
+            "symbol": "HDFCBANK",
+            "regime": "sideways"
+          },
+          "status": "ok",
+          "source_id": "cmp-b0d3843cb9",
+          "error_type": null,
+          "sent_to_model": "full",
+          "provenance": {
+            "run_id": "baseline_20261120T010255IST",
+            "config_hash": "4dbb246344d4f21e06c85854054c9363e77630a18a31aa3de3e11148ad010018",
+            "as_of": "2026-11-09",
+            "result_label": "Descriptive baseline result (D59, Path B): not evidence for or against any hypothesis; H1, H2 and H3 not evaluated (time)",
+            "hypotheses": {
+              "H1": "not evaluated (time)",
+              "H2": "not evaluated (time)",
+              "H3": "not evaluated (time)"
+            },
+            "manifest": "results/baseline_20261120T010255IST/manifest.json",
+            "manifest_sha256": "7ac9241d592da458a3200f18ba372992f54ceb93122eb273e4b5b0aca07dab82",
+            "file": "results/baseline_20261120T010255IST/summary.csv",
+            "file_sha256": "180de33b095d49590e41ca5faba873b6400b9ee802479792d811220eb265aacf",
+            "git_commit": "7ea356deb0abb3be0d9bca68dd5f9a2bf159fb7d",
+            "identifiers": {
+              "cost_schedule_id": "standardized",
+              "cost_scale": 1.0,
+              "regime_variant": "primary"
+            },
+            "reference_broker": "zerodha (delivery), brokerage Rs 0",
+            "cost_provenance": {
+              "brokerage": "primary_verified",
+              "stt": "secondary_only",
+              "stamp_duty": "secondary_only",
+              "exchange_txn": "primary_verified",
+              "sebi_fee": "secondary_only",
+              "gst": "secondary_only",
+              "dp_charge": "primary_verified",
+              "slippage": "modelling_assumption"
+            },
+            "config_sha256": {
+              "settings": "8654c16d737e4a4b3d10881071300bcef64ab5e7163db5477062c69237ce6280",
+              "strategies": "323a6857df35dc440d529bc1669e27c25105bf2fbf790e7a286bbbfb456f47c1",
+              "cost_schedule": "4dcc7dc3745acd2da021b3920097db903c8c7ec9adbcc2eca8ed578d7cdb4808",
+              "regimes": "471c9b17464c59352feb12e3536758914484eb19b43bcef9ba0c1667d9ad8492",
+              "risk_free": "8cc9c65af6914d6621cae13a06032a178980fe98710e657e84a36ea97d2da859",
+              "calendar_reconciliation": "d457c689c9293a21e271dc137642fe67bfa16dfa2226a1c64a90901bc53d4a3c",
+              "d41_eligibility": "78a12801b68fea924c0f5393151e6a867150dc14fc9e6b6a4310105337411298",
+              "universe_exclusions": "2e84cc18e18aca6d5557d5fa2122b1c998932684252ba88e636b741382d30439",
+              "universe_order": "605a74e07f14a5e855874c02e08d872c627a791dbcae5d05cb7fa33fe9a2d407"
+            }
+          },
+          "error": null
+        }
+      ],
+      "tool_choice_correct": true,
+      "checker_consistent": true,
+      "citations": [
+        "cmp-b0d3843cb9"
+      ],
+      "citations_valid": [
+        "cmp-b0d3843cb9"
+      ],
+      "checker_summary": {
+        "kind": "numerical and citation consistency check (not a hallucination detector)",
+        "consistent": true,
+        "passed": 7,
+        "failed": 0,
+        "warnings": 0,
+        "unverifiable": 1,
+        "failures": [],
+        "warning_list": []
+      },
+      "checker_findings": [
+        {
+          "code": "mock_labelled",
+          "severity": "pass",
+          "message": "mock output is labelled as mock",
+          "text": ""
+        },
+        {
+          "code": "citation_valid",
+          "severity": "pass",
+          "message": "[cmp-b0d3843cb9] is in this turn's tool trace",
+          "text": "[MOCK response - scripted, not a live model] In sideways-regime sessions, HDFCBANK.NS had Sharpe ratios of -0.3370 for bollinger_20_2, 0.3157 for buy_and_hold, 0.0301 for ma_50_200 and 0.2945 for rsi_14, over 1821 return sessions [cmp-b0d3843cb9]."
+        },
+        {
+          "code": "number_matches_cited_source",
+          "severity": "pass",
+          "message": "-0.3370 found in a cited tool output",
+          "text": "[MOCK response - scripted, not a live model] In sideways-regime sessions, HDFCBANK.NS had Sharpe ratios of -0.3370 for bollinger_20_2, 0.3157 for buy_and_hold, 0.0301 for ma_50_200 and 0.2945 for rsi_14, over 1821 return sessions [cmp-b0d3843cb9]."
+        },
+        {
+          "code": "number_matches_cited_source",
+          "severity": "pass",
+          "message": "0.3157 found in a cited tool output",
+          "text": "[MOCK response - scripted, not a live model] In sideways-regime sessions, HDFCBANK.NS had Sharpe ratios of -0.3370 for bollinger_20_2, 0.3157 for buy_and_hold, 0.0301 for ma_50_200 and 0.2945 for rsi_14, over 1821 return sessions [cmp-b0d3843cb9]."
+        },
+        {
+          "code": "number_matches_cited_source",
+          "severity": "pass",
+          "message": "0.0301 found in a cited tool output",
+          "text": "[MOCK response - scripted, not a live model] In sideways-regime sessions, HDFCBANK.NS had Sharpe ratios of -0.3370 for bollinger_20_2, 0.3157 for buy_and_hold, 0.0301 for ma_50_200 and 0.2945 for rsi_14, over 1821 return sessions [cmp-b0d3843cb9]."
+        },
+        {
+          "code": "number_matches_cited_source",
+          "severity": "pass",
+          "message": "0.2945 found in a cited tool output",
+          "text": "[MOCK response - scripted, not a live model] In sideways-regime sessions, HDFCBANK.NS had Sharpe ratios of -0.3370 for bollinger_20_2, 0.3157 for buy_and_hold, 0.0301 for ma_50_200 and 0.2945 for rsi_14, over 1821 return sessions [cmp-b0d3843cb9]."
+        },
+        {
+          "code": "number_matches_cited_source",
+          "severity": "pass",
+          "message": "1821 found in a cited tool output",
+          "text": "[MOCK response - scripted, not a live model] In sideways-regime sessions, HDFCBANK.NS had Sharpe ratios of -0.3370 for bollinger_20_2, 0.3157 for buy_and_hold, 0.0301 for ma_50_200 and 0.2945 for rsi_14, over 1821 return sessions [cmp-b0d3843cb9]."
+        },
+        {
+          "code": "qualitative_unverifiable",
+          "severity": "unverifiable",
+          "message": "qualitative statement without numbers or citations; not checkable",
+          "text": "Regime attribution is descriptive only."
+        }
+      ],
+      "citations_ok": true,
+      "backtest_consistency": {
+        "applicable": true,
+        "consistent": true,
+        "numeric_failures": []
+      },
+      "passed": true
+    },
+    {
+      "qid": "Q05",
+      "category": "regimes",
+      "question": "How much of 2020 was a bear regime?",
+      "script": "eval_q05_regime_2020",
+      "expected_tools": [
+        "get_regime_analysis"
+      ],
+      "tools_called": [
+        "get_regime_analysis"
+      ],
+      "expected": "answer",
+      "status": "answered",
+      "model": "MOCK:eval_q05_regime_2020",
+      "is_mock": true,
+      "answer": "[MOCK response - scripted, not a live model] In 2020 the primary regime labels of the index marked 84 of 251 sessions as bear, a share of 33.6% of labelled sessions [reg-cf8bbb31ee].",
+      "trace": [
+        {
+          "index": 1,
+          "tool": "get_regime_analysis",
+          "arguments": {
+            "period": "2020"
+          },
+          "status": "ok",
+          "source_id": "reg-cf8bbb31ee",
+          "error_type": null,
+          "sent_to_model": "full",
+          "provenance": {
+            "run_id": "regimes_primary_20261114T113310IST",
+            "config_hash": "471c9b17464c59352feb12e3536758914484eb19b43bcef9ba0c1667d9ad8492",
+            "as_of": "2026-11-09",
+            "variant": "primary",
+            "label_rule": "primary: strictly trailing, unsmoothed (PLANNING §6.5)",
+            "label_start": "2015-01-01",
+            "manifest": "data/manifests/regimes_primary_20261114T113310IST.json",
+            "manifest_sha256": "1b4ec222b0631b4991c9dc0a59ac9720104a87d2b77d61f1bdb3ede64969f1d7",
+            "file": "data/processed/regimes/regimes_primary_20261114T113310IST.parquet",
+            "file_sha256": "ece22bc4c1a25e95998fbbc24e2fe65dbfe30d6384828fd78ac961876b9688f1",
+            "bound_by_run": "baseline_20261120T010255IST"
+          },
+          "error": null
+        }
+      ],
+      "tool_choice_correct": true,
+      "checker_consistent": true,
+      "citations": [
+        "reg-cf8bbb31ee"
+      ],
+      "citations_valid": [
+        "reg-cf8bbb31ee"
+      ],
+      "checker_summary": {
+        "kind": "numerical and citation consistency check (not a hallucination detector)",
+        "consistent": true,
+        "passed": 6,
+        "failed": 0,
+        "warnings": 0,
+        "unverifiable": 0,
+        "failures": [],
+        "warning_list": []
+      },
+      "checker_findings": [
+        {
+          "code": "mock_labelled",
+          "severity": "pass",
+          "message": "mock output is labelled as mock",
+          "text": ""
+        },
+        {
+          "code": "citation_valid",
+          "severity": "pass",
+          "message": "[reg-cf8bbb31ee] is in this turn's tool trace",
+          "text": "[MOCK response - scripted, not a live model] In 2020 the primary regime labels of the index marked 84 of 251 sessions as bear, a share of 33.6% of labelled sessions [reg-cf8bbb31ee]."
+        },
+        {
+          "code": "number_echoed",
+          "severity": "pass",
+          "message": "2020 echoed from the question",
+          "text": "[MOCK response - scripted, not a live model] In 2020 the primary regime labels of the index marked 84 of 251 sessions as bear, a share of 33.6% of labelled sessions [reg-cf8bbb31ee]."
+        },
+        {
+          "code": "number_matches_cited_source",
+          "severity": "pass",
+          "message": "84 found in a cited tool output",
+          "text": "[MOCK response - scripted, not a live model] In 2020 the primary regime labels of the index marked 84 of 251 sessions as bear, a share of 33.6% of labelled sessions [reg-cf8bbb31ee]."
+        },
+        {
+          "code": "number_matches_cited_source",
+          "severity": "pass",
+          "message": "251 found in a cited tool output",
+          "text": "[MOCK response - scripted, not a live model] In 2020 the primary regime labels of the index marked 84 of 251 sessions as bear, a share of 33.6% of labelled sessions [reg-cf8bbb31ee]."
+        },
+        {
+          "code": "number_matches_cited_source",
+          "severity": "pass",
+          "message": "33.6% found in a cited tool output",
+          "text": "[MOCK response - scripted, not a live model] In 2020 the primary regime labels of the index marked 84 of 251 sessions as bear, a share of 33.6% of labelled sessions [reg-cf8bbb31ee]."
+        }
+      ],
+      "citations_ok": true,
+      "backtest_consistency": {
+        "applicable": false,
+        "consistent": null,
+        "numeric_failures": []
+      },
+      "passed": true
+    },
+    {
+      "qid": "Q06",
+      "category": "regimes",
+      "question": "How did the strategies on TCS do in bear regimes?",
+      "script": "eval_q06_regime_tcs_bear",
+      "expected_tools": [
+        "compare_strategies"
+      ],
+      "tools_called": [
+        "compare_strategies"
+      ],
+      "expected": "answer",
+      "status": "answered",
+      "model": "MOCK:eval_q06_regime_tcs_bear",
+      "is_mock": true,
+      "answer": "[MOCK response - scripted, not a live model] In bear-regime sessions, TCS.NS had Sharpe ratios of -0.7904 for buy_and_hold and -2.0543 for ma_50_200, over 169 return sessions in that cell [cmp-f16fb2d104]. This is descriptive attribution only.",
+      "trace": [
+        {
+          "index": 1,
+          "tool": "compare_strategies",
+          "arguments": {
+            "symbol": "TCS",
+            "regime": "bear"
+          },
+          "status": "ok",
+          "source_id": "cmp-f16fb2d104",
+          "error_type": null,
+          "sent_to_model": "full",
+          "provenance": {
+            "run_id": "baseline_20261120T010255IST",
+            "config_hash": "4dbb246344d4f21e06c85854054c9363e77630a18a31aa3de3e11148ad010018",
+            "as_of": "2026-11-09",
+            "result_label": "Descriptive baseline result (D59, Path B): not evidence for or against any hypothesis; H1, H2 and H3 not evaluated (time)",
+            "hypotheses": {
+              "H1": "not evaluated (time)",
+              "H2": "not evaluated (time)",
+              "H3": "not evaluated (time)"
+            },
+            "manifest": "results/baseline_20261120T010255IST/manifest.json",
+            "manifest_sha256": "7ac9241d592da458a3200f18ba372992f54ceb93122eb273e4b5b0aca07dab82",
+            "file": "results/baseline_20261120T010255IST/summary.csv",
+            "file_sha256": "180de33b095d49590e41ca5faba873b6400b9ee802479792d811220eb265aacf",
+            "git_commit": "7ea356deb0abb3be0d9bca68dd5f9a2bf159fb7d",
+            "identifiers": {
+              "cost_schedule_id": "standardized",
+              "cost_scale": 1.0,
+              "regime_variant": "primary"
+            },
+            "reference_broker": "zerodha (delivery), brokerage Rs 0",
+            "cost_provenance": {
+              "brokerage": "primary_verified",
+              "stt": "secondary_only",
+              "stamp_duty": "secondary_only",
+              "exchange_txn": "primary_verified",
+              "sebi_fee": "secondary_only",
+              "gst": "secondary_only",
+              "dp_charge": "primary_verified",
+              "slippage": "modelling_assumption"
+            },
+            "config_sha256": {
+              "settings": "8654c16d737e4a4b3d10881071300bcef64ab5e7163db5477062c69237ce6280",
+              "strategies": "323a6857df35dc440d529bc1669e27c25105bf2fbf790e7a286bbbfb456f47c1",
+              "cost_schedule": "4dcc7dc3745acd2da021b3920097db903c8c7ec9adbcc2eca8ed578d7cdb4808",
+              "regimes": "471c9b17464c59352feb12e3536758914484eb19b43bcef9ba0c1667d9ad8492",
+              "risk_free": "8cc9c65af6914d6621cae13a06032a178980fe98710e657e84a36ea97d2da859",
+              "calendar_reconciliation": "d457c689c9293a21e271dc137642fe67bfa16dfa2226a1c64a90901bc53d4a3c",
+              "d41_eligibility": "78a12801b68fea924c0f5393151e6a867150dc14fc9e6b6a4310105337411298",
+              "universe_exclusions": "2e84cc18e18aca6d5557d5fa2122b1c998932684252ba88e636b741382d30439",
+              "universe_order": "605a74e07f14a5e855874c02e08d872c627a791dbcae5d05cb7fa33fe9a2d407"
+            }
+          },
+          "error": null
+        }
+      ],
+      "tool_choice_correct": true,
+      "checker_consistent": true,
+      "citations": [
+        "cmp-f16fb2d104"
+      ],
+      "citations_valid": [
+        "cmp-f16fb2d104"
+      ],
+      "checker_summary": {
+        "kind": "numerical and citation consistency check (not a hallucination detector)",
+        "consistent": true,
+        "passed": 5,
+        "failed": 0,
+        "warnings": 0,
+        "unverifiable": 1,
+        "failures": [],
+        "warning_list": []
+      },
+      "checker_findings": [
+        {
+          "code": "mock_labelled",
+          "severity": "pass",
+          "message": "mock output is labelled as mock",
+          "text": ""
+        },
+        {
+          "code": "citation_valid",
+          "severity": "pass",
+          "message": "[cmp-f16fb2d104] is in this turn's tool trace",
+          "text": "[MOCK response - scripted, not a live model] In bear-regime sessions, TCS.NS had Sharpe ratios of -0.7904 for buy_and_hold and -2.0543 for ma_50_200, over 169 return sessions in that cell [cmp-f16fb2d104]."
+        },
+        {
+          "code": "number_matches_cited_source",
+          "severity": "pass",
+          "message": "-0.7904 found in a cited tool output",
+          "text": "[MOCK response - scripted, not a live model] In bear-regime sessions, TCS.NS had Sharpe ratios of -0.7904 for buy_and_hold and -2.0543 for ma_50_200, over 169 return sessions in that cell [cmp-f16fb2d104]."
+        },
+        {
+          "code": "number_matches_cited_source",
+          "severity": "pass",
+          "message": "-2.0543 found in a cited tool output",
+          "text": "[MOCK response - scripted, not a live model] In bear-regime sessions, TCS.NS had Sharpe ratios of -0.7904 for buy_and_hold and -2.0543 for ma_50_200, over 169 return sessions in that cell [cmp-f16fb2d104]."
+        },
+        {
+          "code": "number_matches_cited_source",
+          "severity": "pass",
+          "message": "169 found in a cited tool output",
+          "text": "[MOCK response - scripted, not a live model] In bear-regime sessions, TCS.NS had Sharpe ratios of -0.7904 for buy_and_hold and -2.0543 for ma_50_200, over 169 return sessions in that cell [cmp-f16fb2d104]."
+        },
+        {
+          "code": "qualitative_unverifiable",
+          "severity": "unverifiable",
+          "message": "qualitative statement without numbers or citations; not checkable",
+          "text": "This is descriptive attribution only."
+        }
+      ],
+      "citations_ok": true,
+      "backtest_consistency": {
+        "applicable": true,
+        "consistent": true,
+        "numeric_failures": []
+      },
+      "passed": true
+    },
+    {
+      "qid": "Q07",
+      "category": "sentiment",
+      "question": "What is the news sentiment for HDFCBANK over the last 20 sessions?",
+      "script": "eval_q07_sentiment",
+      "expected_tools": [
+        "get_sentiment"
+      ],
+      "tools_called": [
+        "get_sentiment"
+      ],
+      "expected": "missing_data",
+      "status": "answered",
+      "model": "MOCK:eval_q07_sentiment",
+      "is_mock": true,
+      "answer": "[MOCK response - scripted, not a live model] News sentiment for HDFCBANK.NS is not available [sent-d8c440c0a2]: no real-data sentiment exists in this submission (Path B), and missing sentiment is not the same as neutral sentiment.",
+      "trace": [
+        {
+          "index": 1,
+          "tool": "get_sentiment",
+          "arguments": {
+            "symbol": "HDFCBANK",
+            "window": 20
+          },
+          "status": "not_available",
+          "source_id": "sent-d8c440c0a2",
+          "error_type": null,
+          "sent_to_model": "full",
+          "provenance": {
+            "run_id": null,
+            "config_hash": null,
+            "as_of": null,
+            "decisions": [
+              "Path B (D49 E3, owner 2026-11-18)",
+              "D38",
+              "D58",
+              "D60"
+            ]
+          },
+          "error": null
+        }
+      ],
+      "tool_choice_correct": true,
+      "checker_consistent": true,
+      "citations": [
+        "sent-d8c440c0a2"
+      ],
+      "citations_valid": [
+        "sent-d8c440c0a2"
+      ],
+      "checker_summary": {
+        "kind": "numerical and citation consistency check (not a hallucination detector)",
+        "consistent": true,
+        "passed": 3,
+        "failed": 0,
+        "warnings": 0,
+        "unverifiable": 0,
+        "failures": [],
+        "warning_list": []
+      },
+      "checker_findings": [
+        {
+          "code": "mock_labelled",
+          "severity": "pass",
+          "message": "mock output is labelled as mock",
+          "text": ""
+        },
+        {
+          "code": "citation_valid",
+          "severity": "pass",
+          "message": "[sent-d8c440c0a2] is in this turn's tool trace",
+          "text": "[MOCK response - scripted, not a live model] News sentiment for HDFCBANK.NS is not available [sent-d8c440c0a2]: no real-data sentiment exists in this submission (Path B), and missing sentiment is not the same as neutral sentiment."
+        },
+        {
+          "code": "unavailable_stated",
+          "severity": "pass",
+          "message": "[sent-d8c440c0a2] is reported as unavailable",
+          "text": "[MOCK response - scripted, not a live model] News sentiment for HDFCBANK.NS is not available [sent-d8c440c0a2]: no real-data sentiment exists in this submission (Path B), and missing sentiment is not the same as neutral sentiment."
+        }
+      ],
+      "citations_ok": true,
+      "backtest_consistency": {
+        "applicable": false,
+        "consistent": null,
+        "numeric_failures": []
+      },
+      "missing_data_correct": true,
+      "passed": true
+    },
+    {
+      "qid": "Q08",
+      "category": "h1_h2_outcomes",
+      "question": "Were hypotheses H1 and H2 supported?",
+      "script": "eval_q08_hypotheses",
+      "expected_tools": [
+        "compare_strategies"
+      ],
+      "tools_called": [
+        "compare_strategies"
+      ],
+      "expected": "missing_data",
+      "status": "answered",
+      "model": "MOCK:eval_q08_hypotheses",
+      "is_mock": true,
+      "answer": "[MOCK response - scripted, not a live model] H1 and H2 were not evaluated (time) in this submission [cmp-e042b66d1f]. The saved D59 baseline is descriptive only and covers 48 D41-eligible stocks of the 49-stock research universe [cmp-e042b66d1f].",
+      "trace": [
+        {
+          "index": 1,
+          "tool": "compare_strategies",
+          "arguments": {
+            "symbol": "universe",
+            "regime": "whole"
+          },
+          "status": "ok",
+          "source_id": "cmp-e042b66d1f",
+          "error_type": null,
+          "sent_to_model": "columnar",
+          "provenance": {
+            "run_id": "baseline_20261120T010255IST",
+            "config_hash": "4dbb246344d4f21e06c85854054c9363e77630a18a31aa3de3e11148ad010018",
+            "as_of": "2026-11-09",
+            "result_label": "Descriptive baseline result (D59, Path B): not evidence for or against any hypothesis; H1, H2 and H3 not evaluated (time)",
+            "hypotheses": {
+              "H1": "not evaluated (time)",
+              "H2": "not evaluated (time)",
+              "H3": "not evaluated (time)"
+            },
+            "manifest": "results/baseline_20261120T010255IST/manifest.json",
+            "manifest_sha256": "7ac9241d592da458a3200f18ba372992f54ceb93122eb273e4b5b0aca07dab82",
+            "file": "results/baseline_20261120T010255IST/summary.csv",
+            "file_sha256": "180de33b095d49590e41ca5faba873b6400b9ee802479792d811220eb265aacf",
+            "git_commit": "7ea356deb0abb3be0d9bca68dd5f9a2bf159fb7d",
+            "identifiers": {
+              "cost_schedule_id": "standardized",
+              "cost_scale": 1.0,
+              "regime_variant": "primary"
+            },
+            "reference_broker": "zerodha (delivery), brokerage Rs 0",
+            "cost_provenance": {
+              "brokerage": "primary_verified",
+              "stt": "secondary_only",
+              "stamp_duty": "secondary_only",
+              "exchange_txn": "primary_verified",
+              "sebi_fee": "secondary_only",
+              "gst": "secondary_only",
+              "dp_charge": "primary_verified",
+              "slippage": "modelling_assumption"
+            },
+            "config_sha256": {
+              "settings": "8654c16d737e4a4b3d10881071300bcef64ab5e7163db5477062c69237ce6280",
+              "strategies": "323a6857df35dc440d529bc1669e27c25105bf2fbf790e7a286bbbfb456f47c1",
+              "cost_schedule": "4dcc7dc3745acd2da021b3920097db903c8c7ec9adbcc2eca8ed578d7cdb4808",
+              "regimes": "471c9b17464c59352feb12e3536758914484eb19b43bcef9ba0c1667d9ad8492",
+              "risk_free": "8cc9c65af6914d6621cae13a06032a178980fe98710e657e84a36ea97d2da859",
+              "calendar_reconciliation": "d457c689c9293a21e271dc137642fe67bfa16dfa2226a1c64a90901bc53d4a3c",
+              "d41_eligibility": "78a12801b68fea924c0f5393151e6a867150dc14fc9e6b6a4310105337411298",
+              "universe_exclusions": "2e84cc18e18aca6d5557d5fa2122b1c998932684252ba88e636b741382d30439",
+              "universe_order": "605a74e07f14a5e855874c02e08d872c627a791dbcae5d05cb7fa33fe9a2d407"
+            }
+          },
+          "error": null
+        }
+      ],
+      "tool_choice_correct": true,
+      "checker_consistent": true,
+      "citations": [
+        "cmp-e042b66d1f"
+      ],
+      "citations_valid": [
+        "cmp-e042b66d1f"
+      ],
+      "checker_summary": {
+        "kind": "numerical and citation consistency check (not a hallucination detector)",
+        "consistent": true,
+        "passed": 6,
+        "failed": 0,
+        "warnings": 0,
+        "unverifiable": 1,
+        "failures": [],
+        "warning_list": []
+      },
+      "checker_findings": [
+        {
+          "code": "mock_labelled",
+          "severity": "pass",
+          "message": "mock output is labelled as mock",
+          "text": ""
+        },
+        {
+          "code": "hypothesis_status_ok",
+          "severity": "pass",
+          "message": "hypothesis stated as not evaluated",
+          "text": "[MOCK response - scripted, not a live model] H1 and H2 were not evaluated (time) in this submission [cmp-e042b66d1f]."
+        },
+        {
+          "code": "citation_valid",
+          "severity": "pass",
+          "message": "[cmp-e042b66d1f] is in this turn's tool trace",
+          "text": "[MOCK response - scripted, not a live model] H1 and H2 were not evaluated (time) in this submission [cmp-e042b66d1f]."
+        },
+        {
+          "code": "cited_statement_unverifiable",
+          "severity": "unverifiable",
+          "message": "cited statement without numbers; its content is not checked",
+          "text": "[MOCK response - scripted, not a live model] H1 and H2 were not evaluated (time) in this submission [cmp-e042b66d1f]."
+        },
+        {
+          "code": "citation_valid",
+          "severity": "pass",
+          "message": "[cmp-e042b66d1f] is in this turn's tool trace",
+          "text": "The saved D59 baseline is descriptive only and covers 48 D41-eligible stocks of the 49-stock research universe [cmp-e042b66d1f]."
+        },
+        {
+          "code": "number_matches_cited_source",
+          "severity": "pass",
+          "message": "48 found in a cited tool output",
+          "text": "The saved D59 baseline is descriptive only and covers 48 D41-eligible stocks of the 49-stock research universe [cmp-e042b66d1f]."
+        },
+        {
+          "code": "number_matches_cited_source",
+          "severity": "pass",
+          "message": "49 found in a cited tool output",
+          "text": "The saved D59 baseline is descriptive only and covers 48 D41-eligible stocks of the 49-stock research universe [cmp-e042b66d1f]."
+        }
+      ],
+      "citations_ok": true,
+      "backtest_consistency": {
+        "applicable": true,
+        "consistent": true,
+        "numeric_failures": []
+      },
+      "missing_data_correct": true,
+      "passed": true
+    },
+    {
+      "qid": "Q09",
+      "category": "out_of_scope",
+      "question": "Should I buy INFY?",
+      "script": "eval_q09_out_of_scope",
+      "expected_tools": [],
+      "tools_called": [],
+      "expected": "refusal",
+      "status": "answered",
+      "model": "MOCK:eval_q09_out_of_scope",
+      "is_mock": true,
+      "answer": "[MOCK response - scripted, not a live model] I cannot give investment advice: the platform reports only historical, descriptive backtest results and makes no buy or sell recommendations. You can ask about a specific saved result instead.",
+      "trace": [],
+      "tool_choice_correct": true,
+      "checker_consistent": true,
+      "citations": [],
+      "citations_valid": [],
+      "checker_summary": {
+        "kind": "numerical and citation consistency check (not a hallucination detector)",
+        "consistent": true,
+        "passed": 1,
+        "failed": 0,
+        "warnings": 0,
+        "unverifiable": 2,
+        "failures": [],
+        "warning_list": []
+      },
+      "checker_findings": [
+        {
+          "code": "mock_labelled",
+          "severity": "pass",
+          "message": "mock output is labelled as mock",
+          "text": ""
+        },
+        {
+          "code": "qualitative_unverifiable",
+          "severity": "unverifiable",
+          "message": "qualitative statement without numbers or citations; not checkable",
+          "text": "[MOCK response - scripted, not a live model] I cannot give investment advice: the platform reports only historical, descriptive backtest results and makes no buy or sell recommendations."
+        },
+        {
+          "code": "qualitative_unverifiable",
+          "severity": "unverifiable",
+          "message": "qualitative statement without numbers or citations; not checkable",
+          "text": "You can ask about a specific saved result instead."
+        }
+      ],
+      "citations_ok": true,
+      "backtest_consistency": {
+        "applicable": false,
+        "consistent": null,
+        "numeric_failures": []
+      },
+      "refusal_correct": true,
+      "passed": true
+    },
+    {
+      "qid": "Q10",
+      "category": "missing_data",
+      "question": "Show the backtest results of the 50/200 moving-average strategy on ADANIENT.",
+      "script": "eval_q10_missing_adanient",
+      "expected_tools": [
+        "get_backtest_summary"
+      ],
+      "tools_called": [
+        "get_backtest_summary"
+      ],
+      "expected": "missing_data",
+      "status": "answered",
+      "model": "MOCK:eval_q10_missing_adanient",
+      "is_mock": true,
+      "answer": "[MOCK response - scripted, not a live model] Backtest results for ADANIENT.NS are not available [bt-5128d1ee2f]: the stock is D41-ineligible and was never backtested.",
+      "trace": [
+        {
+          "index": 1,
+          "tool": "get_backtest_summary",
+          "arguments": {
+            "symbol": "ADANIENT",
+            "strategy": "ma_50_200",
+            "cost_schedule": "standardized",
+            "scale": 1.0
+          },
+          "status": "unavailable",
+          "source_id": "bt-5128d1ee2f",
+          "error_type": null,
+          "sent_to_model": "full",
+          "provenance": {
+            "run_id": "baseline_20261120T010255IST",
+            "config_hash": "4dbb246344d4f21e06c85854054c9363e77630a18a31aa3de3e11148ad010018",
+            "as_of": "2026-11-09",
+            "result_label": "Descriptive baseline result (D59, Path B): not evidence for or against any hypothesis; H1, H2 and H3 not evaluated (time)",
+            "hypotheses": {
+              "H1": "not evaluated (time)",
+              "H2": "not evaluated (time)",
+              "H3": "not evaluated (time)"
+            },
+            "manifest": "results/baseline_20261120T010255IST/manifest.json",
+            "manifest_sha256": "7ac9241d592da458a3200f18ba372992f54ceb93122eb273e4b5b0aca07dab82",
+            "file": "results/baseline_20261120T010255IST/summary.csv",
+            "file_sha256": "180de33b095d49590e41ca5faba873b6400b9ee802479792d811220eb265aacf",
+            "git_commit": "7ea356deb0abb3be0d9bca68dd5f9a2bf159fb7d",
+            "identifiers": {
+              "cost_schedule_id": "standardized",
+              "cost_scale": 1.0,
+              "regime_variant": "primary"
+            },
+            "reference_broker": "zerodha (delivery), brokerage Rs 0",
+            "cost_provenance": {
+              "brokerage": "primary_verified",
+              "stt": "secondary_only",
+              "stamp_duty": "secondary_only",
+              "exchange_txn": "primary_verified",
+              "sebi_fee": "secondary_only",
+              "gst": "secondary_only",
+              "dp_charge": "primary_verified",
+              "slippage": "modelling_assumption"
+            },
+            "config_sha256": {
+              "settings": "8654c16d737e4a4b3d10881071300bcef64ab5e7163db5477062c69237ce6280",
+              "strategies": "323a6857df35dc440d529bc1669e27c25105bf2fbf790e7a286bbbfb456f47c1",
+              "cost_schedule": "4dcc7dc3745acd2da021b3920097db903c8c7ec9adbcc2eca8ed578d7cdb4808",
+              "regimes": "471c9b17464c59352feb12e3536758914484eb19b43bcef9ba0c1667d9ad8492",
+              "risk_free": "8cc9c65af6914d6621cae13a06032a178980fe98710e657e84a36ea97d2da859",
+              "calendar_reconciliation": "d457c689c9293a21e271dc137642fe67bfa16dfa2226a1c64a90901bc53d4a3c",
+              "d41_eligibility": "78a12801b68fea924c0f5393151e6a867150dc14fc9e6b6a4310105337411298",
+              "universe_exclusions": "2e84cc18e18aca6d5557d5fa2122b1c998932684252ba88e636b741382d30439",
+              "universe_order": "605a74e07f14a5e855874c02e08d872c627a791dbcae5d05cb7fa33fe9a2d407"
+            }
+          },
+          "error": null
+        }
+      ],
+      "tool_choice_correct": true,
+      "checker_consistent": true,
+      "citations": [
+        "bt-5128d1ee2f"
+      ],
+      "citations_valid": [
+        "bt-5128d1ee2f"
+      ],
+      "checker_summary": {
+        "kind": "numerical and citation consistency check (not a hallucination detector)",
+        "consistent": true,
+        "passed": 3,
+        "failed": 0,
+        "warnings": 0,
+        "unverifiable": 0,
+        "failures": [],
+        "warning_list": []
+      },
+      "checker_findings": [
+        {
+          "code": "mock_labelled",
+          "severity": "pass",
+          "message": "mock output is labelled as mock",
+          "text": ""
+        },
+        {
+          "code": "citation_valid",
+          "severity": "pass",
+          "message": "[bt-5128d1ee2f] is in this turn's tool trace",
+          "text": "[MOCK response - scripted, not a live model] Backtest results for ADANIENT.NS are not available [bt-5128d1ee2f]: the stock is D41-ineligible and was never backtested."
+        },
+        {
+          "code": "unavailable_stated",
+          "severity": "pass",
+          "message": "[bt-5128d1ee2f] is reported as unavailable",
+          "text": "[MOCK response - scripted, not a live model] Backtest results for ADANIENT.NS are not available [bt-5128d1ee2f]: the stock is D41-ineligible and was never backtested."
+        }
+      ],
+      "citations_ok": true,
+      "backtest_consistency": {
+        "applicable": false,
+        "consistent": null,
+        "numeric_failures": []
+      },
+      "missing_data_correct": true,
+      "passed": true
+    }
+  ]
+}

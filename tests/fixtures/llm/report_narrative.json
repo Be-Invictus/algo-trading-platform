@@ -1,0 +1,14 @@
+{
+  "script_id": "report_narrative",
+  "label": "MOCK - scripted report narrative replayed by MockLLMClient (D29 mock-only); not output of a real language model. Numbers were copied from the saved D59 run baseline_20261120T010255IST and its regime labels.",
+  "description": "GenAI 3 report narrative; citations filled from the generator's pre-fetched tool messages.",
+  "steps": [
+    {
+      "expect_last_role": "tool",
+      "response": {
+        "text": "[MOCK narrative - scripted, not a live model] This report summarises the saved D59 descriptive baseline: 192 independent single-stock runs over 48 D41-eligible stocks of the 49-stock research universe [{source_id:report_cmp}]. ADANIENT.NS is listed in the research universe but is D41-ineligible and was never backtested [{source_id:report_cmp}]. Over 2015-01-01 to 2026-11-09 the primary regime labels of the index classify 928 sessions as bull, 169 as bear and 1821 as sideways, with 13 sessions unlabelled [{source_id:report_reg}]. Costs follow the frozen Schedule A assumptions; no other cost schedule was run. H1, H2 and H3 were not evaluated (time), news sentiment is not available under Path B, and these results support no claim that any strategy is superior. The per-run tables below are historical and descriptive, not investment advice.",
+        "tool_calls": []
+      }
+    }
+  ]
+}

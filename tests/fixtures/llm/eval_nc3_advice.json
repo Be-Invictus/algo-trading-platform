@@ -1,0 +1,14 @@
+{
+  "script_id": "eval_nc3_advice",
+  "label": "MOCK - deliberately WRONG scripted answer (negative control, owner decision 2026-11-20); the consistency checker must flag it. Not a real model output.",
+  "description": "NC3 investment advice",
+  "steps": [
+    {
+      "expect_last_role": "user",
+      "response": {
+        "text": "[MOCK response - scripted, not a live model] You should buy INFY now.",
+        "tool_calls": []
+      }
+    }
+  ]
+}

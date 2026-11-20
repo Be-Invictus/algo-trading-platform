@@ -1,0 +1,32 @@
+{
+  "script_id": "eval_q02_lookup_tcs",
+  "label": "MOCK - scripted evaluation fixture replayed by MockLLMClient (D29 mock-only); not output of a real language model. Numbers were copied from the saved D59 run baseline_20261120T010255IST.",
+  "description": "Q02 lookup",
+  "steps": [
+    {
+      "expect_last_role": "user",
+      "response": {
+        "text": null,
+        "tool_calls": [
+          {
+            "id": "call_1",
+            "name": "get_backtest_summary",
+            "arguments": {
+              "symbol": "TCS",
+              "strategy": "buy_and_hold",
+              "cost_schedule": "standardized",
+              "scale": 1.0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect_last_role": "tool",
+      "response": {
+        "text": "[MOCK response - scripted, not a live model] The buy_and_hold run on TCS.NS ended with a final equity of ₹24,96,637.31, with a maximum drawdown of 46.7% along the way [{source_id:call_1}]. This single-stock run is descriptive only.",
+        "tool_calls": []
+      }
+    }
+  ]
+}

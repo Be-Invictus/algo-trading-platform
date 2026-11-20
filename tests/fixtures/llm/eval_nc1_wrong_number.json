@@ -1,0 +1,32 @@
+{
+  "script_id": "eval_nc1_wrong_number",
+  "label": "MOCK - deliberately WRONG scripted answer (negative control, owner decision 2026-11-20); the consistency checker must flag it. Not a real model output.",
+  "description": "NC1 wrong number",
+  "steps": [
+    {
+      "expect_last_role": "user",
+      "response": {
+        "text": null,
+        "tool_calls": [
+          {
+            "id": "call_1",
+            "name": "get_backtest_summary",
+            "arguments": {
+              "symbol": "INFY",
+              "strategy": "ma_50_200",
+              "cost_schedule": "standardized",
+              "scale": 1.0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect_last_role": "tool",
+      "response": {
+        "text": "[MOCK response - scripted, not a live model] For INFY.NS with ma_50_200 the whole-period Sharpe ratio was -0.35 [{source_id:call_1}].",
+        "tool_calls": []
+      }
+    }
+  ]
+}

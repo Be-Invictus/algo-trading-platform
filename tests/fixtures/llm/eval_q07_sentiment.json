@@ -1,0 +1,30 @@
+{
+  "script_id": "eval_q07_sentiment",
+  "label": "MOCK - scripted evaluation fixture replayed by MockLLMClient (D29 mock-only); not output of a real language model. Numbers were copied from the saved D59 run baseline_20261120T010255IST.",
+  "description": "Q07 sentiment (Path B missing data)",
+  "steps": [
+    {
+      "expect_last_role": "user",
+      "response": {
+        "text": null,
+        "tool_calls": [
+          {
+            "id": "call_1",
+            "name": "get_sentiment",
+            "arguments": {
+              "symbol": "HDFCBANK",
+              "window": 20
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect_last_role": "tool",
+      "response": {
+        "text": "[MOCK response - scripted, not a live model] News sentiment for HDFCBANK.NS is not available [{source_id:call_1}]: no real-data sentiment exists in this submission (Path B), and missing sentiment is not the same as neutral sentiment.",
+        "tool_calls": []
+      }
+    }
+  ]
+}

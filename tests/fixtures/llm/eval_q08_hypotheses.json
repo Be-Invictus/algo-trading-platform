@@ -1,0 +1,30 @@
+{
+  "script_id": "eval_q08_hypotheses",
+  "label": "MOCK - scripted evaluation fixture replayed by MockLLMClient (D29 mock-only); not output of a real language model. Numbers were copied from the saved D59 run baseline_20261120T010255IST.",
+  "description": "Q08 H1/H2 outcomes (not evaluated)",
+  "steps": [
+    {
+      "expect_last_role": "user",
+      "response": {
+        "text": null,
+        "tool_calls": [
+          {
+            "id": "call_1",
+            "name": "compare_strategies",
+            "arguments": {
+              "symbol": "universe",
+              "regime": "whole"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect_last_role": "tool",
+      "response": {
+        "text": "[MOCK response - scripted, not a live model] H1 and H2 were not evaluated (time) in this submission [{source_id:call_1}]. The saved D59 baseline is descriptive only and covers 48 D41-eligible stocks of the 49-stock research universe [{source_id:call_1}].",
+        "tool_calls": []
+      }
+    }
+  ]
+}

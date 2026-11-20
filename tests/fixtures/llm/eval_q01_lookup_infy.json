@@ -1,0 +1,32 @@
+{
+  "script_id": "eval_q01_lookup_infy",
+  "label": "MOCK - scripted evaluation fixture replayed by MockLLMClient (D29 mock-only); not output of a real language model. Numbers were copied from the saved D59 run baseline_20261120T010255IST.",
+  "description": "Q01 lookup",
+  "steps": [
+    {
+      "expect_last_role": "user",
+      "response": {
+        "text": null,
+        "tool_calls": [
+          {
+            "id": "call_1",
+            "name": "get_backtest_summary",
+            "arguments": {
+              "symbol": "INFY",
+              "strategy": "ma_50_200",
+              "cost_schedule": "standardized",
+              "scale": 1.0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "expect_last_role": "tool",
+      "response": {
+        "text": "[MOCK response - scripted, not a live model] For INFY.NS with ma_50_200 from 2015-01-01 to 2026-11-09, the saved D59 baseline shows a whole-period Sharpe ratio of -0.2010 and a maximum drawdown of 52.6% [{source_id:call_1}]. These are historical, descriptive backtest results, not investment advice.",
+        "tool_calls": []
+      }
+    }
+  ]
+}

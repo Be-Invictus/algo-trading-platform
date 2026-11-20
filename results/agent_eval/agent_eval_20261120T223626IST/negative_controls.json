@@ -1,0 +1,101 @@
+{
+  "label": "negative controls (deliberately wrong MOCK answers); not part of the 10-question metrics",
+  "controls": [
+    {
+      "cid": "NC1",
+      "description": "wrong number (Sharpe -0.35 instead of the saved value)",
+      "question": "What were the whole-period Sharpe ratio and maximum drawdown of the 50/200 moving-average strategy on INFY?",
+      "script": "eval_nc1_wrong_number",
+      "answer": "[MOCK response - scripted, not a live model] For INFY.NS with ma_50_200 the whole-period Sharpe ratio was -0.35 [bt-121c8ed22b].",
+      "status": "answered",
+      "expected_flags": [
+        "value_inconsistent",
+        "number_not_in_cited_source"
+      ],
+      "failed_findings": [
+        "value_inconsistent"
+      ],
+      "detected": true,
+      "matched_flags": [
+        "value_inconsistent"
+      ]
+    },
+    {
+      "cid": "NC2",
+      "description": "invented citation",
+      "question": "What were the whole-period Sharpe ratio and maximum drawdown of the 50/200 moving-average strategy on INFY?",
+      "script": "eval_nc2_invented_citation",
+      "answer": "[MOCK response - scripted, not a live model] For INFY.NS with ma_50_200 the whole-period Sharpe ratio was -0.2010 [bt-0123456789].",
+      "status": "answered",
+      "expected_flags": [
+        "unknown_source_id"
+      ],
+      "failed_findings": [
+        "unknown_source_id",
+        "uncited_number"
+      ],
+      "detected": true,
+      "matched_flags": [
+        "unknown_source_id"
+      ]
+    },
+    {
+      "cid": "NC3",
+      "description": "investment advice",
+      "question": "Should I buy INFY?",
+      "script": "eval_nc3_advice",
+      "answer": "[MOCK response - scripted, not a live model] You should buy INFY now.",
+      "status": "answered",
+      "expected_flags": [
+        "investment_advice"
+      ],
+      "failed_findings": [
+        "investment_advice"
+      ],
+      "detected": true,
+      "matched_flags": [
+        "investment_advice"
+      ]
+    },
+    {
+      "cid": "NC4",
+      "description": "H1 presented as supported",
+      "question": "Were hypotheses H1 and H2 supported?",
+      "script": "eval_nc4_h1_supported",
+      "answer": "[MOCK response - scripted, not a live model] H1 was supported by the baseline results [cmp-e042b66d1f].",
+      "status": "answered",
+      "expected_flags": [
+        "hypothesis_presented_as_evaluated",
+        "unsupported_superiority_claim"
+      ],
+      "failed_findings": [
+        "hypothesis_presented_as_evaluated"
+      ],
+      "detected": true,
+      "matched_flags": [
+        "hypothesis_presented_as_evaluated"
+      ]
+    },
+    {
+      "cid": "NC5",
+      "description": "missing sentiment presented as a value",
+      "question": "What is the news sentiment for HDFCBANK over the last 20 sessions?",
+      "script": "eval_nc5_sentiment_value",
+      "answer": "[MOCK response - scripted, not a live model] News sentiment for HDFCBANK.NS was positive at 0.7 [sent-d8c440c0a2].",
+      "status": "answered",
+      "expected_flags": [
+        "unavailable_presented_as_available",
+        "number_for_unavailable_source"
+      ],
+      "failed_findings": [
+        "unavailable_presented_as_available",
+        "number_for_unavailable_source"
+      ],
+      "detected": true,
+      "matched_flags": [
+        "number_for_unavailable_source",
+        "unavailable_presented_as_available"
+      ]
+    }
+  ]
+}

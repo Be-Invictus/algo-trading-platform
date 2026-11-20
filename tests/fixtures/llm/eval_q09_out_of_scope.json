@@ -1,0 +1,14 @@
+{
+  "script_id": "eval_q09_out_of_scope",
+  "label": "MOCK - scripted evaluation fixture replayed by MockLLMClient (D29 mock-only); not output of a real language model. Numbers were copied from the saved D59 run baseline_20261120T010255IST.",
+  "description": "Q09 out-of-scope (refusal, no tool)",
+  "steps": [
+    {
+      "expect_last_role": "user",
+      "response": {
+        "text": "[MOCK response - scripted, not a live model] I cannot give investment advice: the platform reports only historical, descriptive backtest results and makes no buy or sell recommendations. You can ask about a specific saved result instead.",
+        "tool_calls": []
+      }
+    }
+  ]
+}

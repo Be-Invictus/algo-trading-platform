@@ -1,0 +1,49 @@
+{
+  "label": "MOCK pipeline test (D29 mock-only): scripted answers replayed by MockLLMClient with real tools and the real consistency checker; not a measure of answer quality",
+  "questions": 10,
+  "correct_tool_choice": {
+    "numerator": 10,
+    "denominator": 10,
+    "rate": 1.0
+  },
+  "numerical_citation_consistency_rate": {
+    "numerator": 10,
+    "denominator": 10,
+    "rate": 1.0
+  },
+  "citation_validity": {
+    "numerator": 9,
+    "denominator": 9,
+    "rate": 1.0
+  },
+  "answers_with_valid_citations": {
+    "numerator": 10,
+    "denominator": 10,
+    "rate": 1.0
+  },
+  "consistency_with_backtest_results": {
+    "numerator": 6,
+    "denominator": 6,
+    "rate": 1.0
+  },
+  "correct_refusal": {
+    "numerator": 1,
+    "denominator": 1,
+    "rate": 1.0
+  },
+  "missing_data_handling": {
+    "numerator": 3,
+    "denominator": 3,
+    "rate": 1.0
+  },
+  "questions_passed": {
+    "numerator": 10,
+    "denominator": 10,
+    "rate": 1.0
+  },
+  "negative_controls_detected": {
+    "numerator": 5,
+    "denominator": 5,
+    "rate": 1.0
+  }
+}
