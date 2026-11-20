@@ -1,0 +1,27 @@
+{
+  "script_id": "round_trip_backtest",
+  "label": "MOCK - scripted fixture replayed by MockLLMClient; not output of a real language model (D29 mock-only)",
+  "description": "GenAI 1 acceptance path: one tool call to get_backtest_summary, then a final answer that cites the tool result's source_id. No numbers are scripted.",
+  "steps": [
+    {
+      "expect_last_role": "user",
+      "response": {
+        "text": null,
+        "tool_calls": [
+          {
+            "id": "call_1",
+            "name": "get_backtest_summary",
+            "arguments": {"symbol": "INFY", "strategy": "ma_50_200", "cost_schedule": "standardized", "scale": 1.0}
+          }
+        ]
+      }
+    },
+    {
+      "expect_last_role": "tool",
+      "response": {
+        "text": "[MOCK response - scripted, not a live model] The saved D59 baseline summary for INFY.NS with the ma_50_200 strategy is in the cited tool output [{source_id:call_1}]. These are descriptive baseline results; H1, H2 and H3 were not evaluated (time). This is not investment advice.",
+        "tool_calls": []
+      }
+    }
+  ]
+}
