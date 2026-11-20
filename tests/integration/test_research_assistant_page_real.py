@@ -34,8 +34,9 @@ def answered():
     return at
 
 
-def test_entry_point_loads_research_assistant():
+def test_entry_point_reaches_research_assistant():
     at = AppTest.from_file(str(PROJECT_ROOT / "app" / "streamlit_app.py"), default_timeout=60).run()
+    at = at.switch_page("pages/research_assistant.py").run()
     assert not at.exception and at.title[0].value == "Research Assistant"
 
 

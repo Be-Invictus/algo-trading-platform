@@ -9,6 +9,9 @@
 # Frozen test fixtures: byte-exact (tests check their SHA-256), so no line-ending conversion
 tests/fixtures/** -text
 
+# GenAI 3 evidence: byte-exact (manifest SHA-256 over LF bytes), so no line-ending conversion on checkout
+results/agent_eval/** -text
+
 # Binary files: never normalized or diffed as text
 *.png binary
 *.jpg binary

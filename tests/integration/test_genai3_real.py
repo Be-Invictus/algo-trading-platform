@@ -66,7 +66,7 @@ def test_report_numbers_trace_to_results_files(report):
 def test_report_rendering_keeps_status_and_labels(report):
     md = render_markdown(report, initial_capital_inr=load_settings().portfolio.initial_capital_inr,
                          mock_label=MOCK_LABEL)
-    for s in ("192 independent single-stock runs, each starting with ₹1,000,000", "not a portfolio",
+    for s in ("192 independent single-stock runs, each starting with ₹10,00,000", "not a portfolio",
               "H1, H2 and H3 were not evaluated (time)", "## Narrative — MOCK", "not available (Path B)",
               "deferred", "not implemented", "not a hallucination detector"):
         assert s in md, s
@@ -155,7 +155,7 @@ def test_reports_page_without_evidence(tmp_path):
     assert not at.exception and "No saved report yet" in "\n".join(x.value for x in at.info)
 
 
-def test_entry_point_has_two_pages():
+def test_entry_point_reaches_reports_page():
     at = AppTest.from_file(str(PROJECT_ROOT / "app" / "streamlit_app.py"), default_timeout=60).run()
-    assert not at.exception and at.title[0].value == "Research Assistant"
-    assert "Overview, Stock & Backtest, Comparison) are not built yet" in "\n".join(c.value for c in at.caption)
+    at = at.switch_page("pages/reports.py").run()
+    assert not at.exception and at.title[0].value == "Reports"

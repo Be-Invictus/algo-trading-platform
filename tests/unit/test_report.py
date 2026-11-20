@@ -98,7 +98,7 @@ def test_mock_narrative_checked_and_labelled():
     assert "[cmp-1111111111]" in rep.narrative and "[reg-2222222222]" in rep.narrative
     assert rep.consistent and "mock_labelled" in rep.check.codes("pass") and rep.template_findings == ()
     md = R.render_markdown(rep, initial_capital_inr=1_000_000.0, mock_label="MOCK label text")
-    for s in ("## Narrative — MOCK", "MOCK label text", "not a portfolio", "₹1,000,000", "not evaluated (time)",
+    for s in ("## Narrative — MOCK", "MOCK label text", "not a portfolio", "₹10,00,000", "not evaluated (time)",
               "Not available in this submission", "not a hallucination detector", "source `[cmp-1111111111]`",
               "Schedule A (standardized)", "Limitations of the checker", "Nothing here is investment advice"):
         assert s in md, s

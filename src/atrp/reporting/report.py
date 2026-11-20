@@ -21,6 +21,7 @@ from typing import Any, Mapping, Sequence
 
 from atrp.agent.grounding import CHECKER_KIND, LIMITATIONS, ConsistencyReport, Finding, check_answer
 from atrp.agent.tools import NOT_EVALUATED, ToolRegistry
+from atrp.common.formatting import inr
 from atrp.llm.client import LLMClient
 from atrp.llm.types import Message, ToolCall
 
@@ -231,7 +232,7 @@ def render_markdown(rep: Report, *, initial_capital_inr: float, mock_label: str)
     out = [f"# {rep.title}", "",
            f"Run `{rep.run_id}` · data end {rep.as_of} · {rep.cost_label}.", "",
            f"**Descriptive baseline only.** {len(next(t for t in rep.tables if t.name == 'per_run').rows)} "
-           f"independent single-stock runs, each starting with ₹{initial_capital_inr:,.0f} of its own capital; they "
+           f"independent single-stock runs, each starting with {inr(initial_capital_inr, 0)} of its own capital; they "
            "are not a portfolio. H1, H2 and H3 were not evaluated (time); no hypothesis test was run and no "
            "strategy is ranked or claimed superior. Nothing here is investment advice.", "",
            "## Narrative" + (" — MOCK" if rep.narrative_is_mock else ""), ""]
