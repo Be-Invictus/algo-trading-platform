@@ -1,0 +1,32 @@
+{
+  "script_id": "sample_q1_backtest",
+  "label": "MOCK - scripted fixture replayed by MockLLMClient; not output of a real language model (D29 mock-only). Numbers in the final answer were copied from the saved D59 run baseline_20261120T010255IST.",
+  "description": "Sample question 1: one stock backtest performance",
+  "steps": [
+    {
+      "expect_last_role": "user",
+      "response": {
+        "text": null,
+        "tool_calls": [
+          {
+            "arguments": {
+              "cost_schedule": "standardized",
+              "scale": 1,
+              "symbol": "INFY",
+              "strategy": "ma_50_200"
+            },
+            "name": "get_backtest_summary",
+            "id": "call_1"
+          }
+        ]
+      }
+    },
+    {
+      "expect_last_role": "tool",
+      "response": {
+        "text": "[MOCK response - scripted, not a live model] For INFY.NS with ma_50_200 from 2015-01-01 to 2026-11-09, the saved D59 baseline shows a Sharpe ratio of -0.2010, a maximum drawdown of 52.6% and a final equity of ₹9,77,899.58 [{source_id:call_1}]. These are historical, descriptive backtest results under the Schedule A cost assumptions, not a prediction and not investment advice.",
+        "tool_calls": []
+      }
+    }
+  ]
+}

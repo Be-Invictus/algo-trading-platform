@@ -1,0 +1,30 @@
+{
+  "script_id": "sample_q5_hypotheses",
+  "label": "MOCK - scripted fixture replayed by MockLLMClient; not output of a real language model (D29 mock-only). Numbers in the final answer were copied from the saved D59 run baseline_20261120T010255IST.",
+  "description": "Sample question 5: hypothesis evaluation status",
+  "steps": [
+    {
+      "expect_last_role": "user",
+      "response": {
+        "text": null,
+        "tool_calls": [
+          {
+            "arguments": {
+              "regime": "whole",
+              "symbol": "universe"
+            },
+            "name": "compare_strategies",
+            "id": "call_1"
+          }
+        ]
+      }
+    },
+    {
+      "expect_last_role": "tool",
+      "response": {
+        "text": "[MOCK response - scripted, not a live model] H1, H2 and H3 were not evaluated (time) in this submission [{source_id:call_1}]. The saved D59 baseline covers 48 D41-eligible stocks of the 49-stock research universe and is descriptive only [{source_id:call_1}].",
+        "tool_calls": []
+      }
+    }
+  ]
+}

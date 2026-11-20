@@ -135,6 +135,7 @@ def test_source_id_deterministic_and_argument_sensitive(reg, run, tmp_path):
     a = _call(reg, "get_backtest_summary", **BT)
     assert _call(reg, "get_backtest_summary", **{**BT, "symbol": "INFY.NS"})["source_id"] == a["source_id"]
     assert _call(reg, "get_backtest_summary", **{**BT, "strategy": "buy_and_hold"})["source_id"] != a["source_id"]
+    assert _call(reg, "get_backtest_summary", **{**BT, "scale": 1})["source_id"] == a["source_id"]   # 1 == 1.0
     expected = T._source_id("bt", "get_backtest_summary", {**BT, "symbol": "INFY.NS"}, run.summary_sha256)
     assert a["source_id"] == expected
     assert T._source_id("bt", "get_backtest_summary", {**BT, "symbol": "INFY.NS"}, "0" * 64) != expected

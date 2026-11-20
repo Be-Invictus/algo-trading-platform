@@ -314,7 +314,7 @@ class PlatformTools:
     # -- get_backtest_summary
     def get_backtest_summary(self, symbol: str, strategy: str, cost_schedule: str, scale: float) -> dict:
         tool, args = "get_backtest_summary", dict(symbol=symbol, strategy=strategy, cost_schedule=cost_schedule,
-                                                  scale=scale)
+                                                  scale=float(scale))     # 1 and 1.0 -> one canonical source_id
         prov = self.run.provenance("summary.csv")
         sym, ineligible = self._symbol(tool, symbol)
         args["symbol"] = sym

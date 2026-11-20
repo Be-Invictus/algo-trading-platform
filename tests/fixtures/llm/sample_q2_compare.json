@@ -1,0 +1,30 @@
+{
+  "script_id": "sample_q2_compare",
+  "label": "MOCK - scripted fixture replayed by MockLLMClient; not output of a real language model (D29 mock-only). Numbers in the final answer were copied from the saved D59 run baseline_20261120T010255IST.",
+  "description": "Sample question 2: comparison of strategies for one stock",
+  "steps": [
+    {
+      "expect_last_role": "user",
+      "response": {
+        "text": null,
+        "tool_calls": [
+          {
+            "arguments": {
+              "regime": "whole",
+              "symbol": "RELIANCE"
+            },
+            "name": "compare_strategies",
+            "id": "call_1"
+          }
+        ]
+      }
+    },
+    {
+      "expect_last_role": "tool",
+      "response": {
+        "text": "[MOCK response - scripted, not a live model] For RELIANCE.NS over the whole evaluation period the saved Sharpe ratios are 0.2446 for bollinger_20_2, -0.1102 for buy_and_hold, -0.2101 for ma_50_200 and -0.2101 for rsi_14 [{source_id:call_1}]. These are descriptive figures only and not a ranking of strategies; H1, H2 and H3 were not evaluated (time).",
+        "tool_calls": []
+      }
+    }
+  ]
+}

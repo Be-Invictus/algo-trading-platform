@@ -1,0 +1,37 @@
+{
+  "script_id": "sample_q3_regime",
+  "label": "MOCK - scripted fixture replayed by MockLLMClient; not output of a real language model (D29 mock-only). Numbers in the final answer were copied from the saved D59 run baseline_20261120T010255IST.",
+  "description": "Sample question 3: regime-specific performance",
+  "steps": [
+    {
+      "expect_last_role": "user",
+      "response": {
+        "text": null,
+        "tool_calls": [
+          {
+            "arguments": {
+              "regime": "bear",
+              "symbol": "TCS"
+            },
+            "name": "compare_strategies",
+            "id": "call_1"
+          },
+          {
+            "arguments": {
+              "period": "2020"
+            },
+            "name": "get_regime_analysis",
+            "id": "call_2"
+          }
+        ]
+      }
+    },
+    {
+      "expect_last_role": "tool",
+      "response": {
+        "text": "[MOCK response - scripted, not a live model] In bear-regime sessions, TCS.NS had Sharpe ratios of -0.7904 for buy_and_hold and -2.0543 for ma_50_200, over 169 return sessions in that cell [{source_id:call_1}]. In 2020 the primary regime labels of the index marked 84 of 251 sessions as bear, a share of 33.6% of labelled sessions [{source_id:call_2}]. Regime attribution is descriptive only and is not evidence about H1, H2 or H3, which were not evaluated (time).",
+        "tool_calls": []
+      }
+    }
+  ]
+}
